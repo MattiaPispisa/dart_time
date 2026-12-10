@@ -44,6 +44,8 @@ extension DateTimeHelper on DateTime {
 
   /// copy with new values
   ///
+  /// The result is UTC if this date is UTC, local otherwise.
+  ///
   /// Example:
   /// ```dart
   /// final original = DateTime(2023, 6, 15, 14, 30);
@@ -65,17 +67,19 @@ extension DateTimeHelper on DateTime {
     int? second,
     int? millisecond,
     int? microsecond,
-  }) =>
-      DateTime(
-        year ?? this.year,
-        month ?? this.month,
-        day ?? this.day,
-        hour ?? this.hour,
-        minute ?? this.minute,
-        second ?? this.second,
-        millisecond ?? this.millisecond,
-        microsecond ?? this.microsecond,
-      );
+  }) {
+    final y = year ?? this.year;
+    final mo = month ?? this.month;
+    final d = day ?? this.day;
+    final h = hour ?? this.hour;
+    final mi = minute ?? this.minute;
+    final s = second ?? this.second;
+    final ms = millisecond ?? this.millisecond;
+    final us = microsecond ?? this.microsecond;
+    return isUtc
+        ? DateTime.utc(y, mo, d, h, mi, s, ms, us)
+        : DateTime(y, mo, d, h, mi, s, ms, us);
+  }
 
   /// copy with new [time]
   ///

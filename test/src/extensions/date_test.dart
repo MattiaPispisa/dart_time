@@ -70,6 +70,29 @@ void main() {
 
         expect(copied, equals(testDate));
       });
+
+      test('should keep UTC dates in UTC', () {
+        final utc = DateTime.utc(2026, 12, 10, 23, 30);
+
+        expect(
+          utc.copyWith(day: 11),
+          equals(DateTime.utc(2026, 12, 11, 23, 30)),
+        );
+        expect(utc.startOfDay, equals(DateTime.utc(2026, 12, 10)));
+        expect(
+          utc.endOfMonth,
+          equals(DateTime.utc(2026, 12, 31, 23, 59, 59, 999, 999)),
+        );
+        expect(utc.addMonths(1), equals(DateTime.utc(2027, 1, 10, 23, 30)));
+        expect(
+          utc.copyTime(ClockTime(1)),
+          equals(DateTime.utc(2026, 12, 10, 1)),
+        );
+        expect(
+          utc.addDays(1, ignoreDaylightSavings: true),
+          equals(DateTime.utc(2026, 12, 11, 23, 30)),
+        );
+      });
     });
 
     group('copyTime', () {
