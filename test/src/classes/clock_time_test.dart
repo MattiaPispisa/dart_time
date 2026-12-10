@@ -587,6 +587,16 @@ void main() {
         expect(result, contains('30'));
         expect(result, contains('45'));
       });
+
+      test('should pad each field on the left', () {
+        expect(ClockTime(9, minute: 5).toString(), '09:05:00.000000');
+        expect(
+          ClockTime(9, minute: 5, second: 7, millisecond: 12, microsecond: 3)
+              .toString(),
+          '09:05:07.012003',
+        );
+        expect(ClockTime(0, microsecond: 5).toString(), '00:00:00.000005');
+      });
     });
   });
 }

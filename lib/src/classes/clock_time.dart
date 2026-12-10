@@ -492,10 +492,10 @@ class ClockTime {
   @override
   String toString() {
     final micro = millisecond * _microsecondsInMillisecond + microsecond;
-    return '${hour.toString().padRight(2, '0')}'
-        ':${minute.toString().padRight(2, '0')}'
-        ':${second.toString().padRight(2, '0')}'
-        '.${micro.toString().padRight(6, '0')}';
+    return '${hour.toString().padLeft(2, '0')}'
+        ':${minute.toString().padLeft(2, '0')}'
+        ':${second.toString().padLeft(2, '0')}'
+        '.${micro.toString().padLeft(6, '0')}';
   }
 }
 
