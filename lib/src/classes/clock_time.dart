@@ -239,12 +239,10 @@ class ClockTime {
   bool operator >=(ClockTime other) => isSameOrAfter(other);
 
   /// subtract [other] clock time from `this`
-  Duration operator -(ClockTime other) =>
-      Duration(hours: hour - other.hour, minutes: minute - other.minute);
+  Duration operator -(ClockTime other) => toDuration() - other.toDuration();
 
   /// add [other] clock time to `this`
-  Duration operator +(ClockTime other) =>
-      Duration(hours: hour + other.hour, minutes: minute + other.minute);
+  Duration operator +(ClockTime other) => toDuration() + other.toDuration();
 
   /// convert [ClockTime] to [Duration]
   Duration toDuration() {

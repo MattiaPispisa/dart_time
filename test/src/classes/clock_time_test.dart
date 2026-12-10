@@ -307,6 +307,34 @@ void main() {
 
         expect(result, equals(const Duration(hours: 16, minutes: 45)));
       });
+
+      test('- and + operators should keep sub-minute values', () {
+        final time1 = ClockTime(10, minute: 30, second: 45, millisecond: 500);
+        final time2 = ClockTime(8, minute: 15, second: 20, millisecond: 250);
+
+        expect(
+          time1 - time2,
+          equals(
+            const Duration(
+              hours: 2,
+              minutes: 15,
+              seconds: 25,
+              milliseconds: 250,
+            ),
+          ),
+        );
+        expect(
+          time1 + time2,
+          equals(
+            const Duration(
+              hours: 18,
+              minutes: 46,
+              seconds: 5,
+              milliseconds: 750,
+            ),
+          ),
+        );
+      });
     });
 
     group('toDuration', () {
