@@ -47,11 +47,13 @@ extension DurationHelper on Duration {
   /// // ISODuration(days: 3, hours: 4, minutes: 30, seconds: 0)
   /// ```
   ISODuration toIsoDuration() {
+    final sign = isNegative ? -1 : 1;
+    final abs = absDuration;
     return ISODuration(
-      days: inDays,
-      hours: inHours % Duration.hoursPerDay,
-      minutes: inMinutes % Duration.minutesPerHour,
-      seconds: inSeconds % Duration.secondsPerMinute,
+      days: sign * abs.inDays,
+      hours: sign * (abs.inHours % Duration.hoursPerDay),
+      minutes: sign * (abs.inMinutes % Duration.minutesPerHour),
+      seconds: sign * (abs.inSeconds % Duration.secondsPerMinute),
     );
   }
 

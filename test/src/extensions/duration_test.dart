@@ -75,6 +75,15 @@ void main() {
 
         expect(isoString, equals('P0D'));
       });
+
+      test('should keep the sign of negative durations', () {
+        expect(const Duration(minutes: -30).toIsoString(), equals('-PT30M'));
+        expect(const Duration(hours: -5).toIsoString(), equals('-PT5H'));
+        expect(
+          const Duration(days: -1, hours: -5).toIsoString(),
+          equals('-P1DT5H'),
+        );
+      });
     });
 
     group('validation methods', () {
