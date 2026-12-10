@@ -93,6 +93,12 @@ void main() {
         expect(() => ClockTime.parse('14:30:45:67'), throwsArgumentError);
         expect(() => ClockTime.parse('invalid'), throwsArgumentError);
       });
+
+      test('should wrap hours above 23', () {
+        expect(ClockTime.parse('25:00'), equals(ClockTime(1)));
+        expect(ClockTime.parse('100:30'), equals(ClockTime(4, minute: 30)));
+        expect(ClockTime.parse('24:00:00'), equals(ClockTime(0)));
+      });
     });
 
     group('ClockTime.fromJson', () {

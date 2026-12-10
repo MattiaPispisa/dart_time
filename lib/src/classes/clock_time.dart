@@ -72,7 +72,7 @@ class ClockTime {
   ///
   /// If the time is invalid, an [ArgumentError] is thrown.
   ///
-  /// Hours must be <= 23
+  /// Hours above 23 are wrapped modulo 24 (`'25:00'` is parsed as 01:00)
   /// Minutes, seconds must be <= 59
   /// Milliseconds, Microseconds must be <= 999
   ///
