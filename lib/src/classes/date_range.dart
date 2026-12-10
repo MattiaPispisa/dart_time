@@ -134,8 +134,15 @@ class DartDateRange {
   /// |---- DateRange B -----|
   /// ```
   /// Result: `A.cross(B) => true`
+  ///
+  /// ### Example 4: B contains A
+  /// ```md
+  ///        |---- DateRange A ------|
+  /// |---------------- DateRange B ----------------|
+  /// ```
+  /// Result: `A.cross(B) => true`
   bool cross(DartDateRange other) =>
-      includes(other.start) || includes(other.end);
+      !start.isAfter(other.end) && !end.isBefore(other.start);
 
   /// check if [range] is contained in the range
   ///
