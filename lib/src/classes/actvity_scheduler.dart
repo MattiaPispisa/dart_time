@@ -24,19 +24,18 @@ class ActivityScheduler {
   /// - [searchLimitInDays]: Maximum days to search ahead
   /// (default: [kDefaultSearchLimitInDays])
   /// - [slotInterval]: Minimum time between slot start times
-  /// (default: [kDefaultSlotInterval])
   ///
   /// Example:
   /// ```dart
-  /// final scheduler = ActivityScheduler();
   /// final workingHours = ClockTimeRange(
   ///   start: ClockTime(9),
   ///   end: ClockTime(17),
   /// );
   ///
-  /// final nextSlot = scheduler.findNextSlot(
+  /// final nextSlot = ActivityScheduler.findNextSlot(
   ///   from: DateTime.now(),
   ///   slotDuration: Duration(hours: 1),
+  ///   slotInterval: Duration(minutes: 15),
   ///   busySlots: [
   ///     DartDateRange(
   ///       start: DateTime(2024, 1, 15, 10),
@@ -134,13 +133,12 @@ class ActivityScheduler {
   ///
   /// Example:
   /// ```dart
-  /// final scheduler = ActivityScheduler();
   /// final workingHours = ClockTimeRange(
   ///   start: ClockTime(9),
   ///   end: ClockTime(17),
   /// );
   ///
-  /// final availableSlots = scheduler.findAvailableSlots(
+  /// final availableSlots = ActivityScheduler.findAvailableSlots(
   ///   period: DartDateRange(
   ///     start: DateTime(2024, 1, 15),
   ///     end: DateTime(2024, 1, 19),

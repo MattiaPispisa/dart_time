@@ -39,7 +39,7 @@ class DartDateRange {
   /// Example:
   /// ```dart
   /// final today = DartDateRange.day(DateTime(2023, 6, 15));
-  /// // From 2023-06-15 00:00:00.000 to 2023-06-15 23:59:59.999
+  /// // From 2023-06-15 00:00:00.000 to 2023-06-15 23:59:59.999999
   ///
   /// final someDay = DartDateRange.day(DateTime.now());
   /// // Today from midnight to end of day
@@ -242,7 +242,7 @@ class DartDateRange {
   /// );
   ///
   /// final merged = range.merge(other);
-  /// // From 2023-06-01 00:00:00.000 to 2023-06-14 23:59:59.999
+  /// // From 2023-06-01 00:00:00.000 to 2023-06-14 00:00:00.000
   /// ```
   DartDateRange merge(DartDateRange other) {
     return DartDateRange(
@@ -296,7 +296,7 @@ abstract class _DartDateRangeError {
       ArgumentError.value(
         start,
         'start',
-        'Start date must be before end date',
+        'Start date must be before or equal to end date',
       );
 
   static ArgumentError stepNegativeError(Duration step) => ArgumentError.value(

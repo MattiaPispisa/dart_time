@@ -30,7 +30,7 @@ extension IterableDateTimeHelper on Iterable<DateTime> {
 
   /// Calculate the total span in days between the earliest and latest dates.
   ///
-  /// Returns 0 if the iterable is empty.
+  /// Throws a [StateError] if the iterable is empty.
   ///
   /// Example:
   /// ```dart

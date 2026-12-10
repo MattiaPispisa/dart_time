@@ -190,14 +190,14 @@ extension DateTimeHelper on DateTime {
   /// ```dart
   /// final date = DateTime(2023, 6, 15);
   /// final endMonth = date.endOfMonth;
-  /// // 2023-06-30 23:59:59.999
+  /// // 2023-06-30 23:59:59.999999
   ///
   /// // Works correctly for different month lengths
   /// final feb = DateTime(2023, 2, 15).endOfMonth;
-  /// // 2023-02-28 23:59:59.999 (non-leap year)
+  /// // 2023-02-28 23:59:59.999999 (non-leap year)
   ///
   /// final febLeap = DateTime(2024, 2, 15).endOfMonth;
-  /// // 2024-02-29 23:59:59.999 (leap year)
+  /// // 2024-02-29 23:59:59.999999 (leap year)
   /// ```
   DateTime get endOfMonth {
     // Get the first day of the next month,
@@ -357,7 +357,7 @@ extension DateTimeHelper on DateTime {
   /// Example:
   /// ```dart
   /// final date = DateTime(2023, 6, 15);
-  /// print(date.weekOfYear); // 24
+  /// print(date.isoWeekOfYear); // 24
   /// ```
   int get isoWeekOfYear {
     final date = DateTime.utc(year, month, day);
