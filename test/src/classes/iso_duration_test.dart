@@ -194,6 +194,21 @@ void main() {
         ); // Missing T
         expect(() => ISODuration.parse(''), throwsArgumentError);
       });
+
+      test('should throw ArgumentError for fractional or signed components',
+          () {
+        for (final text in [
+          'PT1.5S',
+          'PT0.5H',
+          'P1.5D',
+          'PT1,5M',
+          'P-5D',
+          'PT-5M',
+        ]) {
+          expect(() => ISODuration.parse(text), throwsArgumentError);
+          expect(ISODuration.tryParse(text), isNull);
+        }
+      });
     });
 
     group('ISODuration.tryParse', () {
