@@ -539,6 +539,18 @@ void main() {
         final jan1_2020 = DateTimeHelper.named(year: 2020, month: 1, day: 1);
         expect(jan1_2020.isoWeekOfYear, equals(1));
       });
+
+      test('isoWeekOfYear should not depend on the time of day', () {
+        // Monday of ISO week 25, during daylight saving time in many zones
+        expect(DateTime(2026, 6, 15).isoWeekOfYear, equals(25));
+        expect(DateTime(2026, 6, 15, 0, 30).isoWeekOfYear, equals(25));
+        expect(DateTime(2026, 6, 15, 12).isoWeekOfYear, equals(25));
+
+        // Sunday before ISO week 1, last day of week 53 of 2026
+        expect(DateTime(2027, 1, 3).isoWeekOfYear, equals(53));
+        expect(DateTime(2027, 1, 3, 12).isoWeekOfYear, equals(53));
+        expect(DateTime.utc(2027, 1, 3, 12).isoWeekOfYear, equals(53));
+      });
     });
 
     group('leap year methods', () {
