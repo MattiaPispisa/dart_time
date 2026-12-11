@@ -416,16 +416,16 @@ extension DateTimeHelper on DateTime {
 
   /// Get the end of the quarter for this date
   ///
-  /// Returns the last day of the quarter at 23:59:59.999
+  /// Returns the last day of the quarter at 23:59:59.999999
   ///
   /// Example:
   /// ```dart
-  /// DateTime(2023, 7, 15).endOfQuarter; // 2023-09-30 23:59:59.999
-  /// DateTime(2023, 11, 20).endOfQuarter; // 2023-12-31 23:59:59.999
+  /// DateTime(2023, 7, 15).endOfQuarter; // 2023-09-30 23:59:59.999999
+  /// DateTime(2023, 11, 20).endOfQuarter; // 2023-12-31 23:59:59.999999
   /// ```
   DateTime get endOfQuarter {
     final nextQuarterStart = startOfQuarter.addMonths(3);
-    return nextQuarterStart.subtract(const Duration(milliseconds: 1));
+    return nextQuarterStart.subtract(const Duration(microseconds: 1));
   }
 
   /// check if `this` is in the same quarter as [other]

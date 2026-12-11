@@ -603,6 +603,17 @@ void main() {
         expect(q4Date.endOfQuarter.day, equals(31));
       });
 
+      test('endOfQuarter should end at the last microsecond', () {
+        expect(
+          DateTime(2023, 8, 15).endOfQuarter,
+          equals(DateTime(2023, 9, 30).endOfMonth),
+        );
+        expect(
+          DateTime(2023, 8, 15).endOfQuarter,
+          equals(DateTime(2023, 9, 30, 23, 59, 59, 999, 999)),
+        );
+      });
+
       test('isSameQuarter should work correctly', () {
         final jan = DateTime(2023, 1, 15);
         final mar = DateTime(2023, 3, 20);
