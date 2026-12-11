@@ -234,7 +234,7 @@ class ISODuration {
   @override
   String toString() {
     return 'years: $years, months: $months, weeks: $weeks,'
-        ' days: $days, hours: $hours, minutes: $minutes, seconds:$seconds';
+        ' days: $days, hours: $hours, minutes: $minutes, seconds: $seconds';
   }
 
   /// convert [ISODuration] to ISO 8601 string format

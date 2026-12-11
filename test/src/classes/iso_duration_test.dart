@@ -461,7 +461,7 @@ void main() {
         expect(result, contains('days: 4'));
         expect(result, contains('hours: 5'));
         expect(result, contains('minutes: 6'));
-        expect(result, contains('seconds:7')); // Note: no space in original
+        expect(result, contains('seconds: 7'));
       });
     });
 
