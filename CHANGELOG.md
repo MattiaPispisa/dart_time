@@ -1,3 +1,26 @@
+## 0.3.0
+
+### Breaking changes
+
+- `DateTimeHelper.copyWith` keeps a UTC date in UTC. The methods built on it (`startOf*`, `endOf*`, `copyTime`, `addMonths`, `addYears`, `ClockTime.inDate`, ...) now return a UTC date for a UTC input, instead of a local date built from the UTC fields
+- `endOfQuarter` ends at `23:59:59.999999`, like `endOfMonth` and `endOfYear`
+- `ClockTime` `+` and `-` keep seconds, milliseconds and microseconds
+- `ISODuration.parse` throws an `ArgumentError` for fractional or signed components (`PT1.5S`, `P-5D`), and `tryParse` returns `null`, instead of reading a wrong value
+- `ISODuration.toString` has a space after `seconds:`
+- Rename `actvity_scheduler.dart` to `activity_scheduler.dart`. Code that imports `package:dart_time/dart_time.dart` is not affected
+
+### Fixes
+
+- `ClockTime.toString` pads the fields on the left (`09:05:00.000000` instead of `90:50:00.000000`)
+- `isoWeekOfYear` returns the right week across daylight saving changes and for the days before ISO week 1
+- `DartDateRange.cross` returns `true` when one range contains the other
+- `Duration.toIsoDuration` and `toIsoString` keep the sign of negative durations
+
+### Documentation
+
+- `ClockTime.parse` documents that hours above 23 are wrapped modulo 24
+- Fix README and API doc examples that did not match the code
+
 ## 0.2.0
 
 - Add `ActivityScheduler` class for finding available time slots
