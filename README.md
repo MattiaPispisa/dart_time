@@ -94,7 +94,7 @@ void main() {
   final duration = 2.5.fractionalHours;  // 2 hours 30 minutes
   print(duration.hhmmss);                 // "02:30:00"
   print(duration.inFractionalHours);      // 2.5
-  print(90.minutes.roundToHour());        // 1 hour
+  print(90.minutes.roundToHour());        // 2 hours
   
   // 📅 ClockTime - Time-of-day operations without dates
   final meetingTime = ClockTime(14, minute: 30);  // 2:30 PM
