@@ -2,6 +2,7 @@
 
 ### Breaking changes
 
+- The minimum Dart SDK is 3.5.0, the first version where `DateTime` keeps microseconds on the web. On older web SDKs, `endOfDay`, `endOfMonth`, `endOfYear` and the other `endOf*` getters rounded `.999999` up to the start of the next period
 - `DateTimeHelper.copyWith` keeps a UTC date in UTC. The methods built on it (`startOf*`, `endOf*`, `copyTime`, `addMonths`, `addYears`, `ClockTime.inDate`, ...) now return a UTC date for a UTC input, instead of a local date built from the UTC fields
 - `endOfQuarter` ends at `23:59:59.999999`, like `endOfMonth` and `endOfYear`
 - `ClockTime` `+` and `-` keep seconds, milliseconds and microseconds

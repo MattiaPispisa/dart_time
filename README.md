@@ -66,7 +66,7 @@ New types for specific time-related operations:
 
 ## Installation
 
-**❗ In order to start using Dart Time you must have the [Dart SDK][dart_install_link] installed on your machine (minimum Dart SDK version: `2.14.0` (09/2021))**
+**❗ In order to start using Dart Time you must have the [Dart SDK][dart_install_link] installed on your machine (minimum Dart SDK version: `3.5.0` (08/2024))**
 
 Install via `dart pub add`:
 

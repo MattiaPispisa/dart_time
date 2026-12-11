@@ -1,5 +1,5 @@
 /// A Very Good Dart Time library to work with time.
-library dart_time;
+library;
 
 export 'src/classes/activity_scheduler.dart';
 export 'src/classes/clock_time.dart';
