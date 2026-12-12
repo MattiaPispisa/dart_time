@@ -93,6 +93,12 @@ void main() {
         expect(() => ClockTime.parse('14:30:45:67'), throwsArgumentError);
         expect(() => ClockTime.parse('invalid'), throwsArgumentError);
       });
+
+      test('should wrap hours above 23', () {
+        expect(ClockTime.parse('25:00'), equals(ClockTime(1)));
+        expect(ClockTime.parse('100:30'), equals(ClockTime(4, minute: 30)));
+        expect(ClockTime.parse('24:00:00'), equals(ClockTime(0)));
+      });
     });
 
     group('ClockTime.fromJson', () {
@@ -306,6 +312,34 @@ void main() {
         final result = time1 + time2;
 
         expect(result, equals(const Duration(hours: 16, minutes: 45)));
+      });
+
+      test('- and + operators should keep sub-minute values', () {
+        final time1 = ClockTime(10, minute: 30, second: 45, millisecond: 500);
+        final time2 = ClockTime(8, minute: 15, second: 20, millisecond: 250);
+
+        expect(
+          time1 - time2,
+          equals(
+            const Duration(
+              hours: 2,
+              minutes: 15,
+              seconds: 25,
+              milliseconds: 250,
+            ),
+          ),
+        );
+        expect(
+          time1 + time2,
+          equals(
+            const Duration(
+              hours: 18,
+              minutes: 46,
+              seconds: 5,
+              milliseconds: 750,
+            ),
+          ),
+        );
       });
     });
 
@@ -586,6 +620,16 @@ void main() {
         expect(result, contains('14'));
         expect(result, contains('30'));
         expect(result, contains('45'));
+      });
+
+      test('should pad each field on the left', () {
+        expect(ClockTime(9, minute: 5).toString(), '09:05:00.000000');
+        expect(
+          ClockTime(9, minute: 5, second: 7, millisecond: 12, microsecond: 3)
+              .toString(),
+          '09:05:07.012003',
+        );
+        expect(ClockTime(0, microsecond: 5).toString(), '00:00:00.000005');
       });
     });
   });

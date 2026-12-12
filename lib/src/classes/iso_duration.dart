@@ -1,7 +1,7 @@
 import 'package:meta/meta.dart';
 
 final _kRegExpIsoDuration = RegExp(
-  r'^(-|\+)?P(?:([-+]?[0-9,.]*)Y)?(?:([-+]?[0-9,.]*)M)?(?:([-+]?[0-9,.]*)W)?(?:([-+]?[0-9,.]*)D)?(?:T(?:([-+]?[0-9,.]*)H)?(?:([-+]?[0-9,.]*)M)?(?:([-+]?[0-9,.]*)S)?)?$',
+  r'^(-|\+)?P(?:([0-9]*)Y)?(?:([0-9]*)M)?(?:([0-9]*)W)?(?:([0-9]*)D)?(?:T(?:([0-9]*)H)?(?:([0-9]*)M)?(?:([0-9]*)S)?)?$',
 );
 
 /// [ISODuration] is the [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) duration.
@@ -234,7 +234,7 @@ class ISODuration {
   @override
   String toString() {
     return 'years: $years, months: $months, weeks: $weeks,'
-        ' days: $days, hours: $hours, minutes: $minutes, seconds:$seconds';
+        ' days: $days, hours: $hours, minutes: $minutes, seconds: $seconds';
   }
 
   /// convert [ISODuration] to ISO 8601 string format

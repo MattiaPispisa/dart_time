@@ -170,6 +170,20 @@ void main() {
 
         expect(range1.cross(range2), isTrue);
       });
+
+      test('should detect cross when one range contains the other', () {
+        final inner = DartDateRange(
+          start: DateTime(2023, 6, 10),
+          end: DateTime(2023, 6, 12),
+        );
+        final outer = DartDateRange(
+          start: DateTime(2023, 6),
+          end: DateTime(2023, 6, 30),
+        );
+
+        expect(outer.cross(inner), isTrue);
+        expect(inner.cross(outer), isTrue);
+      });
     });
 
     group('merge', () {

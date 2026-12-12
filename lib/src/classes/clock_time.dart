@@ -72,7 +72,7 @@ class ClockTime {
   ///
   /// If the time is invalid, an [ArgumentError] is thrown.
   ///
-  /// Hours must be <= 23
+  /// Hours above 23 are wrapped modulo 24 (`'25:00'` is parsed as 01:00)
   /// Minutes, seconds must be <= 59
   /// Milliseconds, Microseconds must be <= 999
   ///
@@ -239,12 +239,10 @@ class ClockTime {
   bool operator >=(ClockTime other) => isSameOrAfter(other);
 
   /// subtract [other] clock time from `this`
-  Duration operator -(ClockTime other) =>
-      Duration(hours: hour - other.hour, minutes: minute - other.minute);
+  Duration operator -(ClockTime other) => toDuration() - other.toDuration();
 
   /// add [other] clock time to `this`
-  Duration operator +(ClockTime other) =>
-      Duration(hours: hour + other.hour, minutes: minute + other.minute);
+  Duration operator +(ClockTime other) => toDuration() + other.toDuration();
 
   /// convert [ClockTime] to [Duration]
   Duration toDuration() {
@@ -492,10 +490,10 @@ class ClockTime {
   @override
   String toString() {
     final micro = millisecond * _microsecondsInMillisecond + microsecond;
-    return '${hour.toString().padRight(2, '0')}'
-        ':${minute.toString().padRight(2, '0')}'
-        ':${second.toString().padRight(2, '0')}'
-        '.${micro.toString().padRight(6, '0')}';
+    return '${hour.toString().padLeft(2, '0')}'
+        ':${minute.toString().padLeft(2, '0')}'
+        ':${second.toString().padLeft(2, '0')}'
+        '.${micro.toString().padLeft(6, '0')}';
   }
 }
 

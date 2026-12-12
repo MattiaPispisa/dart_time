@@ -21,7 +21,7 @@
       - [`DateTimeHelper` - Enhanced DateTime](#datetimehelper---enhanced-datetime)
       - [`IterableDateTimeHelper` - Enhanced Iterable](#iterabledatetimehelper---enhanced-iterable)
       - [`DurationHelper` - Enhanced Duration](#durationhelper---enhanced-duration)
-      - [`IntDurationHelper` \& `DoubleDurationHelper`](#intdurationhelper--doubledurationhelper)
+      - [`IntDurationHelper` \& `NumDurationHelper`](#intdurationhelper--numdurationhelper)
     - [**Classes**](#classes)
       - [`ClockTime` - Time without Date](#clocktime---time-without-date)
       - [`ClockTimeRange` - Time Ranges](#clocktimerange---time-ranges)
@@ -66,7 +66,7 @@ New types for specific time-related operations:
 
 ## Installation
 
-**❗ In order to start using Dart Time you must have the [Dart SDK][dart_install_link] installed on your machine (minimum Dart SDK version: `2.14.0` (09/2021))**
+**❗ In order to start using Dart Time you must have the [Dart SDK][dart_install_link] installed on your machine (minimum Dart SDK version: `3.5.0` (08/2024))**
 
 Install via `dart pub add`:
 
@@ -84,7 +84,7 @@ void main() {
   final date = DateTime(2023, 6, 15, 14, 30);
   
   print(date.startOfDay);        // 2023-06-15 00:00:00.000
-  print(date.endOfMonth);        // 2023-06-30 23:59:59.999
+  print(date.endOfMonth);        // 2023-06-30 23:59:59.999999
   print(date.addMonths(2));      // 2023-08-15 14:30:00.000
   print(date.quarter);           // 2 (second quarter)
   print(date.isLeapYear);        // false
@@ -94,7 +94,7 @@ void main() {
   final duration = 2.5.fractionalHours;  // 2 hours 30 minutes
   print(duration.hhmmss);                 // "02:30:00"
   print(duration.inFractionalHours);      // 2.5
-  print(90.minutes.roundToHour());        // 1 hour
+  print(90.minutes.roundToHour());        // 2 hours
   
   // 📅 ClockTime - Time-of-day operations without dates
   final meetingTime = ClockTime(14, minute: 30);  // 2:30 PM
@@ -106,6 +106,10 @@ void main() {
     start: ClockTime(12),
     end: ClockTime(13),
   );
+  final workHours = ClockTimeRange(
+    start: ClockTime(9),
+    end: ClockTime(17),
+  );
   
   // 📅 Date Ranges - Powerful range operations
   final quarter = DartDateRange(
@@ -113,7 +117,7 @@ void main() {
     end: DateTime(2023, 9, 30),    // Q3 end
   );
   
-  print(quarter.duration.inDays);        // 92 days
+  print(quarter.duration.inDays);        // 91 days
   print(quarter.includes(DateTime(2023, 8, 15)));  // true
   
   // Iterate through all Mondays in the quarter
@@ -156,7 +160,7 @@ void main() {
     maxSlots: 2,
     workingHours: (date) => [workHours],
   );
-  print(availableSlots); // [2023-06-15 09:00:00.000, 2023-06-15 10:00:00.000]
+  print(availableSlots); // [2023-06-15 09:00:00.000, 2023-06-15 09:15:00.000]
   final nextSlot = ActivityScheduler.findNextSlot(
     from: DateTime.now(),
     slotDuration: Duration(hours: 1),
@@ -225,7 +229,7 @@ duration.roundToHour()       // Round to nearest hour
 duration.isLongerThan(other) // Comparison
 ```
 
-#### `IntDurationHelper` & `DoubleDurationHelper`
+#### `IntDurationHelper` & `NumDurationHelper`
 Easy duration creation from numbers:
 
 ```dart
@@ -265,7 +269,7 @@ final quarter = DartDateRange(
   end: DateTime(2023, 9, 30),
 );
 
-quarter.duration.inDays         // 92
+quarter.duration.inDays         // 91
 quarter.includes(someDate)      // true/false
 quarter.dates.toList()          // All dates in range
 quarter.cross(otherRange)       // Check overlap

@@ -70,6 +70,29 @@ void main() {
 
         expect(copied, equals(testDate));
       });
+
+      test('should keep UTC dates in UTC', () {
+        final utc = DateTime.utc(2026, 12, 10, 23, 30);
+
+        expect(
+          utc.copyWith(day: 11),
+          equals(DateTime.utc(2026, 12, 11, 23, 30)),
+        );
+        expect(utc.startOfDay, equals(DateTime.utc(2026, 12, 10)));
+        expect(
+          utc.endOfMonth,
+          equals(DateTime.utc(2026, 12, 31, 23, 59, 59, 999, 999)),
+        );
+        expect(utc.addMonths(1), equals(DateTime.utc(2027, 1, 10, 23, 30)));
+        expect(
+          utc.copyTime(ClockTime(1)),
+          equals(DateTime.utc(2026, 12, 10, 1)),
+        );
+        expect(
+          utc.addDays(1, ignoreDaylightSavings: true),
+          equals(DateTime.utc(2026, 12, 11, 23, 30)),
+        );
+      });
     });
 
     group('copyTime', () {
@@ -516,6 +539,18 @@ void main() {
         final jan1_2020 = DateTimeHelper.named(year: 2020, month: 1, day: 1);
         expect(jan1_2020.isoWeekOfYear, equals(1));
       });
+
+      test('isoWeekOfYear should not depend on the time of day', () {
+        // Monday of ISO week 25, during daylight saving time in many zones
+        expect(DateTime(2026, 6, 15).isoWeekOfYear, equals(25));
+        expect(DateTime(2026, 6, 15, 0, 30).isoWeekOfYear, equals(25));
+        expect(DateTime(2026, 6, 15, 12).isoWeekOfYear, equals(25));
+
+        // Sunday before ISO week 1, last day of week 53 of 2026
+        expect(DateTime(2027, 1, 3).isoWeekOfYear, equals(53));
+        expect(DateTime(2027, 1, 3, 12).isoWeekOfYear, equals(53));
+        expect(DateTime.utc(2027, 1, 3, 12).isoWeekOfYear, equals(53));
+      });
     });
 
     group('leap year methods', () {
@@ -566,6 +601,17 @@ void main() {
         expect(q3Date.endOfQuarter.day, equals(30));
         expect(q4Date.endOfQuarter.month, equals(12));
         expect(q4Date.endOfQuarter.day, equals(31));
+      });
+
+      test('endOfQuarter should end at the last microsecond', () {
+        expect(
+          DateTime(2023, 8, 15).endOfQuarter,
+          equals(DateTime(2023, 9, 30).endOfMonth),
+        );
+        expect(
+          DateTime(2023, 8, 15).endOfQuarter,
+          equals(DateTime(2023, 9, 30, 23, 59, 59, 999, 999)),
+        );
       });
 
       test('isSameQuarter should work correctly', () {

@@ -44,6 +44,8 @@ extension DateTimeHelper on DateTime {
 
   /// copy with new values
   ///
+  /// The result is UTC if this date is UTC, local otherwise.
+  ///
   /// Example:
   /// ```dart
   /// final original = DateTime(2023, 6, 15, 14, 30);
@@ -65,17 +67,19 @@ extension DateTimeHelper on DateTime {
     int? second,
     int? millisecond,
     int? microsecond,
-  }) =>
-      DateTime(
-        year ?? this.year,
-        month ?? this.month,
-        day ?? this.day,
-        hour ?? this.hour,
-        minute ?? this.minute,
-        second ?? this.second,
-        millisecond ?? this.millisecond,
-        microsecond ?? this.microsecond,
-      );
+  }) {
+    final y = year ?? this.year;
+    final mo = month ?? this.month;
+    final d = day ?? this.day;
+    final h = hour ?? this.hour;
+    final mi = minute ?? this.minute;
+    final s = second ?? this.second;
+    final ms = millisecond ?? this.millisecond;
+    final us = microsecond ?? this.microsecond;
+    return isUtc
+        ? DateTime.utc(y, mo, d, h, mi, s, ms, us)
+        : DateTime(y, mo, d, h, mi, s, ms, us);
+  }
 
   /// copy with new [time]
   ///
@@ -186,14 +190,14 @@ extension DateTimeHelper on DateTime {
   /// ```dart
   /// final date = DateTime(2023, 6, 15);
   /// final endMonth = date.endOfMonth;
-  /// // 2023-06-30 23:59:59.999
+  /// // 2023-06-30 23:59:59.999999
   ///
   /// // Works correctly for different month lengths
   /// final feb = DateTime(2023, 2, 15).endOfMonth;
-  /// // 2023-02-28 23:59:59.999 (non-leap year)
+  /// // 2023-02-28 23:59:59.999999 (non-leap year)
   ///
   /// final febLeap = DateTime(2024, 2, 15).endOfMonth;
-  /// // 2024-02-29 23:59:59.999 (leap year)
+  /// // 2024-02-29 23:59:59.999999 (leap year)
   /// ```
   DateTime get endOfMonth {
     // Get the first day of the next month,
@@ -353,35 +357,13 @@ extension DateTimeHelper on DateTime {
   /// Example:
   /// ```dart
   /// final date = DateTime(2023, 6, 15);
-  /// print(date.weekOfYear); // 24
+  /// print(date.isoWeekOfYear); // 24
   /// ```
   int get isoWeekOfYear {
-    // ISO 8601 week calculation
-    final jan4 = DateTime(year, DateTime.january, 4);
-    final yearStart = jan4._getWeekStart(DateTime.monday);
-    final daysDifference = difference(yearStart).inDays;
-    final weekNumber = (daysDifference / 7).floor() + 1;
-
-    // If week number is 0 or negative, it belongs to previous year
-    if (weekNumber <= 0) {
-      // Calculate week number for previous year's last week
-      final prevYear = year - 1;
-      final prevJan4 = DateTime(prevYear, DateTime.january, 4);
-      final prevYearStart = prevJan4._getWeekStart(DateTime.monday);
-      final dec31PrevYear = DateTime(prevYear, DateTime.december, 31);
-      return ((dec31PrevYear.difference(prevYearStart).inDays) / 7).floor() + 1;
-    }
-
-    // If week number is > 52/53, check if it belongs to next year
-    final dec28 = DateTime(year, DateTime.december, 28);
-    final dec28WeekNumber =
-        ((dec28.difference(yearStart).inDays) / 7).floor() + 1;
-
-    if (weekNumber > dec28WeekNumber) {
-      return 1; // Belongs to next year's week 1
-    }
-
-    return weekNumber;
+    final date = DateTime.utc(year, month, day);
+    // The ISO week belongs to the year of its Thursday.
+    final thursday = date.add(Duration(days: DateTime.thursday - date.weekday));
+    return thursday.difference(DateTime.utc(thursday.year)).inDays ~/ 7 + 1;
   }
 
   /// check if the year of `this` DateTime is a leap year
@@ -434,16 +416,16 @@ extension DateTimeHelper on DateTime {
 
   /// Get the end of the quarter for this date
   ///
-  /// Returns the last day of the quarter at 23:59:59.999
+  /// Returns the last day of the quarter at 23:59:59.999999
   ///
   /// Example:
   /// ```dart
-  /// DateTime(2023, 7, 15).endOfQuarter; // 2023-09-30 23:59:59.999
-  /// DateTime(2023, 11, 20).endOfQuarter; // 2023-12-31 23:59:59.999
+  /// DateTime(2023, 7, 15).endOfQuarter; // 2023-09-30 23:59:59.999999
+  /// DateTime(2023, 11, 20).endOfQuarter; // 2023-12-31 23:59:59.999999
   /// ```
   DateTime get endOfQuarter {
     final nextQuarterStart = startOfQuarter.addMonths(3);
-    return nextQuarterStart.subtract(const Duration(milliseconds: 1));
+    return nextQuarterStart.subtract(const Duration(microseconds: 1));
   }
 
   /// check if `this` is in the same quarter as [other]
