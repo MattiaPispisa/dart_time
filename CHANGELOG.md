@@ -6,6 +6,7 @@
 - Add `ISODuration.milliseconds` and `ISODuration.microseconds`. `toIso` writes them as a fraction of the seconds (`PT1.25S`), and `toDuration`, `toJson`, `fromJson`, `copyWith` and `DurationHelper.parseISO` keep them. `fromJson` still reads JSON without them
 - `isFuture`, `isPast`, `ClockTime.now` and `DartDateRange.today` read the current time from `package:clock`, so tests can fix it with `withClock`
 - Add `startOfWeek` and `endOfWeek` to `DateTime`: the midnight of the first day and the `23:59:59.999999` of the last day of the week that contains the date, with a configurable first day (`DateTime.monday` by default). They move by calendar days and keep a UTC date in UTC, and throw an `ArgumentError` for a first day out of `1..7`
+- Add `roundTo` to `DateTime` and the `TimeRoundingMode` enum: round a date to a multiple of a step counted from the local midnight, in `floor`, `ceil` or `nearest` mode (`nearest` by default, ties round up), as in `DateTime(2023, 6, 15, 10, 52).roundTo(const Duration(minutes: 15))` = `10:45`. The grid follows the wall clock, so it is not shifted on a daylight saving day, and a result past `24:00` moves to the next day. A UTC date stays in UTC. Throws an `ArgumentError` for a step that is not positive or does not divide a day exactly (7 minutes, 25 hours)
 
 ### Breaking changes
 

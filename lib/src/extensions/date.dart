@@ -357,6 +357,86 @@ extension DateTimeHelper on DateTime {
           .addDays(DateTime.daysPerWeek - 1, wallClock: true)
           .endOfDay;
 
+  /// round `this` to a multiple of [step], counted from the midnight of
+  /// the same day
+  ///
+  /// The grid follows the wall clock: it is anchored at `00:00` of the
+  /// date and the time of day is read from [hour], [minute], [second],
+  /// [millisecond] and [microsecond], not from the time elapsed since
+  /// midnight. On a daylight saving day, `04:07` rounded down to 2 hours
+  /// is `04:00`.
+  ///
+  /// [mode] chooses the direction, see [TimeRoundingMode]. Default is
+  /// [TimeRoundingMode.nearest], where a time exactly halfway between two
+  /// points of the grid is rounded up.
+  ///
+  /// A result past `24:00` moves to the next day at `00:00`. A UTC date
+  /// returns a UTC date.
+  ///
+  /// A result that falls in the gap of a daylight saving change is
+  /// normalized by [DateTime]. In the hour repeated when clocks go back
+  /// (for example 2023-10-29 02:00–03:00 in Europe/Rome), [DateTime]
+  /// picks one of the two occurrences: [TimeRoundingMode.floor] and
+  /// [TimeRoundingMode.ceil] guarantee the wall clock fields of the
+  /// result, not that it is before or after `this` as an instant.
+  ///
+  /// Throws an [ArgumentError] if [step] is not positive or does not
+  /// divide a day exactly (for example 7 minutes or 25 hours).
+  ///
+  /// Example:
+  /// ```dart
+  /// final date = DateTime(2023, 6, 15, 10, 52);
+  /// const step = Duration(minutes: 15);
+  ///
+  /// date.roundTo(step, mode: TimeRoundingMode.floor);
+  /// // 2023-06-15 10:45:00.000
+  ///
+  /// date.roundTo(step, mode: TimeRoundingMode.ceil);
+  /// // 2023-06-15 11:00:00.000
+  ///
+  /// date.roundTo(step);
+  /// // 2023-06-15 10:45:00.000
+  ///
+  /// DateTime(2023, 6, 15, 23, 50).roundTo(
+  ///   step,
+  ///   mode: TimeRoundingMode.ceil,
+  /// );
+  /// // 2023-06-16 00:00:00.000
+  /// ```
+  DateTime roundTo(
+    Duration step, {
+    TimeRoundingMode mode = TimeRoundingMode.nearest,
+  }) {
+    final stepMicroseconds = step.inMicroseconds;
+    if (stepMicroseconds <= 0 ||
+        Duration.microsecondsPerDay % stepMicroseconds != 0) {
+      throw _DateTimeHelperError.invalidRoundingStepError(step);
+    }
+
+    final time = hour * Duration.microsecondsPerHour +
+        minute * Duration.microsecondsPerMinute +
+        second * Duration.microsecondsPerSecond +
+        millisecond * Duration.microsecondsPerMillisecond +
+        microsecond;
+    final remainder = time % stepMicroseconds;
+    final floor = time - remainder;
+    final rounded = switch (mode) {
+      TimeRoundingMode.floor => floor,
+      TimeRoundingMode.ceil =>
+        remainder == 0 ? floor : floor + stepMicroseconds,
+      TimeRoundingMode.nearest =>
+        remainder * 2 >= stepMicroseconds ? floor + stepMicroseconds : floor,
+    };
+
+    return copyWith(
+      hour: 0,
+      minute: 0,
+      second: 0,
+      millisecond: 0,
+      microsecond: rounded,
+    );
+  }
+
   /// check if `this` is in the future.
   ///
   /// {@macro dart_time.impure_now}
@@ -910,5 +990,12 @@ abstract class _DateTimeHelperError {
         'firstDayOfWeek',
         'First day of week must be between ${DateTime.monday}'
             ' and ${DateTime.sunday}',
+      );
+
+  static ArgumentError invalidRoundingStepError(Duration step) =>
+      ArgumentError.value(
+        step,
+        'step',
+        'Step must be positive and divide a day exactly',
       );
 }

@@ -1339,6 +1339,176 @@ void main() {
       });
     });
 
+    group('roundTo', () {
+      const quarter = Duration(minutes: 15);
+
+      test('rounds 10:52 to a 15 minute grid in every mode', () {
+        final date = DateTime(2023, 6, 15, 10, 52);
+
+        expect(
+          date.roundTo(quarter, mode: TimeRoundingMode.floor),
+          equals(DateTime(2023, 6, 15, 10, 45)),
+        );
+        expect(
+          date.roundTo(quarter, mode: TimeRoundingMode.ceil),
+          equals(DateTime(2023, 6, 15, 11)),
+        );
+        expect(date.roundTo(quarter), equals(DateTime(2023, 6, 15, 10, 45)));
+      });
+
+      test('uses nearest by default', () {
+        expect(
+          DateTime(2023, 6, 15, 10, 52).roundTo(quarter),
+          equals(DateTime(2023, 6, 15, 10, 45)),
+        );
+        expect(
+          DateTime(2023, 6, 15, 10, 53).roundTo(quarter),
+          equals(DateTime(2023, 6, 15, 11)),
+        );
+      });
+
+      test('rounds a tie up in nearest mode', () {
+        expect(
+          DateTime(2023, 6, 15, 10, 52, 30).roundTo(quarter),
+          equals(DateTime(2023, 6, 15, 11)),
+        );
+      });
+
+      test('keeps a value already on the grid in every mode', () {
+        final date = DateTime(2023, 6, 15, 10, 45);
+
+        for (final mode in TimeRoundingMode.values) {
+          expect(date.roundTo(quarter, mode: mode), equals(date));
+        }
+      });
+
+      test('moves a ceil past 24:00 to the next day', () {
+        expect(
+          DateTime(2023, 6, 15, 23, 50).roundTo(
+            quarter,
+            mode: TimeRoundingMode.ceil,
+          ),
+          equals(DateTime(2023, 6, 16)),
+        );
+        expect(
+          DateTime(2023, 12, 31, 23, 50).roundTo(
+            quarter,
+            mode: TimeRoundingMode.ceil,
+          ),
+          equals(DateTime(2024)),
+        );
+      });
+
+      test('rounds to a step of 1 second', () {
+        final date = DateTime(2023, 6, 15, 10, 52, 30, 500, 250);
+        const step = Duration(seconds: 1);
+
+        expect(
+          date.roundTo(step, mode: TimeRoundingMode.floor),
+          equals(DateTime(2023, 6, 15, 10, 52, 30)),
+        );
+        expect(
+          date.roundTo(step, mode: TimeRoundingMode.ceil),
+          equals(DateTime(2023, 6, 15, 10, 52, 31)),
+        );
+        expect(
+          date.roundTo(step),
+          equals(DateTime(2023, 6, 15, 10, 52, 31)),
+        );
+      });
+
+      test('rounds to a step of 1 hour', () {
+        final date = DateTime(2023, 6, 15, 10, 29, 59, 999, 999);
+        const step = Duration(hours: 1);
+
+        expect(
+          date.roundTo(step, mode: TimeRoundingMode.floor),
+          equals(DateTime(2023, 6, 15, 10)),
+        );
+        expect(
+          date.roundTo(step, mode: TimeRoundingMode.ceil),
+          equals(DateTime(2023, 6, 15, 11)),
+        );
+        expect(date.roundTo(step), equals(DateTime(2023, 6, 15, 10)));
+      });
+
+      test('rounds to a step of 1 day', () {
+        const step = Duration(days: 1);
+        final morning = DateTime(2023, 6, 15, 10, 52);
+        final evening = DateTime(2023, 6, 15, 12);
+
+        expect(
+          morning.roundTo(step, mode: TimeRoundingMode.floor),
+          equals(DateTime(2023, 6, 15)),
+        );
+        expect(
+          morning.roundTo(step, mode: TimeRoundingMode.ceil),
+          equals(DateTime(2023, 6, 16)),
+        );
+        expect(morning.roundTo(step), equals(DateTime(2023, 6, 15)));
+        expect(evening.roundTo(step), equals(DateTime(2023, 6, 16)));
+      });
+
+      test('keeps a UTC date in UTC', () {
+        final date = DateTime.utc(2023, 6, 15, 23, 52);
+
+        final floor = date.roundTo(quarter, mode: TimeRoundingMode.floor);
+        final ceil = date.roundTo(quarter, mode: TimeRoundingMode.ceil);
+
+        expect(floor.isUtc, isTrue);
+        expect(floor, equals(DateTime.utc(2023, 6, 15, 23, 45)));
+        expect(ceil.isUtc, isTrue);
+        expect(ceil, equals(DateTime.utc(2023, 6, 16)));
+      });
+
+      test('uses the wall clock grid when clocks go forward', () {
+        // 2023-03-26 in Europe/Rome: 02:00 -> 03:00, a 23 hour day
+        expect(
+          DateTime(2023, 3, 26, 4, 7).roundTo(
+            const Duration(hours: 2),
+            mode: TimeRoundingMode.floor,
+          ),
+          equals(DateTime(2023, 3, 26, 4)),
+        );
+      });
+
+      test('uses the wall clock grid when clocks go back', () {
+        // 2023-10-29 in Europe/Rome: 03:00 -> 02:00, a 25 hour day
+        expect(
+          DateTime(2023, 10, 29, 4, 7).roundTo(
+            const Duration(hours: 2),
+            mode: TimeRoundingMode.floor,
+          ),
+          equals(DateTime(2023, 10, 29, 4)),
+        );
+      });
+
+      test('keeps the wall clock fields in the repeated hour', () {
+        // 2023-10-29 in Europe/Rome: 02:00-03:00 happens twice
+        final result = DateTime(2023, 10, 29, 2, 30).roundTo(
+          const Duration(hours: 1),
+          mode: TimeRoundingMode.floor,
+        );
+
+        expect(result.day, equals(29));
+        expect(result.hour, equals(2));
+        expect(result.minute, equals(0));
+      });
+
+      test('throws an ArgumentError for an invalid step', () {
+        final date = DateTime(2023, 6, 15, 10, 52);
+
+        for (final step in [
+          Duration.zero,
+          const Duration(minutes: -15),
+          const Duration(minutes: 7),
+          const Duration(hours: 25),
+        ]) {
+          expect(() => date.roundTo(step), throwsArgumentError);
+        }
+      });
+    });
+
     group('isLeapYear', () {
       group('local dates', () {
         test('isLeapYear should work correctly', () {
