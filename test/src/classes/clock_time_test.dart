@@ -94,10 +94,66 @@ void main() {
         expect(() => ClockTime.parse('invalid'), throwsArgumentError);
       });
 
-      test('should wrap hours above 23', () {
-        expect(ClockTime.parse('25:00'), equals(ClockTime(1)));
-        expect(ClockTime.parse('100:30'), equals(ClockTime(4, minute: 30)));
-        expect(ClockTime.parse('24:00:00'), equals(ClockTime(0)));
+      test('should reject values out of range, like the factory', () {
+        for (final text in [
+          '24:00',
+          '25:00',
+          '100:30',
+          '24:00:00',
+          '-1:00',
+          '12:60',
+          '12:-1',
+          '12:30:60',
+          '12:30:-1',
+          '12:30:00.1234567',
+          '12:30:00.-1',
+        ]) {
+          expect(
+            () => ClockTime.parse(text),
+            throwsArgumentError,
+            reason: text,
+          );
+        }
+      });
+
+      test('should accept the limits of the ranges', () {
+        expect(ClockTime.parse('00:00'), equals(ClockTime(0)));
+        expect(
+          ClockTime.parse('23:59:59.999999'),
+          equals(
+            ClockTime(
+              23,
+              minute: 59,
+              second: 59,
+              millisecond: 999,
+              microsecond: 999,
+            ),
+          ),
+        );
+        expect(
+          ClockTime.parse('12:30:00.5'),
+          equals(ClockTime(12, minute: 30, millisecond: 500)),
+        );
+      });
+
+      test('should throw ArgumentError for fields that are not numbers', () {
+        for (final text in [
+          'aa:bb',
+          '12:bb',
+          '12:30:cc',
+          '12:30:00.dd',
+          '12:30:00.1.2',
+          '12:30:00.',
+          ':30',
+          '12:',
+          '12:30:',
+        ]) {
+          expect(
+            () => ClockTime.parse(text),
+            throwsArgumentError,
+            reason: text,
+          );
+        }
       });
     });
 

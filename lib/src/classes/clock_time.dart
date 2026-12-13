@@ -72,9 +72,11 @@ class ClockTime {
   ///
   /// If the time is invalid, an [ArgumentError] is thrown.
   ///
-  /// Hours above 23 are wrapped modulo 24 (`'25:00'` is parsed as 01:00)
-  /// Minutes, seconds must be <= 59
-  /// Milliseconds, Microseconds must be <= 999
+  /// The values must be in the same ranges as in the [ClockTime.new]
+  /// factory, otherwise an [ArgumentError] is thrown:
+  /// - hours between 0 and 23 (`'24:00'` and `'-1:00'` are rejected)
+  /// - minutes and seconds between 0 and 59
+  /// - the fraction of the second has 1 to 6 digits
   ///
   /// Example:
   ///     parseTime('22:09:08.007006');
@@ -86,15 +88,42 @@ class ClockTime {
       throw _ClockTimeError.invalidTimeFormatError(time);
     }
 
-    final hoursMinutes = _parseHourMinutes(parts);
-    final secondsMillsMicro = _parseSecondsMillisecondsMicroseconds(parts);
+    int parseField(String field) {
+      final value = int.tryParse(field);
+      if (value == null) {
+        throw _ClockTimeError.invalidTimeFormatError(time);
+      }
+      return value;
+    }
 
+    final hour = parseField(parts[0]);
+    final minute = parseField(parts[1]);
+    var second = _zero;
+    // fraction of the second, in microseconds
+    var fraction = _zero;
+
+    if (parts.length == 3) {
+      final secondParts = parts[2].split('.');
+      if (secondParts.length > 2) {
+        throw _ClockTimeError.invalidTimeFormatError(time);
+      }
+      second = parseField(secondParts[0]);
+      if (secondParts.length == 2) {
+        final digits = secondParts[1];
+        if (digits.isEmpty) {
+          throw _ClockTimeError.invalidTimeFormatError(time);
+        }
+        fraction = parseField(digits.padRight(6, '0'));
+      }
+    }
+
+    // the factory validates the ranges
     return ClockTime(
-      hoursMinutes.hours,
-      minute: hoursMinutes.minutes,
-      second: secondsMillsMicro.seconds,
-      millisecond: secondsMillsMicro.milliseconds,
-      microsecond: secondsMillsMicro.microseconds,
+      hour,
+      minute: minute,
+      second: second,
+      millisecond: fraction ~/ _microsecondsInMillisecond,
+      microsecond: fraction % _microsecondsInMillisecond,
     );
   }
 
@@ -495,74 +524,6 @@ class ClockTime {
         ':${second.toString().padLeft(2, '0')}'
         '.${micro.toString().padLeft(6, '0')}';
   }
-}
-
-// example parts:
-// - '245:09:08.007006';
-// - '245:09';
-// - '245:09:08';
-_DHM _parseHourMinutes(List<String> parts) {
-  final minutes = int.parse(parts[1]);
-  final p = int.parse(parts[0]);
-  final hours = p % _hoursInDay;
-  final days = p ~/ _hoursInDay;
-  return _DHM(
-    days: days,
-    hours: hours,
-    minutes: minutes,
-  );
-}
-
-// example parts:
-// - '245:09:08.007006';
-// - '245:09';
-// - '245:09:08';
-_SecMillsMicro _parseSecondsMillisecondsMicroseconds(List<String> parts) {
-  if (parts.length == 2) {
-    return _SecMillsMicro();
-  }
-
-  final p = parts[2].split('.');
-
-  final seconds = int.parse(p[0]);
-
-  if (p.length == 1) {
-    return _SecMillsMicro(seconds: seconds);
-  }
-
-  final p2 = int.parse(p[1].padRight(6, '0'));
-  final microseconds = p2 % _microsecondsInMillisecond;
-  final milliseconds = p2 ~/ _millisecondsInSecond;
-
-  return _SecMillsMicro(
-    seconds: seconds,
-    milliseconds: milliseconds,
-    microseconds: microseconds,
-  );
-}
-
-class _DHM {
-  _DHM({
-    required this.days,
-    required this.hours,
-    required this.minutes,
-  });
-
-  final int days;
-  final int hours;
-  final int minutes;
-}
-
-class _SecMillsMicro {
-  _SecMillsMicro({
-    this.seconds = _zero,
-    this.milliseconds = _zero,
-    this.microseconds = _zero,
-  });
-
-  final int seconds;
-  final int milliseconds;
-  final int microseconds;
 }
 
 abstract class _ClockTimeError {
