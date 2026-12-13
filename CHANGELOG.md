@@ -33,11 +33,6 @@
   - `ClockTimeRange.effectiveRange` and `includes` end a night shift at its end time
   - `isSameWeek` finds the right first day of the week
 
-### Documentation
-
-- `ClockTime.parse` documents that hours above 23 are wrapped modulo 24
-- Fix README and API doc examples that did not match the code
-
 ## 0.2.0
 
 - Add `ActivityScheduler` class for finding available time slots
