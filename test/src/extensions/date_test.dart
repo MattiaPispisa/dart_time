@@ -479,6 +479,76 @@ void main() {
       });
     });
 
+    group('mixed UTC and local dates', () {
+      // `local` is the same instant as `utc`, so every comparison below
+      // holds in any time zone. With a non-UTC local zone, truncating each
+      // date in its own zone would give two different instants.
+      final utc = DateTime.utc(2024, 6, 15, 12);
+      final local = utc.toLocal();
+
+      test('isSameDay compares the dates in the same time zone', () {
+        expect(utc.isSameDay(local), isTrue);
+        expect(local.isSameDay(utc), isTrue);
+        expect(
+          utc.isSameDay(DateTime.utc(2024, 6, 16, 12).toLocal()),
+          isFalse,
+        );
+      });
+
+      test('isSameDay is true for the same instant near midnight', () {
+        // 23:00 UTC is already the next day in zones east of UTC
+        final lateUtc = DateTime.utc(2024, 6, 15, 23);
+
+        expect(lateUtc.isSameDay(lateUtc.toLocal()), isTrue);
+        expect(lateUtc.toLocal().isSameDay(lateUtc), isTrue);
+      });
+
+      test('isSameYear, isSameMonth, isSameHour and isSameMinute', () {
+        expect(utc.isSameYear(local), isTrue);
+        expect(utc.isSameMonth(local), isTrue);
+        expect(utc.isSameHour(local), isTrue);
+        expect(utc.isSameMinute(local), isTrue);
+        expect(
+          utc.isSameHour(DateTime.utc(2024, 6, 15, 13).toLocal()),
+          isFalse,
+        );
+      });
+
+      test('isGranularSame compares the dates in the same time zone', () {
+        for (final granularity in TimeGranularity.values) {
+          expect(utc.isGranularSame(local, granularity), isTrue);
+          expect(local.isGranularSame(utc, granularity), isTrue);
+        }
+      });
+
+      test('isSameWeek compares the dates in the same time zone', () {
+        final monday = DateTime.utc(2024, 6, 10, 12);
+        final friday = DateTime.utc(2024, 6, 14, 12);
+        final nextMonday = DateTime.utc(2024, 6, 17, 12);
+
+        expect(monday.isSameWeek(friday.toLocal()), isTrue);
+        expect(monday.toLocal().isSameWeek(friday), isTrue);
+        expect(monday.isSameWeek(nextMonday.toLocal()), isFalse);
+      });
+
+      test('granular before/after compare the dates in the same time zone', () {
+        final morning = DateTime.utc(2024, 6, 15, 1);
+        final evening = DateTime.utc(2024, 6, 15, 22).toLocal();
+
+        expect(morning.isGranularBefore(evening, TimeGranularity.day), isFalse);
+        expect(morning.isGranularAfter(evening, TimeGranularity.day), isFalse);
+        expect(morning.isSameOrBefore(evening, TimeGranularity.day), isTrue);
+        expect(morning.isSameOrAfter(evening, TimeGranularity.day), isTrue);
+
+        final nextDay = DateTime.utc(2024, 6, 16, 1).toLocal();
+
+        expect(morning.isGranularBefore(nextDay, TimeGranularity.day), isTrue);
+        expect(morning.isSameOrBefore(nextDay, TimeGranularity.day), isTrue);
+        expect(nextDay.isGranularAfter(morning, TimeGranularity.day), isTrue);
+        expect(nextDay.isSameOrAfter(morning, TimeGranularity.day), isTrue);
+      });
+    });
+
     group('week methods', () {
       test('isSameWeek should work correctly with default first day (Monday)',
           () {

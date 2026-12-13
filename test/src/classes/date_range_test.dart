@@ -391,6 +391,16 @@ void main() {
 
         expect(range.isSingleDay, isTrue);
       });
+
+      test('should compare a UTC start and a local end in the same zone', () {
+        final range = DartDateRange(
+          start: DateTime.utc(2024, 6, 15, 8),
+          end: DateTime.utc(2024, 6, 15, 18).toLocal(),
+        );
+
+        expect(range.isSingleDay, isTrue);
+        expect(range.isMultiDay, isFalse);
+      });
     });
 
     group('extend', () {

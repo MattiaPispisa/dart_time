@@ -16,6 +16,7 @@
 - `DartDateRange.cross` returns `true` when one range contains the other
 - `Duration.toIsoDuration` and `toIsoString` keep the sign of negative durations
 - `isoWeekOfYear` returns the right week across daylight saving changes and for the days before ISO week 1
+- `isGranularSame`, `isSameDay`, `isSameWeek`, `isSameOrBefore`, `isSameOrAfter`, `isGranularBefore`, `isGranularAfter` and the other `isSame*` shortcuts convert the other date to the time zone of `this` when one date is UTC and the other is local, instead of truncating each date in its own zone
 
 ### Documentation
 

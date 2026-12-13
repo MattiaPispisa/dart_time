@@ -217,11 +217,18 @@ extension DateTimeHelper on DateTime {
   ///
   /// [granularity] is the granularity of the comparison,
   /// default is [TimeGranularity.microseconds]
+  ///
+  /// When one date is UTC and the other is local, [other] is first
+  /// converted to the time zone of `this`, so both dates are truncated
+  /// in the same zone. The same applies to [isSameOrAfter], [isGranularAfter],
+  /// [isGranularBefore], [isSameOrBefore] and the `isSame*` shortcuts.
   bool isGranularSame(
     DateTime other, [
     TimeGranularity granularity = TimeGranularity.microseconds,
   ]) {
-    return granularity._apply(this).isAtSameMomentAs(granularity._apply(other));
+    return granularity
+        ._apply(this)
+        .isAtSameMomentAs(granularity._apply(_toSameZone(other)));
   }
 
   /// check if `this` is the same year as [other]
@@ -269,7 +276,7 @@ extension DateTimeHelper on DateTime {
   /// ```
   bool isSameWeek(DateTime other, [int firstDayOfWeek = DateTime.monday]) {
     final thisWeekStart = _getWeekStart(firstDayOfWeek);
-    final otherWeekStart = other._getWeekStart(firstDayOfWeek);
+    final otherWeekStart = _toSameZone(other)._getWeekStart(firstDayOfWeek);
     return thisWeekStart.isSameDay(otherWeekStart);
   }
 
@@ -463,8 +470,8 @@ extension DateTimeHelper on DateTime {
     TimeGranularity granularity = TimeGranularity.microseconds,
   ]) {
     final self = granularity._apply(this);
-    return self.isAtSameMomentAs(granularity._apply(other)) ||
-        self.isAfter(granularity._apply(other));
+    final otherApplied = granularity._apply(_toSameZone(other));
+    return self.isAtSameMomentAs(otherApplied) || self.isAfter(otherApplied);
   }
 
   /// check if `this` is after [other]
@@ -490,7 +497,7 @@ extension DateTimeHelper on DateTime {
     DateTime other, [
     TimeGranularity granularity = TimeGranularity.microseconds,
   ]) =>
-      granularity._apply(this).isAfter(granularity._apply(other));
+      granularity._apply(this).isAfter(granularity._apply(_toSameZone(other)));
 
   /// check if `this` is before [other]
   ///
@@ -515,7 +522,7 @@ extension DateTimeHelper on DateTime {
     DateTime other, [
     TimeGranularity granularity = TimeGranularity.microseconds,
   ]) =>
-      granularity._apply(this).isBefore(granularity._apply(other));
+      granularity._apply(this).isBefore(granularity._apply(_toSameZone(other)));
 
   /// check if [other] is the same or before `this`
   ///
@@ -541,8 +548,8 @@ extension DateTimeHelper on DateTime {
     TimeGranularity granularity = TimeGranularity.microseconds,
   ]) {
     final self = granularity._apply(this);
-    return self.isAtSameMomentAs(granularity._apply(other)) ||
-        self.isBefore(granularity._apply(other));
+    final otherApplied = granularity._apply(_toSameZone(other));
+    return self.isAtSameMomentAs(otherApplied) || self.isBefore(otherApplied);
   }
 
   /// check if `this` is before [other]
@@ -797,6 +804,10 @@ extension DateTimeHelper on DateTime {
         millisecond: millisecond,
         microsecond: microsecond,
       );
+
+  /// [other] converted to the time zone (UTC or local) of `this`
+  DateTime _toSameZone(DateTime other) =>
+      isUtc ? other.toUtc() : other.toLocal();
 
   /// Get the start of the week for this date
   DateTime _getWeekStart(int firstDayOfWeek) {
