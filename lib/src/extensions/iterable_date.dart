@@ -28,7 +28,13 @@ extension IterableDateTimeHelper on Iterable<DateTime> {
   /// ```
   Duration get span => max().difference(min());
 
-  /// Calculate the total span in days between the earliest and latest dates.
+  /// Calculate the number of calendar days between the earliest and latest
+  /// dates.
+  ///
+  /// Counts calendar days, not periods of 24 hours: across a daylight saving
+  /// change a day lasts 23 or 25 hours, and the time of day is ignored
+  /// (from 23:00 to 01:00 of the next day is 1 day).
+  /// The latest date is read in the time zone (UTC or local) of the earliest.
   ///
   /// Throws a [StateError] if the iterable is empty.
   ///
@@ -41,7 +47,15 @@ extension IterableDateTimeHelper on Iterable<DateTime> {
   /// ];
   /// print(dates.spanInDays); // 9 (10 - 1 = 9 days difference)
   /// ```
-  int get spanInDays => span.inDays;
+  int get spanInDays {
+    final first = min();
+    final last = max();
+    final lastInZone = first.isUtc ? last.toUtc() : last.toLocal();
+    // in UTC every day lasts 24 hours
+    return DateTime.utc(lastInZone.year, lastInZone.month, lastInZone.day)
+        .difference(DateTime.utc(first.year, first.month, first.day))
+        .inDays;
+  }
 
   /// Find the date in the iterable that is closest to the given [target] date.
   ///

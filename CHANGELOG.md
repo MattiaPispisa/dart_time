@@ -14,6 +14,7 @@
 - `ISODuration.parse` and `DurationHelper.parseISO` follow the ISO 8601 grammar and reject a duration without components (`P`, `PT`), designators without digits (`PY`, `PDT`), a `T` without a time component (`P1DT`) and components too large for an `int`, where `tryParse` used to throw
 - `ClockTime.parse` rejects values out of the ranges of the `ClockTime` factory with an `ArgumentError`: hours above 23 are no longer wrapped (`'24:00'`, `'25:00'`), negative values are rejected (`'-1:00'`), and fields that are not numbers throw an `ArgumentError` instead of a `FormatException`
 - `nextDay` and `previousDay` move by a calendar day and keep the time of day, instead of adding or subtracting 24 hours. Across a daylight saving change they no longer shift the time by an hour. For exactly 24 hours use `add(const Duration(days: 1))`
+- `spanInDays` counts the calendar days between the earliest and latest dates, instead of the periods of 24 hours: from `2023-06-15 23:00` to `2023-06-16 01:00` is 1 day, and across a daylight saving change no day is lost (in Europe, from March 30 to April 1, 2024 was 1 day)
 - `ISODuration.toString` has a space after `seconds:`, and ends with `milliseconds` and `microseconds`
 - `Duration.toIsoDuration` and `toIsoString` keep milliseconds and microseconds (`Duration(milliseconds: 500).toIsoString()` is `PT0.5S` instead of `P0D`)
 - Rename `actvity_scheduler.dart` to `activity_scheduler.dart`. Code that imports `package:dart_time/dart_time.dart` is not affected
