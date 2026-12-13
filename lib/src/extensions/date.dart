@@ -720,9 +720,26 @@ extension DateTimeHelper on DateTime {
   DateTime operator +(Duration other) => add(other);
 
   /// add [amount] years to `this`
-  DateTime addYears(int amount) => copyWith(year: year + amount);
+  ///
+  /// Same as [addMonths] with `amount * 12` months: if the day does not
+  /// exist in the target year (February 29), it is clamped to the last day
+  /// of the month. The time of day is kept, and a UTC date stays in UTC.
+  ///
+  /// Example:
+  /// ```dart
+  /// DateTime(2023, 6, 15).addYears(2); // 2025-06-15
+  ///
+  /// // clamped to the last day of February
+  /// DateTime(2024, 2, 29).addYears(1); // 2025-02-28
+  /// DateTime(2024, 2, 29).addYears(4); // 2028-02-29
+  /// ```
+  DateTime addYears(int amount) => addMonths(amount * 12);
 
   /// add [amount] months to `this`
+  ///
+  /// If the day does not exist in the target month, it is clamped to the
+  /// last day of that month, as in Java, ECMAScript Temporal and date-fns.
+  /// The time of day is kept, and a UTC date stays in UTC.
   ///
   /// Example:
   /// ```dart
@@ -733,8 +750,25 @@ extension DateTimeHelper on DateTime {
   ///
   /// final past = date.addMonths(-3);
   /// // 2023-03-15
+  ///
+  /// // clamped to the last day of the month
+  /// DateTime(2023, 1, 31).addMonths(1); // 2023-02-28
+  /// DateTime(2024, 1, 31).addMonths(1); // 2024-02-29
+  /// DateTime(2023, 5, 31).addMonths(1); // 2023-06-30
   /// ```
-  DateTime addMonths(int amount) => copyWith(month: month + amount);
+  DateTime addMonths(int amount) {
+    final monthIndex = year * 12 + (month - 1) + amount;
+    // `%` is never negative in Dart, so this also works before year 0
+    final targetMonth = monthIndex % 12 + 1;
+    final targetYear = (monthIndex - (targetMonth - 1)) ~/ 12;
+    // day 0 of the next month is the last day of the target month
+    final daysInTargetMonth = DateTime.utc(targetYear, targetMonth + 1, 0).day;
+    return copyWith(
+      year: targetYear,
+      month: targetMonth,
+      day: day < daysInTargetMonth ? day : daysInTargetMonth,
+    );
+  }
 
   /// Add [amount] days to `this` DateTime.
   ///
@@ -843,11 +877,14 @@ extension DateTimeHelper on DateTime {
           : add(Duration(microseconds: amount));
 
   /// subtract [amount] years from `this` DateTime.
-  /// (Same as [addYears] with negative amount)
+  /// (Same as [addYears] with negative amount, so February 29 is clamped
+  /// to February 28 in a non-leap year)
   DateTime subYears(int amount) => addYears(-amount);
 
   /// subtract [amount] months from `this` DateTime.
-  /// (Same as [addMonths] with negative amount)
+  /// (Same as [addMonths] with negative amount, so the day is clamped to
+  /// the last day of the target month:
+  /// `DateTime(2023, 3, 31).subMonths(1)` is `2023-02-28`)
   DateTime subMonths(int amount) => addMonths(-amount);
 
   /// subtract [amount] hours from `this` DateTime.

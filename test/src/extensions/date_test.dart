@@ -1867,6 +1867,118 @@ void main() {
           expect(result.month, equals(9));
           expect(result.day, equals(15));
         });
+        group('addMonths and addYears clamp to the end of the month', () {
+          test('January 31 + 1 month is the end of February', () {
+            expect(
+              DateTime(2023, 1, 31).addMonths(1),
+              equals(DateTime(2023, 2, 28)),
+            );
+            expect(
+              DateTime(2024, 1, 31).addMonths(1),
+              equals(DateTime(2024, 2, 29)),
+            );
+          });
+
+          test('March 31 - 1 month is the end of February', () {
+            expect(
+              DateTime(2023, 3, 31).addMonths(-1),
+              equals(DateTime(2023, 2, 28)),
+            );
+            expect(
+              DateTime(2023, 3, 31).subMonths(1),
+              equals(DateTime(2023, 2, 28)),
+            );
+          });
+
+          test('May 31 + 1 month is June 30', () {
+            expect(
+              DateTime(2023, 5, 31).addMonths(1),
+              equals(DateTime(2023, 6, 30)),
+            );
+          });
+
+          test('February 29 + years is clamped in a non-leap year', () {
+            expect(
+              DateTime(2024, 2, 29).addYears(1),
+              equals(DateTime(2025, 2, 28)),
+            );
+            expect(
+              DateTime(2024, 2, 29).addYears(4),
+              equals(DateTime(2028, 2, 29)),
+            );
+            expect(
+              DateTime(2024, 2, 29).subYears(1),
+              equals(DateTime(2023, 2, 28)),
+            );
+          });
+
+          test('a day that exists in the target month is not clamped', () {
+            expect(
+              DateTime(2023, 6, 15).addMonths(2),
+              equals(DateTime(2023, 8, 15)),
+            );
+          });
+
+          test('a negative amount crosses the year', () {
+            expect(
+              DateTime(2023, 1, 15).addMonths(-2),
+              equals(DateTime(2022, 11, 15)),
+            );
+            expect(
+              DateTime(2023, 1, 15).subMonths(14),
+              equals(DateTime(2021, 11, 15)),
+            );
+            expect(
+              DateTime(2023, 11, 30).addMonths(3),
+              equals(DateTime(2024, 2, 29)),
+            );
+          });
+
+          test('the time of day is kept', () {
+            expect(
+              DateTime(2023, 1, 31, 13, 45, 30, 123, 456).addMonths(1),
+              equals(DateTime(2023, 2, 28, 13, 45, 30, 123, 456)),
+            );
+            expect(
+              DateTime(2024, 2, 29, 23, 59).addYears(1),
+              equals(DateTime(2025, 2, 28, 23, 59)),
+            );
+          });
+
+          test('a UTC date stays in UTC', () {
+            final result = DateTime.utc(2023, 1, 31, 23, 30).addMonths(1);
+
+            expect(result.isUtc, isTrue);
+            expect(result, equals(DateTime.utc(2023, 2, 28, 23, 30)));
+            expect(
+              DateTime.utc(2024, 2, 29, 12).addYears(1),
+              equals(DateTime.utc(2025, 2, 28, 12)),
+            );
+          });
+
+          test('the daylight saving days of Europe/Rome keep the time', () {
+            // 2023-03-26 has 23 hours, 2023-10-29 has 25 hours
+            expect(
+              DateTime(2023, 2, 26, 2, 30).addMonths(1),
+              equals(DateTime(2023, 3, 26, 2, 30)),
+            );
+            expect(
+              DateTime(2023, 9, 29, 2, 30).addMonths(1),
+              equals(DateTime(2023, 10, 29, 2, 30)),
+            );
+            expect(
+              DateTime(2023, 3, 31, 12).subMonths(1),
+              equals(DateTime(2023, 2, 28, 12)),
+            );
+          });
+
+          test('endOfQuarter is not affected by the clamp', () {
+            expect(
+              DateTime(2023, 1, 31).endOfQuarter,
+              equals(DateTime(2023, 3, 31, 23, 59, 59, 999, 999)),
+            );
+          });
+        });
         test('addDays should work correctly without DST', () {
           final result = testDate.addDays(5);
 
@@ -2064,10 +2176,15 @@ void main() {
           test('addMonths and addYears keep the time of ${dstName(day)}', () {
             final date = dstDate(day, hour: 12);
             final (year, month, dayOfMonth) = day;
+            // the day is clamped to the last day of the next month
+            // (2024-03-31 + 1 month is 2024-04-30)
+            final daysInNextMonth = DateTime.utc(year, month + 2, 0).day;
+            final expectedDay =
+                dayOfMonth < daysInNextMonth ? dayOfMonth : daysInNextMonth;
 
             expect(
               date.addMonths(1),
-              equals(DateTime(year, month + 1, dayOfMonth, 12)),
+              equals(DateTime(year, month + 1, expectedDay, 12)),
             );
             expect(
               date.addYears(1),
