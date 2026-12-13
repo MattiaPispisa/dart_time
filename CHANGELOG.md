@@ -7,6 +7,7 @@
 - `isFuture`, `isPast`, `ClockTime.now` and `DartDateRange.today` read the current time from `package:clock`, so tests can fix it with `withClock`
 - Add `startOfWeek` and `endOfWeek` to `DateTime`: the midnight of the first day and the `23:59:59.999999` of the last day of the week that contains the date, with a configurable first day (`DateTime.monday` by default). They move by calendar days and keep a UTC date in UTC, and throw an `ArgumentError` for a first day out of `1..7`
 - Add `roundTo` to `DateTime` and the `TimeRoundingMode` enum: round a date to a multiple of a step counted from the local midnight, in `floor`, `ceil` or `nearest` mode (`nearest` by default, ties round up), as in `DateTime(2023, 6, 15, 10, 52).roundTo(const Duration(minutes: 15))` = `10:45`. The grid follows the wall clock, so it is not shifted on a daylight saving day, and a result past `24:00` moves to the next day. A UTC date stays in UTC. Throws an `ArgumentError` for a step that is not positive or does not divide a day exactly (7 minutes, 25 hours)
+- Add `ISODuration.negate` and the unary `-` operator: every component changes sign (`ISODuration.parse('P1M2D').negate().toIso()` is `-P1M2D`, `-ISODuration.parse('-PT1.5S')` equals `ISODuration.parse('PT1.5S')`), and a zero duration stays zero
 
 ### Breaking changes
 

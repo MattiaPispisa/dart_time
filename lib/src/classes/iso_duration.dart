@@ -412,6 +412,39 @@ class ISODuration {
     );
   }
 
+  /// Returns a new [ISODuration] with every component negated:
+  /// a positive duration becomes negative, and vice versa.
+  /// A zero duration stays zero.
+  ///
+  /// Example:
+  /// ```dart
+  /// ISODuration.parse('P1M2D').negate().toIso(); // '-P1M2D'
+  /// ISODuration.parse('-PT1.5S').negate(); // ISODuration.parse('PT1.5S')
+  /// ```
+  ISODuration negate() {
+    // `0 - x` instead of `-x`: on the web `-0` would print as `-0.0`
+    return ISODuration(
+      years: 0 - years,
+      months: 0 - months,
+      weeks: 0 - weeks,
+      days: 0 - days,
+      hours: 0 - hours,
+      minutes: 0 - minutes,
+      seconds: 0 - seconds,
+      milliseconds: 0 - milliseconds,
+      microseconds: 0 - microseconds,
+    );
+  }
+
+  /// The same as [negate].
+  ///
+  /// Example:
+  /// ```dart
+  /// -ISODuration.parse('-PT1.5S'); // ISODuration.parse('PT1.5S')
+  /// -ISODuration.parse('P1M2D');   // ISODuration.parse('-P1M2D')
+  /// ```
+  ISODuration operator -() => negate();
+
   /// copy with new values
   ///
   /// Example:

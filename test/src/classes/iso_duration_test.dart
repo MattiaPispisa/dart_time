@@ -857,5 +857,114 @@ void main() {
         expect(result, contains('microseconds: 3'));
       });
     });
+
+    group('negate', () {
+      final all = ISODuration(
+        years: 1,
+        months: 2,
+        weeks: 3,
+        days: 4,
+        hours: 5,
+        minutes: 6,
+        seconds: 7,
+        milliseconds: 8,
+        microseconds: 9,
+      );
+
+      test('negates all nine components', () {
+        expect(
+          all.negate(),
+          equals(
+            ISODuration(
+              years: -1,
+              months: -2,
+              weeks: -3,
+              days: -4,
+              hours: -5,
+              minutes: -6,
+              seconds: -7,
+              milliseconds: -8,
+              microseconds: -9,
+            ),
+          ),
+        );
+      });
+
+      test('a positive duration becomes negative', () {
+        final result = ISODuration.parse('P1M2D').negate();
+
+        expect(result.isNegative, isTrue);
+        expect(result.isPositive, isFalse);
+        expect(result, equals(ISODuration(months: -1, days: -2)));
+      });
+
+      test('a negative duration becomes positive', () {
+        final result = ISODuration.parse('-PT1.5S').negate();
+
+        expect(result.isPositive, isTrue);
+        expect(result.isNegative, isFalse);
+        expect(result, equals(ISODuration.parse('PT1.5S')));
+      });
+
+      test('zero stays zero, without -0', () {
+        final result = ISODuration().negate();
+
+        expect(result.isZero, isTrue);
+        expect(result, equals(ISODuration()));
+        expect(result.toIso(), equals('P0D'));
+        expect(result.toString(), isNot(contains('-')));
+        expect(
+          result.toString(),
+          equals(
+            'years: 0, months: 0, weeks: 0, days: 0, hours: 0, minutes: 0,'
+            ' seconds: 0, milliseconds: 0, microseconds: 0',
+          ),
+        );
+      });
+
+      test('components equal to zero stay zero, without -0', () {
+        final result = ISODuration(days: 1).negate();
+
+        expect(result.toString(), isNot(contains('-0')));
+        expect(result.toIso(), equals('-P1D'));
+      });
+
+      test('double negation returns the original', () {
+        expect(all.negate().negate(), equals(all));
+        expect(
+          ISODuration.parse('-P1Y2M3W4DT5H6M7.008009S').negate().negate(),
+          equals(ISODuration.parse('-P1Y2M3W4DT5H6M7.008009S')),
+        );
+      });
+
+      test('toIso of the result', () {
+        expect(ISODuration.parse('P1M2D').negate().toIso(), equals('-P1M2D'));
+        expect(ISODuration.parse('-PT1.5S').negate().toIso(), equals('PT1.5S'));
+        expect(all.negate().toIso(), equals('-P1Y2M3W4DT5H6M7.008009S'));
+        expect(
+          all.negate().negate().toIso(),
+          equals('P1Y2M3W4DT5H6M7.008009S'),
+        );
+      });
+
+      test('keeps milliseconds and microseconds', () {
+        final result = ISODuration(milliseconds: 250, microseconds: 1).negate();
+
+        expect(result.milliseconds, equals(-250));
+        expect(result.microseconds, equals(-1));
+        expect(result.toIso(), equals('-PT0.250001S'));
+      });
+
+      test('unary minus equals negate', () {
+        expect(-all, equals(all.negate()));
+        final negated = -all;
+        expect(-negated, equals(all));
+        expect(
+          -ISODuration.parse('-PT1.5S'),
+          equals(ISODuration.parse('PT1.5S')),
+        );
+        expect(-ISODuration(), equals(ISODuration()));
+      });
+    });
   });
 }
