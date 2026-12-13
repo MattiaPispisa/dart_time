@@ -33,6 +33,7 @@
   - `DartDateRange.dates` returns one date per calendar day, at the time of `start`
   - `ClockTimeRange.effectiveRange` and `includes` end a night shift at its end time
   - `isSameWeek` finds the right first day of the week
+- `ActivityScheduler.findNextSlot` and `findAvailableSlots` read the working hours as local clock times also when `from` or `period` is UTC, and return the slots in the time zone of the input
 
 ## 0.2.0
 

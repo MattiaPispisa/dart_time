@@ -743,6 +743,123 @@ void main() {
       });
     });
 
+    group('UTC input', () {
+      // working hours are local clock times: 09:00-17:00 local,
+      // whatever the time zone of the input.
+      // Monday 2024-06-10, local time
+      final monday = DateTime(2024, 6, 10);
+
+      test('findNextSlot reads the working hours in local time', () {
+        final slot = ActivityScheduler.findNextSlot(
+          from: monday.copyWith(hour: 8).toUtc(),
+          slotDuration: const Duration(hours: 1),
+          slotInterval: const Duration(minutes: 15),
+          busySlots: [],
+          workingHours: workingHoursFunction,
+        );
+
+        expect(slot, equals(monday.copyWith(hour: 9).toUtc()));
+      });
+
+      test('findNextSlot avoids local busy slots', () {
+        final slot = ActivityScheduler.findNextSlot(
+          from: monday.copyWith(hour: 8).toUtc(),
+          slotDuration: const Duration(hours: 1),
+          slotInterval: const Duration(minutes: 15),
+          busySlots: [
+            DartDateRange(
+              start: monday.copyWith(hour: 9),
+              end: monday.copyWith(hour: 10),
+            ),
+          ],
+          workingHours: workingHoursFunction,
+        );
+
+        expect(slot, equals(monday.copyWith(hour: 10).toUtc()));
+      });
+
+      test('findNextSlot uses local calendar days', () {
+        // Saturday 23:30 local, a weekend day
+        final saturdayNight = DateTime(2024, 6, 8, 23, 30);
+
+        final slot = ActivityScheduler.findNextSlot(
+          from: saturdayNight.toUtc(),
+          slotDuration: const Duration(hours: 1),
+          slotInterval: const Duration(minutes: 15),
+          busySlots: [],
+          workingHours: workingHoursFunction,
+          workCalendar: WorkCalendar(),
+        );
+
+        expect(slot, equals(monday.copyWith(hour: 9).toUtc()));
+      });
+
+      test('findNextSlot keeps a local from in local time', () {
+        final slot = ActivityScheduler.findNextSlot(
+          from: monday.copyWith(hour: 8),
+          slotDuration: const Duration(hours: 1),
+          slotInterval: const Duration(minutes: 15),
+          busySlots: [],
+          workingHours: workingHoursFunction,
+        );
+
+        expect(slot, equals(monday.copyWith(hour: 9)));
+        expect(slot!.isUtc, isFalse);
+      });
+
+      test('workingHours receives local dates', () {
+        final dates = <DateTime>[];
+
+        ActivityScheduler.findNextSlot(
+          from: monday.copyWith(hour: 8).toUtc(),
+          slotDuration: const Duration(hours: 1),
+          slotInterval: const Duration(minutes: 15),
+          busySlots: [],
+          workingHours: (date) {
+            dates.add(date);
+            return workingHours;
+          },
+        );
+        ActivityScheduler.findAvailableSlots(
+          period: DartDateRange(
+            start: monday.toUtc(),
+            end: monday.copyWith(day: 11).toUtc(),
+          ),
+          slotDuration: const Duration(hours: 1),
+          busySlots: [],
+          workingHours: (date) {
+            dates.add(date);
+            return workingHours;
+          },
+        );
+
+        expect(dates, isNotEmpty);
+        expect(dates.every((date) => !date.isUtc), isTrue);
+      });
+
+      test('findAvailableSlots reads the working hours in local time', () {
+        final slots = ActivityScheduler.findAvailableSlots(
+          period: DartDateRange(
+            start: monday.toUtc(),
+            end: monday.copyWith(day: 11).toUtc(),
+          ),
+          slotDuration: const Duration(hours: 4),
+          slotInterval: const Duration(hours: 4),
+          busySlots: [],
+          workingHours: workingHoursFunction,
+        );
+
+        // DateTime equality also compares isUtc: the slots are UTC
+        expect(
+          slots,
+          equals([
+            monday.copyWith(hour: 9).toUtc(),
+            monday.copyWith(hour: 13).toUtc(),
+          ]),
+        );
+      });
+    });
+
     group('Constants', () {
       test('should use correct default values', () {
         expect(kDefaultSlotInterval, equals(const Duration(minutes: 15)));

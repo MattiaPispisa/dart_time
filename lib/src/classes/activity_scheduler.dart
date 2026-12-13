@@ -14,6 +14,11 @@ class ActivityScheduler {
   /// Returns `null` if no slot is found
   /// within [searchLimitInDays].
   ///
+  /// [workingHours] are local clock times ("open at 9:00"), and
+  /// [workCalendar] works on local calendar days: a UTC [from] is converted
+  /// to local time first. The returned slot is in the time zone (UTC or
+  /// local) of [from].
+  ///
   /// Parameters:
   /// - [from]: The datetime from which to search for a slot
   /// - [slotDuration]: The required duration of the slot
@@ -62,8 +67,8 @@ class ActivityScheduler {
       throw _ActivitySchedulerError.slotIntervalNegativeError(slotInterval);
     }
 
-    // Start searching from the next minute (rounded up)
-    var searchDate = from.copyWith();
+    // working hours are local clock times
+    var searchDate = from.toLocal();
     final searchEnd = from.add(Duration(days: searchLimitInDays));
 
     // Remove busy slots that start after search end
@@ -101,7 +106,7 @@ class ActivityScheduler {
           final hasConflict = _hasConflict(potentialSlot, sortedBusySlots);
 
           if (!hasConflict) {
-            return currentTime;
+            return from.isUtc ? currentTime.toUtc() : currentTime;
           }
 
           // Move to next time slot
@@ -119,6 +124,11 @@ class ActivityScheduler {
   ///
   /// Returns a list of DateTime objects representing the start times
   /// of available slots.
+  ///
+  /// [workingHours] are local clock times ("open at 9:00"), and
+  /// [workCalendar] works on local calendar days: a UTC [period] is
+  /// converted to local time first. The returned slots are in the time
+  /// zone (UTC or local) of the start of [period].
   ///
   /// Parameters:
   /// - [period]: The time period to search within
@@ -167,12 +177,15 @@ class ActivityScheduler {
     }
 
     final availableSlots = <DateTime>[];
-    var searchDate = period.start.startOfDay;
+    // working hours are local clock times
+    final periodStart = period.start.toLocal();
+    final periodEnd = period.end.toLocal();
+    var searchDate = periodStart.startOfDay;
     final sortedBusySlots = List<DartDateRange>.from(busySlots)
-      ..removeWhere((slot) => slot.start.isAfter(period.end))
+      ..removeWhere((slot) => slot.start.isAfter(periodEnd))
       ..sort((a, b) => a.start.compareTo(b.start));
 
-    while (searchDate.isSameOrBefore(period.end) &&
+    while (searchDate.isSameOrBefore(periodEnd) &&
         (maxSlots == null || availableSlots.length < maxSlots)) {
       // Skip non-working days if calendar is provided
       if (workCalendar != null && !workCalendar.isWorkingDay(searchDate)) {
@@ -185,14 +198,14 @@ class ActivityScheduler {
         final effectiveRange = workingHour.effectiveRange(searchDate);
 
         // Start search from max of period start or day start
-        var currentTime = period.start.isAfter(effectiveRange.start)
-            ? period.start
+        var currentTime = periodStart.isAfter(effectiveRange.start)
+            ? periodStart
             : effectiveRange.start;
 
         // Search within this day's working hours
         while (
             currentTime.add(slotDuration).isSameOrBefore(effectiveRange.end) &&
-                currentTime.isSameOrBefore(period.end) &&
+                currentTime.isSameOrBefore(periodEnd) &&
                 (maxSlots == null || availableSlots.length < maxSlots)) {
           final potentialSlot = DartDateRange(
             start: currentTime,
@@ -200,13 +213,15 @@ class ActivityScheduler {
           );
 
           // Check if this slot is within our search period
-          if (potentialSlot.start.isSameOrAfter(period.start) &&
-              potentialSlot.end.isSameOrBefore(period.end)) {
+          if (potentialSlot.start.isSameOrAfter(periodStart) &&
+              potentialSlot.end.isSameOrBefore(periodEnd)) {
             // Check if this slot conflicts with any busy slots
             final hasConflict = _hasConflict(potentialSlot, sortedBusySlots);
 
             if (!hasConflict) {
-              availableSlots.add(currentTime);
+              availableSlots.add(
+                period.start.isUtc ? currentTime.toUtc() : currentTime,
+              );
             }
           }
 
