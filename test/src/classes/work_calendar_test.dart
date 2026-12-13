@@ -288,6 +288,45 @@ void main() {
         expect(noHolidaysCalendar.isHoliday(newYear), isFalse);
         expect(noHolidaysCalendar.isHoliday(christmas), isFalse);
       });
+
+      test('should match a UTC holiday with a local date', () {
+        final utcCalendar = WorkCalendar(
+          holidays: {DateTime.utc(2024, 12, 25)},
+        );
+
+        expect(utcCalendar.isHoliday(DateTime(2024, 12, 25, 10)), isTrue);
+        expect(utcCalendar.isHoliday(DateTime.utc(2024, 12, 25, 23)), isTrue);
+        expect(utcCalendar.isHoliday(DateTime(2024, 12, 26)), isFalse);
+        expect(
+          utcCalendar.isWorkingDay(DateTime(2024, 12, 25, 10)),
+          isFalse,
+        );
+      });
+
+      test('should match a local holiday with a UTC date', () {
+        final localCalendar = WorkCalendar(
+          holidays: {DateTime(2024, 12, 25)},
+        );
+
+        expect(localCalendar.isHoliday(DateTime.utc(2024, 12, 25)), isTrue);
+        expect(
+          localCalendar.isHoliday(DateTime.utc(2024, 12, 25, 23, 59)),
+          isTrue,
+        );
+        expect(localCalendar.isHoliday(DateTime.utc(2024, 12, 26)), isFalse);
+        expect(
+          localCalendar.isWorkingDay(DateTime.utc(2024, 12, 25, 10)),
+          isFalse,
+        );
+      });
+
+      test('should normalize holidays to the local start of their date', () {
+        final utcCalendar = WorkCalendar(
+          holidays: {DateTime.utc(2024, 12, 25, 18)},
+        );
+
+        expect(utcCalendar.holidays, equals({DateTime(2024, 12, 25)}));
+      });
     });
 
     group('Working Day Navigation', () {

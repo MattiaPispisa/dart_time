@@ -90,8 +90,11 @@ class WorkCalendar {
   ///   If not provided, defaults to Monday through Friday.
   ///
   /// **Holiday Normalization:**
-  /// All holidays are automatically normalized to start-of-day (midnight)
-  /// to ensure consistent comparison regardless of the time provided.
+  /// All holidays are automatically normalized to local start-of-day
+  /// (midnight) of their calendar date (year, month, day), to ensure
+  /// consistent comparison regardless of the time provided and of whether
+  /// the date is UTC or local: `DateTime.utc(2024, 12, 25)` and
+  /// `DateTime(2024, 12, 25)` are the same holiday.
   ///
   /// **Example:**
   /// ```dart
@@ -127,9 +130,8 @@ class WorkCalendar {
     }
 
     return WorkCalendar._(
-      // set all holidays to start-of-day
-      holidays:
-          (holidays ?? <DateTime>{}).map((date) => date.startOfDay).toSet(),
+      // set all holidays to the local start of their calendar day
+      holidays: (holidays ?? <DateTime>{}).map(_calendarDay).toSet(),
       workingDays: workingDays ?? _defaultWorkingDays,
     );
   }
@@ -139,10 +141,11 @@ class WorkCalendar {
     required this.workingDays,
   });
 
-  /// Set of holidays (normalized to start-of-day).
+  /// Set of holidays (normalized to local start-of-day).
   ///
   /// All dates in this set represent full-day holidays and are normalized
-  /// to midnight (00:00:00.000) for consistent comparison.
+  /// to local midnight (00:00:00.000) of their calendar date
+  /// for consistent comparison.
   final Set<DateTime> holidays;
 
   /// Set of working weekday numbers (1-7).
@@ -301,6 +304,8 @@ class WorkCalendar {
   ///
   /// Only considers the date part (year, month, day). Time components
   /// are ignored by normalizing to start-of-day before comparison.
+  /// The date part is read from [date] as is, whether it is UTC or local:
+  /// `DateTime.utc(2024, 12, 25, 23)` is on December 25th.
   ///
   /// **Example:**
   /// ```dart
@@ -314,8 +319,13 @@ class WorkCalendar {
   /// calendar.isHoliday(DateTime(2024, 12, 25, 23, 59, 59));
   /// ```
   bool isHoliday(DateTime date) {
-    return holidays.contains(date.startOfDay);
+    return holidays.contains(_calendarDay(date));
   }
+
+  /// local start of the calendar day (year, month, day) of [date],
+  /// whether [date] is UTC or local
+  static DateTime _calendarDay(DateTime date) =>
+      DateTime(date.year, date.month, date.day);
 
   /// Creates a copy of this calendar with modified properties.
   ///
