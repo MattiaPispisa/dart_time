@@ -5,17 +5,20 @@ import 'package:dart_time/dart_time.dart';
 extension IterableDateTimeHelper on Iterable<DateTime> {
   /// Get the maximum date in the iterable.
   ///
-  /// The iterable must have at least one element
+  /// {@template dart_time.iterable.non_empty}
+  /// The iterable must have at least one element,
+  /// otherwise a [StateError] is thrown.
+  /// {@endtemplate}
   DateTime max() => reduce((a, b) => a.isAfter(b) ? a : b);
 
   /// Get the minimum date in the iterable.
   ///
-  /// The iterable must have at least one element
+  /// {@macro dart_time.iterable.non_empty}
   DateTime min() => reduce((a, b) => a.isBefore(b) ? a : b);
 
   /// Get the span between the earliest and latest dates.
   ///
-  /// The iterable must have at least one element
+  /// {@macro dart_time.iterable.non_empty}
   ///
   /// Example:
   /// ```dart
@@ -36,7 +39,7 @@ extension IterableDateTimeHelper on Iterable<DateTime> {
   /// (from 23:00 to 01:00 of the next day is 1 day).
   /// The latest date is read in the time zone (UTC or local) of the earliest.
   ///
-  /// Throws a [StateError] if the iterable is empty.
+  /// {@macro dart_time.iterable.non_empty}
   ///
   /// Example:
   /// ```dart
@@ -59,7 +62,7 @@ extension IterableDateTimeHelper on Iterable<DateTime> {
 
   /// Find the date in the iterable that is closest to the given [target] date.
   ///
-  /// The iterable must have at least one element
+  /// {@macro dart_time.iterable.non_empty}
   ///
   /// Example:
   /// ```dart
@@ -149,7 +152,7 @@ extension IterableDateTimeHelper on Iterable<DateTime> {
   /// For an odd number of dates, returns the middle date.
   /// For an even number of dates, returns the earlier of the two middle dates.
   ///
-  /// The iterable must have at least one element.
+  /// {@macro dart_time.iterable.non_empty}
   ///
   /// Example:
   /// ```dart
@@ -198,7 +201,7 @@ extension IterableDateTimeHelper on Iterable<DateTime> {
   /// If all dates occur with the same frequency,
   /// returns the earliest date.
   ///
-  /// The iterable must have at least one element.
+  /// {@macro dart_time.iterable.non_empty}
   ///
   /// Example:
   /// ```dart

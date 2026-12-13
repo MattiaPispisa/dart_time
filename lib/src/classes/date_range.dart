@@ -54,7 +54,7 @@ class DartDateRange {
   /// create a new [DartDateRange] instance for today
   /// (`startOfDay` to `endOfDay`)
   ///
-  /// This function internally use [DateTime.now] hence impure.
+  /// {@macro dart_time.impure_now}
   ///
   /// Example:
   /// ```dart

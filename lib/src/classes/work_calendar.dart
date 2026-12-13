@@ -190,7 +190,9 @@ class WorkCalendar {
   /// Gets the next working day after the given [date].
   ///
   /// Searches forward from [date] + 1 day until a working day is found.
+  /// {@template dart_time.work_calendar.start_of_day}
   /// The returned date will be at the start of the working day (midnight).
+  /// {@endtemplate}
   ///
   /// **Note:** This method can potentially search indefinitely if there are
   /// no working days defined. Use [nextWorkingDayWithLimit]
@@ -215,10 +217,13 @@ class WorkCalendar {
 
   /// Gets the next working day after [date] with a search limit.
   ///
-  /// Similar to [nextWorkingDay] but stops searching after [maxDays] days
-  /// to prevent infinite loops.
+  /// Similar to [nextWorkingDay] but
+  /// {@template dart_time.work_calendar.with_limit}
+  /// stops searching after [maxDays] days to prevent infinite loops.
   ///
   /// Returns `null` if no working day is found within the limit.
+  /// Throws an [ArgumentError] if [maxDays] is not positive.
+  /// {@endtemplate}
   ///
   /// **Example:**
   /// ```dart
@@ -253,7 +258,7 @@ class WorkCalendar {
   /// Gets the previous working day before the given [date].
   ///
   /// Searches backward from [date] - 1 day until a working day is found.
-  /// The returned date will be at the start of the working day (midnight).
+  /// {@macro dart_time.work_calendar.start_of_day}
   ///
   /// **Example:**
   /// ```dart
@@ -274,10 +279,8 @@ class WorkCalendar {
 
   /// Gets the previous working day before [date] with a search limit.
   ///
-  /// Similar to [previousWorkingDay] but stops searching after [maxDays] days
-  /// to prevent infinite loops.
-  ///
-  /// Returns `null` if no working day is found within the limit.
+  /// Similar to [previousWorkingDay] but
+  /// {@macro dart_time.work_calendar.with_limit}
   DateTime? previousWorkingDayWithLimit(
     DateTime date, {
     int maxDays = 365,
@@ -358,7 +361,9 @@ class WorkCalendar {
   /// Returns a list of DateTime objects representing working days
   /// between [start] and [end].
   ///
+  /// {@template dart_time.work_calendar.start_after_end}
   /// throws an [ArgumentError] if [start] is after [end].
+  /// {@endtemplate}
   ///
   /// [inclusive] determines if the [start]
   /// and [end] dates are included in the result.
@@ -411,7 +416,7 @@ class WorkCalendar {
   /// Returns `true` if every date between [start] and [end] (inclusive)
   /// is a working day. Returns `false` if any date is a weekend or holiday.
   ///
-  /// throws an [ArgumentError] if [start] is after [end].
+  /// {@macro dart_time.work_calendar.start_after_end}
   ///
   /// **Example:**
   /// ```dart

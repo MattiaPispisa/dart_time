@@ -203,8 +203,10 @@ extension DateTimeHelper on DateTime {
 
   /// get the same time on the next calendar day
   ///
+  /// {@template dart_time.date_time.calendar_day}
   /// Moves by a calendar day, not by 24 hours: across a daylight saving
   /// change a day lasts 23 or 25 hours, and the time of day is kept.
+  /// {@endtemplate}
   /// For exactly 24 hours use `add(const Duration(days: 1))`.
   ///
   /// Example:
@@ -216,8 +218,7 @@ extension DateTimeHelper on DateTime {
 
   /// get the same time on the previous calendar day
   ///
-  /// Moves by a calendar day, not by 24 hours: across a daylight saving
-  /// change a day lasts 23 or 25 hours, and the time of day is kept.
+  /// {@macro dart_time.date_time.calendar_day}
   /// For exactly 24 hours use `subtract(const Duration(days: 1))`.
   ///
   /// Example:
@@ -229,8 +230,10 @@ extension DateTimeHelper on DateTime {
 
   /// check if [other] is the same as `this`
   ///
+  /// {@template dart_time.date_time.granularity}
   /// [granularity] is the granularity of the comparison,
   /// default is [TimeGranularity.microseconds]
+  /// {@endtemplate}
   ///
   /// When one date is UTC and the other is local, [other] is first
   /// converted to the time zone of `this`, so both dates are truncated
@@ -296,12 +299,12 @@ extension DateTimeHelper on DateTime {
 
   /// check if `this` is in the future.
   ///
-  /// This function internally use [DateTime.now] hence impure.
+  /// {@macro dart_time.impure_now}
   bool get isFuture => isAfter(DateTime.now());
 
   /// check if `this` is in the past
   ///
-  /// This function internally use [DateTime.now] hence impure.
+  /// {@macro dart_time.impure_now}
   bool get isPast => isBefore(DateTime.now());
 
   /// check if `this` is a Monday
@@ -458,8 +461,7 @@ extension DateTimeHelper on DateTime {
 
   /// check if [other] is the same or after `this`
   ///
-  /// [granularity] is the granularity of the comparison,
-  /// default is [TimeGranularity.microseconds]
+  /// {@macro dart_time.date_time.granularity}
   ///
   /// Example:
   /// ```dart
@@ -486,8 +488,7 @@ extension DateTimeHelper on DateTime {
 
   /// check if `this` is after [other]
   ///
-  /// [granularity] is the granularity of the comparison,
-  /// default is [TimeGranularity.microseconds]
+  /// {@macro dart_time.date_time.granularity}
   ///
   /// Example:
   /// ```dart
@@ -511,8 +512,7 @@ extension DateTimeHelper on DateTime {
 
   /// check if `this` is before [other]
   ///
-  /// [granularity] is the granularity of the comparison,
-  /// default is [TimeGranularity.microseconds]
+  /// {@macro dart_time.date_time.granularity}
   ///
   /// Example:
   /// ```dart
@@ -536,8 +536,7 @@ extension DateTimeHelper on DateTime {
 
   /// check if [other] is the same or before `this`
   ///
-  /// [granularity] is the granularity of the comparison,
-  /// default is [TimeGranularity.microseconds]
+  /// {@macro dart_time.date_time.granularity}
   ///
   /// Example:
   /// ```dart
@@ -641,11 +640,13 @@ extension DateTimeHelper on DateTime {
 
   /// add [amount] hours to `this` DateTime.
   ///
+  /// {@template dart_time.date_time.ignore_daylight_savings}
   /// [ignoreDaylightSavings] is a flag to ignore daylight savings time
   /// default is `false`.
   ///
   /// More info about Daylight Saving Time
   /// (DST) and [ignoreDaylightSavings] in [addDays].
+  /// {@endtemplate}
   DateTime addHours(
     int amount, {
     bool ignoreDaylightSavings = false,
@@ -656,11 +657,7 @@ extension DateTimeHelper on DateTime {
 
   /// add [amount] minutes to `this` DateTime.
   ///
-  /// [ignoreDaylightSavings] is a flag to ignore daylight savings time
-  /// default is `false`.
-  ///
-  /// More info about Daylight Saving Time
-  /// (DST) and [ignoreDaylightSavings] in [addDays].
+  /// {@macro dart_time.date_time.ignore_daylight_savings}
   DateTime addMinutes(
     int amount, {
     bool ignoreDaylightSavings = false,
@@ -671,11 +668,7 @@ extension DateTimeHelper on DateTime {
 
   /// add [amount] seconds to `this` DateTime.
   ///
-  /// [ignoreDaylightSavings] is a flag to ignore daylight savings time
-  /// default is `false`.
-  ///
-  /// More info about Daylight Saving Time
-  /// (DST) and [ignoreDaylightSavings] in [addDays].
+  /// {@macro dart_time.date_time.ignore_daylight_savings}
   DateTime addSeconds(
     int amount, {
     bool ignoreDaylightSavings = false,
@@ -686,11 +679,7 @@ extension DateTimeHelper on DateTime {
 
   /// add [amount] milliseconds to `this` DateTime.
   ///
-  /// [ignoreDaylightSavings] is a flag to ignore daylight savings time
-  /// default is `false`.
-  ///
-  /// More info about Daylight Saving Time
-  /// (DST) and [ignoreDaylightSavings] in [addDays].
+  /// {@macro dart_time.date_time.ignore_daylight_savings}
   DateTime addMilliseconds(
     int amount, {
     bool ignoreDaylightSavings = false,
@@ -701,11 +690,7 @@ extension DateTimeHelper on DateTime {
 
   /// add [amount] microseconds to `this` DateTime.
   ///
-  /// [ignoreDaylightSavings] is a flag to ignore daylight savings time
-  /// default is `false`.
-  ///
-  /// More info about Daylight Saving Time
-  /// (DST) and [ignoreDaylightSavings] in [addDays].
+  /// {@macro dart_time.date_time.ignore_daylight_savings}
   DateTime addMicroseconds(
     int amount, {
     bool ignoreDaylightSavings = false,
@@ -725,11 +710,7 @@ extension DateTimeHelper on DateTime {
   /// subtract [amount] hours from `this` DateTime.
   /// (Same as [addHours] with negative amount)
   ///
-  /// [ignoreDaylightSavings] is a flag to ignore daylight savings time
-  /// default is `false`.
-  ///
-  /// More info about Daylight Saving Time
-  /// (DST) and [ignoreDaylightSavings] in [addDays].
+  /// {@macro dart_time.date_time.ignore_daylight_savings}
   DateTime subHours(
     int amount, {
     bool ignoreDaylightSavings = false,
@@ -739,11 +720,7 @@ extension DateTimeHelper on DateTime {
   /// subtract [amount] days from `this` DateTime.
   /// (Same as [addDays] with negative amount)
   ///
-  /// [ignoreDaylightSavings] is a flag to ignore daylight savings time
-  /// default is `false`.
-  ///
-  /// More info about Daylight Saving Time
-  /// (DST) and [ignoreDaylightSavings] in [addDays].
+  /// {@macro dart_time.date_time.ignore_daylight_savings}
   DateTime subDays(
     int amount, {
     bool ignoreDaylightSavings = false,
@@ -753,11 +730,7 @@ extension DateTimeHelper on DateTime {
   /// subtract [amount] minutes from `this` DateTime.
   /// (Same as [addMinutes] with negative amount)
   ///
-  /// [ignoreDaylightSavings] is a flag to ignore daylight savings time
-  /// default is `false`.
-  ///
-  /// More info about Daylight Saving Time
-  /// (DST) and [ignoreDaylightSavings] in [addDays].
+  /// {@macro dart_time.date_time.ignore_daylight_savings}
   DateTime subMinutes(
     int amount, {
     bool ignoreDaylightSavings = false,
@@ -767,11 +740,7 @@ extension DateTimeHelper on DateTime {
   /// subtract [amount] seconds from `this` DateTime.
   /// (Same as [addSeconds] with negative amount)
   ///
-  /// [ignoreDaylightSavings] is a flag to ignore daylight savings time
-  /// default is `false`.
-  ///
-  /// More info about Daylight Saving Time
-  /// (DST) and [ignoreDaylightSavings] in [addDays].
+  /// {@macro dart_time.date_time.ignore_daylight_savings}
   DateTime subSeconds(
     int amount, {
     bool ignoreDaylightSavings = false,
@@ -781,11 +750,7 @@ extension DateTimeHelper on DateTime {
   /// subtract [amount] milliseconds from `this` DateTime.
   /// (Same as [addMilliseconds] with negative amount)
   ///
-  /// [ignoreDaylightSavings] is a flag to ignore daylight savings time
-  /// default is `false`.
-  ///
-  /// More info about Daylight Saving Time
-  /// (DST) and [ignoreDaylightSavings] in [addDays].
+  /// {@macro dart_time.date_time.ignore_daylight_savings}
   DateTime subMilliseconds(
     int amount, {
     bool ignoreDaylightSavings = false,
@@ -795,11 +760,7 @@ extension DateTimeHelper on DateTime {
   /// subtract [amount] microseconds from `this` DateTime.
   /// (Same as [addMicroseconds] with negative amount)
   ///
-  /// [ignoreDaylightSavings] is a flag to ignore daylight savings time
-  /// default is `false`.
-  ///
-  /// More info about Daylight Saving Time
-  /// (DST) and [ignoreDaylightSavings] in [addDays].
+  /// {@macro dart_time.date_time.ignore_daylight_savings}
   DateTime subMicroseconds(
     int amount, {
     bool ignoreDaylightSavings = false,

@@ -13,8 +13,9 @@ extension DurationHelper on Duration {
   ///
   /// For a better precision use instead [ISODuration].
   ///
-  /// if [isoString] does not follow correct format,
-  /// an [ArgumentError] is thrown.
+  /// {@macro dart_time.iso_duration.invalid_format}
+  ///
+  /// {@macro dart_time.iso_duration.format}
   ///
   /// Example:
   /// ```dart
@@ -58,7 +59,7 @@ extension DurationHelper on Duration {
 
   /// convert [Duration] to ISO 8601 string format
   ///
-  /// returns a string following [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601)
+  /// {@macro dart_time.iso_duration.to_iso}
   ///
   /// Example:
   /// ```dart

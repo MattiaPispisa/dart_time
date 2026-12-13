@@ -62,9 +62,13 @@ class ISODuration {
 
   /// parse [isoString] following [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601)
   ///
-  /// Supports negative durations prefixed with '-' (e.g., '-P1Y2M3D').
+  /// {@template dart_time.iso_duration.invalid_format}
   /// if [isoString] does not follow correct format,
   /// an [ArgumentError] is thrown.
+  /// {@endtemplate}
+  ///
+  /// {@template dart_time.iso_duration.format}
+  /// Supports negative durations prefixed with '-' (e.g., '-P1Y2M3D').
   ///
   /// The last component may have a decimal fraction of 1 to 9 digits,
   /// after `.` or `,`, if it is hours, minutes or seconds.
@@ -83,6 +87,7 @@ class ISODuration {
   ///   is not fixed, or on a component that is not the last (`PT1.5H30M`)
   /// - signs on single components (`P-5D`)
   /// - components too large for an [int]
+  /// {@endtemplate}
   factory ISODuration.parse(String isoString) {
     final duration = tryParse(isoString);
     if (duration == null) {
@@ -139,7 +144,8 @@ class ISODuration {
   /// try to parse [isoString] following [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601)
   ///
   /// returns null if [isoString] does not follow correct format.
-  /// See [ISODuration.parse] for the accepted format.
+  ///
+  /// {@macro dart_time.iso_duration.format}
   static ISODuration? tryParse(String isoString) {
     final match = _kRegExpIsoDuration.firstMatch(isoString);
     if (match == null) {
@@ -304,11 +310,13 @@ class ISODuration {
 
   /// convert [ISODuration] to ISO 8601 string format
   ///
+  /// {@template dart_time.iso_duration.to_iso}
   /// returns a string following [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601)
   /// Negative durations are prefixed with '-'.
   ///
-  /// [milliseconds] and [microseconds] are written as a decimal fraction
+  /// Milliseconds and microseconds are written as a decimal fraction
   /// of the seconds, without trailing zeros (`PT1.5S`).
+  /// {@endtemplate}
   String toIso() {
     final buffer = StringBuffer();
 

@@ -18,7 +18,13 @@ const int _microsecondsInMillisecond = Duration.microsecondsPerMillisecond;
 class ClockTime {
   /// Creates a new [ClockTime] instance.
   ///
-  /// If the time is invalid, an [ArgumentError] is thrown.
+  /// {@template dart_time.clock_time.ranges}
+  /// The values must be in these ranges, otherwise an [ArgumentError]
+  /// is thrown:
+  /// - hour between 0 and 23
+  /// - minute and second between 0 and 59
+  /// - millisecond and microsecond between 0 and 999
+  /// {@endtemplate}
   ///
   /// Example:
   /// ```dart
@@ -70,17 +76,18 @@ class ClockTime {
   /// Hours, minutes are REQUIRED
   /// Seconds and microseconds are OPTIONAL
   ///
-  /// If the time is invalid, an [ArgumentError] is thrown.
+  /// The fraction of the second has 1 to 6 digits. A string in another
+  /// format throws an [ArgumentError].
   ///
-  /// The values must be in the same ranges as in the [ClockTime.new]
-  /// factory, otherwise an [ArgumentError] is thrown:
-  /// - hours between 0 and 23 (`'24:00'` and `'-1:00'` are rejected)
-  /// - minutes and seconds between 0 and 59
-  /// - the fraction of the second has 1 to 6 digits
+  /// {@macro dart_time.clock_time.ranges}
+  ///
+  /// For example `'24:00'` and `'-1:00'` are rejected.
   ///
   /// Example:
-  ///     parseTime('22:09:08.007006');
-  ///     parseTime('22:09');
+  /// ```dart
+  /// ClockTime.parse('22:09:08.007006');
+  /// ClockTime.parse('22:09');
+  /// ```
   factory ClockTime.parse(String time) {
     final parts = time.split(':');
 
@@ -129,7 +136,9 @@ class ClockTime {
 
   /// Create ClockTime for now (current time)
   ///
-  /// This function internally use [DateTime.now] hence impure.
+  /// {@template dart_time.impure_now}
+  /// This function internally uses [DateTime.now], hence it is impure.
+  /// {@endtemplate}
   factory ClockTime.now() {
     final now = DateTime.now();
     return ClockTime(
@@ -223,46 +232,54 @@ class ClockTime {
     return duration.compareTo(otherDuration) == _zero;
   }
 
+  /// {@template dart_time.clock_time.is_after}
   /// check if `this` is after [other] clock time
+  /// {@endtemplate}
   bool isAfter(ClockTime other) {
     final duration = toDuration();
     final otherDuration = other.toDuration();
     return duration.compareTo(otherDuration) > _zero;
   }
 
+  /// {@template dart_time.clock_time.is_before}
   /// check if `this` is before [other] clock time
+  /// {@endtemplate}
   bool isBefore(ClockTime other) {
     final duration = toDuration();
     final otherDuration = other.toDuration();
     return duration.compareTo(otherDuration) < _zero;
   }
 
+  /// {@template dart_time.clock_time.is_same_or_after}
   /// check if `this` is the same or after [other] clock time
+  /// {@endtemplate}
   bool isSameOrAfter(ClockTime other) {
     return isAtSameTimeAs(other) || isAfter(other);
   }
 
+  /// {@template dart_time.clock_time.is_same_or_before}
   /// check if `this` is the same or before [other] clock time
+  /// {@endtemplate}
   bool isSameOrBefore(ClockTime other) {
     return isAtSameTimeAs(other) || isBefore(other);
   }
 
-  /// check if `this` is before [other] clock time
+  /// {@macro dart_time.clock_time.is_before}
   ///
   /// (operator for [isBefore])
   bool operator <(ClockTime other) => isBefore(other);
 
-  /// check if `this` is the same or before [other] clock time
+  /// {@macro dart_time.clock_time.is_same_or_before}
   ///
   /// (operator for [isSameOrBefore])
   bool operator <=(ClockTime other) => isSameOrBefore(other);
 
-  /// check if `this` is after [other] clock time
+  /// {@macro dart_time.clock_time.is_after}
   ///
   /// (operator for [isAfter])
   bool operator >(ClockTime other) => isAfter(other);
 
-  /// check if `this` is the same or after [other] clock time
+  /// {@macro dart_time.clock_time.is_same_or_after}
   ///
   /// (operator for [isSameOrAfter])
   bool operator >=(ClockTime other) => isSameOrAfter(other);

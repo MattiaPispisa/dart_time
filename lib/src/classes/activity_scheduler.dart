@@ -14,21 +14,25 @@ class ActivityScheduler {
   /// Returns `null` if no slot is found
   /// within [searchLimitInDays].
   ///
+  /// {@template dart_time.activity_scheduler.local_working_hours}
   /// [workingHours] are local clock times ("open at 9:00"), and
-  /// [workCalendar] works on local calendar days: a UTC [from] is converted
-  /// to local time first. The returned slot is in the time zone (UTC or
-  /// local) of [from].
+  /// [workCalendar] works on local calendar days: a UTC input date is
+  /// converted to local time first, and the result is in the time zone
+  /// (UTC or local) of the input.
+  /// {@endtemplate}
   ///
   /// Parameters:
   /// - [from]: The datetime from which to search for a slot
   /// - [slotDuration]: The required duration of the slot
+  /// - [searchLimitInDays]: Maximum days to search ahead
+  /// (default: [kDefaultSearchLimitInDays])
+  /// {@template dart_time.activity_scheduler.parameters}
   /// - [busySlots]: List of already booked time ranges to avoid
   /// - [workingHours]: A function that returns the working hours
   /// for a given date
   /// - [workCalendar]: Optional business calendar for holidays and working days
-  /// - [searchLimitInDays]: Maximum days to search ahead
-  /// (default: [kDefaultSearchLimitInDays])
   /// - [slotInterval]: Minimum time between slot start times
+  /// {@endtemplate}
   ///
   /// Example:
   /// ```dart
@@ -125,20 +129,13 @@ class ActivityScheduler {
   /// Returns a list of DateTime objects representing the start times
   /// of available slots.
   ///
-  /// [workingHours] are local clock times ("open at 9:00"), and
-  /// [workCalendar] works on local calendar days: a UTC [period] is
-  /// converted to local time first. The returned slots are in the time
-  /// zone (UTC or local) of the start of [period].
+  /// {@macro dart_time.activity_scheduler.local_working_hours}
   ///
   /// Parameters:
   /// - [period]: The time period to search within
   /// - [slotDuration]: The required duration of each slot
-  /// - [busySlots]: List of already booked time ranges to avoid
-  /// - [workingHours]: A function that returns the working hours
-  /// for a given date
-  /// - [workCalendar]: Optional business calendar for holidays and working days
   /// - [maxSlots]: Maximum number of slots to return (optional)
-  /// - [slotInterval]: Minimum time between slot start times
+  /// {@macro dart_time.activity_scheduler.parameters}
   /// (default: [kDefaultSlotInterval])
   ///
   /// Example:
