@@ -34,6 +34,8 @@ void main() {
 
       test('should throw ArgumentError for invalid format', () {
         expect(() => DurationHelper.parseISO('invalid'), throwsArgumentError);
+        expect(() => DurationHelper.parseISO('PDT'), throwsArgumentError);
+        expect(() => DurationHelper.parseISO('P'), throwsArgumentError);
       });
     });
 

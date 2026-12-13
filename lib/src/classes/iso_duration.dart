@@ -1,7 +1,16 @@
 import 'package:meta/meta.dart';
 
+/// ISO 8601 duration `PnYnMnWnDTnHnMnS`.
+///
+/// - an optional leading sign (`+` or `-`), from the ISO 8601-2 extension
+/// - every component is an unsigned integer of one or more digits
+/// - the components are optional, but at least one must be present
+/// - `T` must be followed by at least one time component
+/// - weeks may be combined with the other components (ISO 8601-2)
 final _kRegExpIsoDuration = RegExp(
-  r'^(-|\+)?P(?:([0-9]*)Y)?(?:([0-9]*)M)?(?:([0-9]*)W)?(?:([0-9]*)D)?(?:T(?:([0-9]*)H)?(?:([0-9]*)M)?(?:([0-9]*)S)?)?$',
+  r'^([+-])?P(?!$)'
+  '(?:([0-9]+)Y)?(?:([0-9]+)M)?(?:([0-9]+)W)?(?:([0-9]+)D)?'
+  r'(?:T(?=[0-9])(?:([0-9]+)H)?(?:([0-9]+)M)?(?:([0-9]+)S)?)?$',
 );
 
 /// [ISODuration] is the [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) duration.
@@ -41,70 +50,18 @@ class ISODuration {
   /// Supports negative durations prefixed with '-' (e.g., '-P1Y2M3D').
   /// if [isoString] does not follow correct format,
   /// an [ArgumentError] is thrown.
+  ///
+  /// Not supported, and rejected:
+  /// - an empty duration (`P`, `PT`) or a designator without digits (`PY`)
+  /// - fractional components (`PT1.5S`)
+  /// - signs on single components (`P-5D`)
+  /// - components too large for an [int]
   factory ISODuration.parse(String isoString) {
-    _validateIsoString(isoString);
-
-    // Check if duration is negative
-    final isNegative = isoString.startsWith('-');
-
-    // Remove the sign for parsing
-    final cleanIsoString =
-        isoString.startsWith('-') || isoString.startsWith('+')
-            ? isoString.substring(1)
-            : isoString;
-
-    // split between period and time
-    final isoStringSplit = cleanIsoString.split('T');
-
-    var isoPeriodString = '';
-    var isoTimeString = '';
-
-    // no "T" found, just period
-    if (isoStringSplit.length == 1) {
-      isoPeriodString = cleanIsoString;
+    final duration = tryParse(isoString);
+    if (duration == null) {
+      throw _ISODurationError.invalidIsoStringError(isoString);
     }
-    // period and time
-    else {
-      isoPeriodString = isoStringSplit[0];
-      isoTimeString = isoStringSplit[1];
-    }
-
-    var year = 0;
-    var month = 0;
-    var weeks = 0;
-    var days = 0;
-    var hours = 0;
-    var minutes = 0;
-    var seconds = 0;
-
-    year = _parseTime(isoPeriodString, 'Y');
-    month = _parseTime(isoPeriodString, 'M');
-    weeks = _parseTime(isoPeriodString, 'W');
-    days = _parseTime(isoPeriodString, 'D');
-    hours = _parseTime(isoTimeString, 'H');
-    minutes = _parseTime(isoTimeString, 'M');
-    seconds = _parseTime(isoTimeString, 'S');
-
-    // Apply negative sign to all components if duration is negative
-    if (isNegative) {
-      year = -year;
-      month = -month;
-      weeks = -weeks;
-      days = -days;
-      hours = -hours;
-      minutes = -minutes;
-      seconds = -seconds;
-    }
-
-    return ISODuration(
-      years: year,
-      months: month,
-      weeks: weeks,
-      days: days,
-      hours: hours,
-      minutes: minutes,
-      seconds: seconds,
-    );
+    return duration;
   }
 
   /// parse [json] to [ISODuration]
@@ -147,13 +104,36 @@ class ISODuration {
 
   /// try to parse [isoString] following [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601)
   ///
-  /// returns null if [isoString] does not follow correct format
+  /// returns null if [isoString] does not follow correct format.
+  /// See [ISODuration.parse] for the accepted format.
   static ISODuration? tryParse(String isoString) {
-    if (!_canISOString(isoString)) {
+    final match = _kRegExpIsoDuration.firstMatch(isoString);
+    if (match == null) {
       return null;
     }
 
-    return ISODuration.parse(isoString);
+    final sign = match.group(1) == '-' ? -1 : 1;
+    final components = <int>[];
+    // groups 2..8: years, months, weeks, days, hours, minutes, seconds
+    for (var group = 2; group <= 8; group++) {
+      final digits = match.group(group);
+      final value = digits == null ? 0 : int.tryParse(digits);
+      // too large for an int
+      if (value == null) {
+        return null;
+      }
+      components.add(sign * value);
+    }
+
+    return ISODuration(
+      years: components[0],
+      months: components[1],
+      weeks: components[2],
+      days: components[3],
+      hours: components[4],
+      minutes: components[5],
+      seconds: components[6],
+    );
   }
 
   /// years
@@ -366,27 +346,6 @@ class ISODuration {
         'hours': hours,
         'seconds': seconds,
       };
-}
-
-bool _canISOString(String isoString) {
-  return _kRegExpIsoDuration.hasMatch(isoString);
-}
-
-void _validateIsoString(String isoString) {
-  if (!_canISOString(isoString)) {
-    throw _ISODurationError.invalidIsoStringError(isoString);
-  }
-}
-
-///  helper method for extracting a time value from the ISO8601 string.
-int _parseTime(String duration, String timeUnit) {
-  final timeMatch = RegExp(r'\d+' + timeUnit).firstMatch(duration);
-
-  if (timeMatch == null) {
-    return 0;
-  }
-  final timeString = timeMatch.group(0)!;
-  return int.parse(timeString.substring(0, timeString.length - 1));
 }
 
 abstract class _ISODurationError {

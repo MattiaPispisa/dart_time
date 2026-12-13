@@ -110,16 +110,12 @@ void main() {
         expect(duration.seconds, equals(0));
       });
 
-      test('should parse minimal valid duration', () {
-        final duration = ISODuration.parse('P');
-
-        expect(duration.years, equals(0));
-        expect(duration.months, equals(0));
-        expect(duration.weeks, equals(0));
-        expect(duration.days, equals(0));
-        expect(duration.hours, equals(0));
-        expect(duration.minutes, equals(0));
-        expect(duration.seconds, equals(0));
+      test('should reject a duration without components', () {
+        // ISO 8601: at least one component must be present
+        for (final text in ['P', 'PT', '-P', '+P', '-PT']) {
+          expect(() => ISODuration.parse(text), throwsArgumentError);
+          expect(ISODuration.tryParse(text), isNull);
+        }
       });
 
       test('should parse negative duration', () {
@@ -208,6 +204,105 @@ void main() {
           expect(() => ISODuration.parse(text), throwsArgumentError);
           expect(ISODuration.tryParse(text), isNull);
         }
+      });
+
+      test('should reject designators without digits', () {
+        for (final text in [
+          'PY',
+          'PM',
+          'PW',
+          'PD',
+          'PTH',
+          'PTM',
+          'PTS',
+          'PDT',
+          'PYMWDTHMS',
+          'P1YM',
+          'PT1HS',
+        ]) {
+          expect(() => ISODuration.parse(text), throwsArgumentError);
+          expect(ISODuration.tryParse(text), isNull);
+        }
+      });
+
+      test('should reject T without a time component', () {
+        for (final text in ['P1DT', 'P1Y2M3DT', '-P1WT']) {
+          expect(() => ISODuration.parse(text), throwsArgumentError);
+          expect(ISODuration.tryParse(text), isNull);
+        }
+      });
+
+      test('should reject components out of order or repeated', () {
+        for (final text in [
+          'P1D1Y',
+          'P1W1M',
+          'PT1S1H',
+          'PT1H2Y',
+          'P1Y1Y',
+          'PT1S1S',
+        ]) {
+          expect(() => ISODuration.parse(text), throwsArgumentError);
+          expect(ISODuration.tryParse(text), isNull);
+        }
+      });
+
+      test('should reject malformed signs, case and surrounding text', () {
+        for (final text in [
+          '--P1D',
+          '+-P1D',
+          'P+1D',
+          'p1d',
+          'P1d',
+          ' P1D',
+          'P1D ',
+          'P1D\n',
+          'P\uFF11D', // fullwidth digit one
+        ]) {
+          expect(() => ISODuration.parse(text), throwsArgumentError);
+          expect(ISODuration.tryParse(text), isNull);
+        }
+      });
+
+      test(
+        'should reject components too large for an int',
+        () {
+          const text = 'P99999999999999999999D';
+
+          expect(() => ISODuration.parse(text), throwsArgumentError);
+          expect(ISODuration.tryParse(text), isNull);
+        },
+        // on the web integers are not limited to 64 bits
+        testOn: 'vm',
+      );
+
+      test('should parse valid durations that skip components', () {
+        expect(
+          ISODuration.parse('P1Y2D'),
+          equals(ISODuration(years: 1, days: 2)),
+        );
+        expect(
+          ISODuration.parse('PT1H2S'),
+          equals(ISODuration(hours: 1, seconds: 2)),
+        );
+        expect(
+          ISODuration.parse('P1M1W1D'),
+          equals(ISODuration(months: 1, weeks: 1, days: 1)),
+        );
+      });
+
+      test('should parse values above their carry-over points', () {
+        expect(ISODuration.parse('PT36H'), equals(ISODuration(hours: 36)));
+        expect(ISODuration.parse('P13M'), equals(ISODuration(months: 13)));
+        expect(
+          ISODuration.parse('PT90M120S'),
+          equals(ISODuration(minutes: 90, seconds: 120)),
+        );
+      });
+
+      test('should parse a single zero component', () {
+        expect(ISODuration.parse('P0D').isZero, isTrue);
+        expect(ISODuration.parse('PT0S').isZero, isTrue);
+        expect(ISODuration.parse('-PT0S').isZero, isTrue);
       });
     });
 
