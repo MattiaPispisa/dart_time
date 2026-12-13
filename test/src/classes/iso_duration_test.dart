@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:dart_time/dart_time.dart';
 import 'package:test/test.dart';
 
@@ -1126,6 +1128,222 @@ void main() {
           ISODuration(months: 1, days: -1).subtractFrom(DateTime(2023, 3, 31)),
           equals(DateTime(2023, 3)),
         );
+      });
+    });
+    group('between', () {
+      void expectBetween(DateTime start, DateTime end, String iso) {
+        final duration = ISODuration.between(start, end);
+        expect(duration, equals(ISODuration.parse(iso)));
+        expect(duration.weeks, equals(0));
+        expect(start.addIsoDuration(duration).isAtSameMomentAs(end), isTrue);
+      }
+
+      test('clamps the month to its last day', () {
+        expectBetween(DateTime(2023, 1, 31), DateTime(2023, 2, 28), 'P1M');
+      });
+
+      test('adds the calendar days after the months', () {
+        expectBetween(DateTime(2023, 1, 31), DateTime(2023, 3), 'P1M1D');
+      });
+
+      test('a leap day plus one year is clamped to February 28', () {
+        expectBetween(DateTime(2024, 2, 29), DateTime(2025, 2, 28), 'P1Y');
+      });
+
+      test('years, months, days and time', () {
+        expectBetween(
+          DateTime(2020, 3, 15, 10),
+          DateTime(2023, 5, 20, 12, 30),
+          'P3Y2M5DT2H30M',
+        );
+      });
+
+      test('is negative when end is before start', () {
+        expectBetween(DateTime(2023, 3, 31), DateTime(2023, 2, 28), '-P1M');
+        expectBetween(
+          DateTime(2023, 5, 20, 12, 30),
+          DateTime(2020, 3, 15, 10),
+          '-P3Y2M5DT2H30M',
+        );
+      });
+
+      test('corrects the estimates of months and days', () {
+        // the estimate of 1 month goes past end
+        expectBetween(
+          DateTime(2023, 1, 31),
+          DateTime(2023, 2, 27),
+          'P27D',
+        );
+        // the estimate of 1 day goes past end
+        expectBetween(
+          DateTime(2023, 6, 15, 14, 30),
+          DateTime(2023, 6, 16, 10),
+          'PT19H30M',
+        );
+        expectBetween(
+          DateTime(2023, 6, 16, 10),
+          DateTime(2023, 6, 15, 14, 30),
+          '-PT19H30M',
+        );
+        expectBetween(
+          DateTime(2023, 3),
+          DateTime(2023, 1, 31, 12),
+          '-P1MT12H',
+        );
+      });
+
+      test('a calendar day across the change to summer time is P1D', () {
+        // only 23 real hours in Europe/Rome
+        final start = DateTime(2023, 3, 25, 14, 30);
+        final end = DateTime(2023, 3, 26, 14, 30);
+        expect(end.difference(start), equals(const Duration(hours: 23)));
+        expectBetween(start, end, 'P1D');
+        expectBetween(end, start, '-P1D');
+      });
+
+      test('24 real hours across the change to summer time are P1DT1H', () {
+        expectBetween(
+          DateTime(2023, 3, 25, 14, 30),
+          DateTime(2023, 3, 26, 15, 30),
+          'P1DT1H',
+        );
+      });
+
+      test('a calendar day across the change to winter time is P1D', () {
+        // 25 real hours in Europe/Rome
+        expectBetween(
+          DateTime(2023, 10, 28, 14, 30),
+          DateTime(2023, 10, 29, 14, 30),
+          'P1D',
+        );
+      });
+
+      test('UTC dates are not shifted by the daylight saving change', () {
+        expectBetween(
+          DateTime.utc(2023, 3, 25, 14, 30),
+          DateTime.utc(2023, 3, 26, 14, 30),
+          'P1D',
+        );
+      });
+
+      test('end is converted to the time zone of start', () {
+        // 2023-06-15 12:00 in Europe/Rome is 10:00 UTC
+        expectBetween(
+          DateTime.utc(2023, 6, 15, 10),
+          DateTime(2023, 7, 16, 13),
+          'P1M1DT1H',
+        );
+        expectBetween(
+          DateTime(2023, 6, 15, 12),
+          DateTime.utc(2023, 7, 16, 11),
+          'P1M1DT1H',
+        );
+        // the same moment
+        expect(
+          ISODuration.between(
+            DateTime(2023, 6, 15, 12),
+            DateTime.utc(2023, 6, 15, 10),
+          ).isZero,
+          isTrue,
+        );
+      });
+
+      test('the same moment is zero', () {
+        final date = DateTime(2023, 6, 15, 10);
+        expect(ISODuration.between(date, date), equals(ISODuration()));
+        expect(ISODuration.between(date, date).toIso(), equals('P0D'));
+      });
+
+      test('keeps fractions of a second', () {
+        expectBetween(
+          DateTime(2023, 6, 15, 10),
+          DateTime(2023, 6, 15, 10, 0, 1, 500),
+          'PT1.5S',
+        );
+        expectBetween(
+          DateTime(2023, 6, 15, 10, 0, 0, 0, 7),
+          DateTime(2023, 6, 15, 10),
+          '-PT0.000007S',
+        );
+        expect(
+          ISODuration.between(
+            DateTime(2023, 6, 15, 10),
+            DateTime(2024, 6, 15, 11, 2, 3, 4, 5),
+          ),
+          equals(
+            ISODuration(
+              years: 1,
+              hours: 1,
+              minutes: 2,
+              seconds: 3,
+              milliseconds: 4,
+              microseconds: 5,
+            ),
+          ),
+        );
+      });
+
+      test('random dates go back to end, with a single sign', () {
+        final random = Random(42);
+        DateTime randomDate({required bool utc}) {
+          // any hour but 2: no wall-clock time in the daylight saving gap
+          // or in the repeated hour of Europe/Rome
+          final hour = random.nextInt(23);
+          final fields = [
+            2020 + random.nextInt(7),
+            1 + random.nextInt(12),
+            1 + random.nextInt(28),
+            if (hour >= 2) hour + 1 else hour,
+            random.nextInt(60),
+            random.nextInt(60),
+            random.nextInt(1000),
+            random.nextInt(1000),
+          ];
+          return utc
+              ? DateTime.utc(
+                  fields[0],
+                  fields[1],
+                  fields[2],
+                  fields[3],
+                  fields[4],
+                  fields[5],
+                  fields[6],
+                  fields[7],
+                )
+              : DateTime(
+                  fields[0],
+                  fields[1],
+                  fields[2],
+                  fields[3],
+                  fields[4],
+                  fields[5],
+                  fields[6],
+                  fields[7],
+                );
+        }
+
+        for (var i = 0; i < 500; i++) {
+          final utc = i.isOdd;
+          final a = randomDate(utc: utc);
+          final b = randomDate(utc: utc);
+          for (final (start, end) in [(a, b), (b, a)]) {
+            final duration = ISODuration.between(start, end);
+            final reason = '$start -> $end: ${duration.toIso()}';
+
+            expect(
+              start.addIsoDuration(duration).isAtSameMomentAs(end),
+              isTrue,
+              reason: reason,
+            );
+            expect(
+              duration.isNegative && duration.isPositive,
+              isFalse,
+              reason: reason,
+            );
+            expect(duration.isNegative, equals(end.isBefore(start)));
+            expect(duration.weeks, equals(0), reason: reason);
+          }
+        }
       });
     });
   });
