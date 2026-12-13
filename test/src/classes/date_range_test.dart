@@ -766,6 +766,283 @@ void main() {
       });
     });
 
+    group('calendarStep', () {
+      group('local dates', () {
+        test('monthly from January 31 does not accumulate the clamp', () {
+          final range = DartDateRange(
+            start: DateTime(2023, 1, 31),
+            end: DateTime(2023, 12, 31),
+          );
+
+          expect(
+            range.calendarStep(ISODuration(months: 1)).toList(),
+            equals([
+              DateTime(2023, 1, 31),
+              DateTime(2023, 2, 28),
+              DateTime(2023, 3, 31),
+              DateTime(2023, 4, 30),
+              DateTime(2023, 5, 31),
+              DateTime(2023, 6, 30),
+              DateTime(2023, 7, 31),
+              DateTime(2023, 8, 31),
+              DateTime(2023, 9, 30),
+              DateTime(2023, 10, 31),
+              DateTime(2023, 11, 30),
+              DateTime(2023, 12, 31),
+            ]),
+          );
+        });
+
+        test('P1D gives the same dates as dates', () {
+          final range = DartDateRange(
+            start: DateTime(2023, 6, 1, 10),
+            end: DateTime(2023, 6, 5, 15, 30),
+          );
+          final dates = range.calendarStep(ISODuration(days: 1)).toList();
+
+          expect(dates, equals(range.dates.toList()));
+          expect(dates.length, equals(5));
+        });
+
+        test('P1DT12H adds a calendar day and 12 hours', () {
+          final range = DartDateRange(
+            start: DateTime(2023, 6),
+            end: DateTime(2023, 6, 6),
+          );
+
+          expect(
+            range.calendarStep(ISODuration(days: 1, hours: 12)).toList(),
+            equals([
+              DateTime(2023, 6),
+              DateTime(2023, 6, 2, 12),
+              DateTime(2023, 6, 4),
+              DateTime(2023, 6, 5, 12),
+            ]),
+          );
+        });
+
+        test('stops at the last date before end', () {
+          final range = DartDateRange(
+            start: DateTime(2023, 6),
+            end: DateTime(2023, 6, 20),
+          );
+
+          expect(
+            range.calendarStep(ISODuration(weeks: 1)).toList(),
+            equals([
+              DateTime(2023, 6),
+              DateTime(2023, 6, 8),
+              DateTime(2023, 6, 15),
+            ]),
+          );
+        });
+
+        test('is lazy', () {
+          final range = DartDateRange(
+            start: DateTime(2023, 6),
+            end: DateTime(9999, 12, 31),
+          );
+
+          expect(
+            range.calendarStep(ISODuration(days: 1)).take(2).toList(),
+            equals([DateTime(2023, 6), DateTime(2023, 6, 2)]),
+          );
+        });
+
+        group('bounds', () {
+          final from = DateTime(2023, 6);
+          final to = DateTime(2023, 6, 3);
+          final step = ISODuration(days: 1);
+
+          test('[) skips end', () {
+            final range = DartDateRange(
+              start: from,
+              end: to,
+              bounds: RangeBounds.closedOpen,
+            );
+
+            expect(
+              range.calendarStep(step).toList(),
+              equals([DateTime(2023, 6), DateTime(2023, 6, 2)]),
+            );
+          });
+
+          test('(] skips start', () {
+            final range = DartDateRange(
+              start: from,
+              end: to,
+              bounds: RangeBounds.openClosed,
+            );
+
+            expect(
+              range.calendarStep(step).toList(),
+              equals([DateTime(2023, 6, 2), DateTime(2023, 6, 3)]),
+            );
+          });
+
+          test('() skips start and end', () {
+            final range = DartDateRange(
+              start: from,
+              end: to,
+              bounds: RangeBounds.open,
+            );
+
+            expect(
+              range.calendarStep(step).toList(),
+              equals([DateTime(2023, 6, 2)]),
+            );
+          });
+
+          test('[) keeps a date before an end not on the grid', () {
+            final range = DartDateRange(
+              start: from,
+              end: DateTime(2023, 6, 3, 1),
+              bounds: RangeBounds.closedOpen,
+            );
+
+            expect(range.calendarStep(step).toList().length, equals(3));
+          });
+
+          test('an empty range gives no date', () {
+            for (final bounds in [
+              RangeBounds.closedOpen,
+              RangeBounds.openClosed,
+              RangeBounds.open,
+            ]) {
+              final range = DartDateRange(
+                start: from,
+                end: from,
+                bounds: bounds,
+              );
+
+              expect(range.isEmpty, isTrue);
+              expect(range.calendarStep(step), isEmpty);
+            }
+          });
+
+          test('[a, a] gives a single date', () {
+            final range = DartDateRange(start: from, end: from);
+
+            expect(range.calendarStep(step).toList(), equals([from]));
+          });
+        });
+
+        group('invalid step', () {
+          final range = DartDateRange(
+            start: DateTime(2023, 6),
+            end: DateTime(2023, 6, 3),
+          );
+
+          test('zero throws ArgumentError', () {
+            expect(
+              () => range.calendarStep(ISODuration()),
+              throwsArgumentError,
+            );
+          });
+
+          test('negative throws ArgumentError', () {
+            expect(
+              () => range.calendarStep(ISODuration(days: -1)),
+              throwsArgumentError,
+            );
+            expect(
+              () => range.calendarStep(ISODuration.parse('-P1M')),
+              throwsArgumentError,
+            );
+          });
+
+          test('mixed signs throw ArgumentError', () {
+            expect(
+              () => range.calendarStep(ISODuration(months: 1, days: -1)),
+              throwsArgumentError,
+            );
+          });
+
+          test('throws before the iteration', () {
+            expect(
+              () => range.calendarStep(ISODuration()),
+              throwsA(
+                isA<ArgumentError>().having((e) => e.name, 'name', 'step'),
+              ),
+            );
+          });
+        });
+      });
+
+      group('UTC and local dates', () {
+        test('a UTC start gives UTC dates', () {
+          final range = DartDateRange(
+            start: DateTime.utc(2023, 1, 31, 10),
+            end: DateTime.utc(2023, 4, 30, 10).toLocal(),
+          );
+          final dates = range.calendarStep(ISODuration(months: 1)).toList();
+
+          expect(
+            dates,
+            equals([
+              DateTime.utc(2023, 1, 31, 10),
+              DateTime.utc(2023, 2, 28, 10),
+              DateTime.utc(2023, 3, 31, 10),
+              DateTime.utc(2023, 4, 30, 10),
+            ]),
+          );
+          expect(dates.every((date) => date.isUtc), isTrue);
+        });
+
+        test('a UTC end excluded at the same instant is skipped', () {
+          final range = DartDateRange(
+            start: DateTime(2023, 6, 1, 12),
+            end: DateTime(2023, 6, 3, 12).toUtc(),
+            bounds: RangeBounds.closedOpen,
+          );
+
+          expect(
+            range.calendarStep(ISODuration(days: 1)).toList(),
+            equals([DateTime(2023, 6, 1, 12), DateTime(2023, 6, 2, 12)]),
+          );
+        });
+      });
+
+      group('daylight saving changes', () {
+        test('weekly P1W keeps 14:30 across both changes in Rome', () {
+          final range = DartDateRange(
+            start: DateTime(2023, 3, 20, 14, 30),
+            end: DateTime(2023, 11, 6, 14, 30),
+          );
+          final dates = range.calendarStep(ISODuration(weeks: 1)).toList();
+
+          expect(dates.first, equals(DateTime(2023, 3, 20, 14, 30)));
+          expect(dates.last, equals(DateTime(2023, 11, 6, 14, 30)));
+          // 33 weeks from 2023-03-20 to 2023-11-06
+          expect(dates.length, equals(34));
+          for (final date in dates) {
+            expect(date.hour, equals(14));
+            expect(date.minute, equals(30));
+            expect(date.weekday, equals(DateTime.monday));
+          }
+          expect(dates, contains(DateTime(2023, 3, 27, 14, 30)));
+          expect(dates, contains(DateTime(2023, 10, 30, 14, 30)));
+        });
+
+        for (final day in kDaylightSavingDays) {
+          test('P1D keeps the time of start on ${dstName(day)}', () {
+            final range = DartDateRange(
+              start: dstDate(day, days: -1, hour: 10),
+              end: dstDate(day, days: 1, hour: 10),
+            );
+
+            expect(
+              range.calendarStep(ISODuration(days: 1)).toList(),
+              equals([
+                for (var days = -1; days <= 1; days++)
+                  dstDate(day, days: days, hour: 10),
+              ]),
+            );
+          });
+        }
+      });
+    });
+
     group('isSingleDay and isMultiDay', () {
       group('local dates', () {
         test('should be multi-day for a range over several days', () {

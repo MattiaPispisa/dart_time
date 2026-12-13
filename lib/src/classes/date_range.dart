@@ -369,6 +369,10 @@ class DartDateRange {
   /// a date at the same instant as [end] is not returned if [end] is
   /// excluded. An empty range (see [isEmpty]) gives no date.
   ///
+  /// [step] is exact time: across a daylight saving change a
+  /// `Duration(days: 1)` step shifts the clock time by an hour. To move by
+  /// calendar days, weeks, months or years use [calendarStep].
+  ///
   /// Throws [ArgumentError] if [step] is zero or negative.
   ///
   /// Example:
@@ -399,6 +403,8 @@ class DartDateRange {
   /// get the dates in the range, one per calendar day,
   /// at the time of [start].
   ///
+  /// The same as [calendarStep] with `ISODuration(days: 1)`.
+  ///
   /// Unlike [step] with `Duration(days: 1)`, it moves by calendar days,
   /// so across a daylight saving change (a day of 23 or 25 hours) the time
   /// does not drift and no day is repeated or skipped.
@@ -422,9 +428,58 @@ class DartDateRange {
   /// weekend.copyWith(bounds: RangeBounds.closedOpen).dates.toList();
   /// // [2023-06-03 00:00:00.000]
   /// ```
-  Iterable<DateTime> get dates sync* {
-    for (var days = startInclusive ? 0 : 1;; days++) {
-      final date = start.addDays(days, wallClock: true);
+  Iterable<DateTime> get dates => calendarStep(ISODuration(days: 1));
+
+  /// Generate DateTime instances within the range, moving from [start] by
+  /// the calendar [step].
+  ///
+  /// Unlike [step], which adds an exact [Duration], the [step] is applied
+  /// with the calendar arithmetic of [ISODuration.addTo]: months are
+  /// clamped to the end of the month, and weeks and days are calendar days
+  /// that keep the clock time across a daylight saving change. Hours,
+  /// minutes, seconds, milliseconds and microseconds are exact time.
+  ///
+  /// The i-th date is always `start.addIsoDuration(step * i)`, never the
+  /// previous date plus [step], so the clamp to the end of the month does
+  /// not accumulate: monthly from January 31 gives February 28, then
+  /// March 31 (not March 28).
+  ///
+  /// The [bounds] are respected: [start] is skipped if it is excluded, and
+  /// a date at the same instant as [end] is not returned if [end] is
+  /// excluded. An empty range (see [isEmpty]) gives no date. The dates are
+  /// generated lazily.
+  ///
+  /// Throws [ArgumentError] if [step] is zero or negative (a [step] with
+  /// components of mixed signs counts as negative).
+  ///
+  /// Example:
+  /// ```dart
+  /// final year = DartDateRange(
+  ///   start: DateTime(2023, 1, 31),
+  ///   end: DateTime(2023, 12, 31),
+  /// );
+  ///
+  /// year.calendarStep(ISODuration(months: 1)).take(4).toList();
+  /// // [2023-01-31, 2023-02-28, 2023-03-31, 2023-04-30]
+  ///
+  /// // Europe/Rome, across the change to summer time (2023-03-26)
+  /// DartDateRange(
+  ///   start: DateTime(2023, 3, 20, 14, 30),
+  ///   end: DateTime(2023, 4, 3, 14, 30),
+  /// ).calendarStep(ISODuration(weeks: 1)).toList();
+  /// // [2023-03-20 14:30, 2023-03-27 14:30, 2023-04-03 14:30]
+  /// ```
+  Iterable<DateTime> calendarStep(ISODuration step) {
+    if (step.isZero || step.isNegative) {
+      throw _DartDateRangeError.calendarStepNotPositiveError(step);
+    }
+
+    return _calendarStep(step);
+  }
+
+  Iterable<DateTime> _calendarStep(ISODuration step) sync* {
+    for (var i = startInclusive ? 0 : 1;; i++) {
+      final date = start.addIsoDuration(step * i);
       if (endInclusive ? date.isAfter(end) : !date.isBefore(end)) {
         return;
       }
@@ -589,5 +644,12 @@ abstract class _DartDateRangeError {
         step,
         'step',
         'Step duration must be positive',
+      );
+
+  static ArgumentError calendarStepNotPositiveError(ISODuration step) =>
+      ArgumentError.value(
+        step,
+        'step',
+        'Step must be positive: not zero and with no negative component',
       );
 }

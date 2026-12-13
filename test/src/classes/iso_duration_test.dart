@@ -969,6 +969,80 @@ void main() {
       });
     });
 
+    group('operator *', () {
+      final all = ISODuration(
+        years: 1,
+        months: 2,
+        weeks: 3,
+        days: 4,
+        hours: 5,
+        minutes: 6,
+        seconds: 7,
+        milliseconds: 8,
+        microseconds: 9,
+      );
+
+      test('by 0 gives zero, without -0', () {
+        expect((all * 0).isZero, isTrue);
+        expect(all * 0, equals(ISODuration()));
+        expect((all * 0).toIso(), equals('P0D'));
+        expect((all.negate() * 0).toString(), isNot(contains('-')));
+      });
+
+      test('by 1 gives the same duration', () {
+        expect(all * 1, equals(all));
+        expect(all.negate() * 1, equals(all.negate()));
+      });
+
+      test('by 3 multiplies all nine components', () {
+        expect(
+          all * 3,
+          equals(
+            ISODuration(
+              years: 3,
+              months: 6,
+              weeks: 9,
+              days: 12,
+              hours: 15,
+              minutes: 18,
+              seconds: 21,
+              milliseconds: 24,
+              microseconds: 27,
+            ),
+          ),
+        );
+        expect((ISODuration.parse('P1M2D') * 3).toIso(), equals('P3M6D'));
+      });
+
+      test('by -2 gives the negated multiple', () {
+        expect(all * -2, equals((all * 2).negate()));
+        expect(all * -2, equals(-all * 2));
+        expect((all * -2).isNegative, isTrue);
+        expect((all * -2).isPositive, isFalse);
+        expect(all.negate() * -2, equals(all * 2));
+      });
+
+      test('components equal to zero stay zero, without -0', () {
+        final result = ISODuration(days: 1) * -2;
+
+        expect(result, equals(ISODuration(days: -2)));
+        expect(result.toString(), isNot(contains('-0')));
+        expect(result.toIso(), equals('-P2D'));
+      });
+
+      test('multiplies milliseconds and microseconds', () {
+        final result = ISODuration.parse('PT0.250001S') * 3;
+
+        expect(result.milliseconds, equals(750));
+        expect(result.microseconds, equals(3));
+        expect(result.toIso(), equals('PT0.750003S'));
+
+        final negative = ISODuration.parse('PT0.25S') * -2;
+        expect(negative.milliseconds, equals(-500));
+        expect(negative.toIso(), equals('-PT0.5S'));
+      });
+    });
+
     group('addTo and subtractFrom', () {
       test('P1M clamps January 31 to the end of February', () {
         expect(

@@ -614,6 +614,37 @@ class ISODuration {
   /// ```
   ISODuration operator -() => negate();
 
+  /// Returns a new [ISODuration] with every component multiplied by
+  /// [factor]. All the components keep the same sign: a [factor] of `0`
+  /// gives a zero duration, and a negative [factor] gives the negated
+  /// multiple.
+  ///
+  /// Example:
+  /// ```dart
+  /// (ISODuration.parse('P1M2D') * 3).toIso(); // 'P3M6D'
+  /// (ISODuration.parse('PT0.25S') * -2).toIso(); // '-PT0.5S'
+  /// (ISODuration.parse('P1Y') * 0).isZero; // true
+  /// ```
+  ISODuration operator *(int factor) {
+    // on the web `0 * -2` is `-0`, which would print as `-0.0`
+    int times(int value) {
+      final result = value * factor;
+      return result == 0 ? 0 : result;
+    }
+
+    return ISODuration(
+      years: times(years),
+      months: times(months),
+      weeks: times(weeks),
+      days: times(days),
+      hours: times(hours),
+      minutes: times(minutes),
+      seconds: times(seconds),
+      milliseconds: times(milliseconds),
+      microseconds: times(microseconds),
+    );
+  }
+
   /// copy with new values
   ///
   /// Example:
