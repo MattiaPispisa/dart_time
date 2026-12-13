@@ -5,6 +5,7 @@
 - `ISODuration` supports a decimal fraction on the last component, if it is hours, minutes or seconds, as in ISO 8601 and ECMAScript Temporal: 1 to 9 digits after `.` or `,` (`PT0.5S`, `PT1,25M`, `PT1.5H`). The fraction is spread over the smaller components, and digits below the microsecond are dropped, as `DateTime.parse` does
 - Add `ISODuration.milliseconds` and `ISODuration.microseconds`. `toIso` writes them as a fraction of the seconds (`PT1.25S`), and `toDuration`, `toJson`, `fromJson`, `copyWith` and `DurationHelper.parseISO` keep them. `fromJson` still reads JSON without them
 - `isFuture`, `isPast`, `ClockTime.now` and `DartDateRange.today` read the current time from `package:clock`, so tests can fix it with `withClock`
+- Add `startOfWeek` and `endOfWeek` to `DateTime`: the midnight of the first day and the `23:59:59.999999` of the last day of the week that contains the date, with a configurable first day (`DateTime.monday` by default). They move by calendar days and keep a UTC date in UTC, and throw an `ArgumentError` for a first day out of `1..7`
 
 ### Breaking changes
 

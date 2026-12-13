@@ -299,6 +299,64 @@ extension DateTimeHelper on DateTime {
     return thisWeekStart.isSameDay(otherWeekStart);
   }
 
+  /// get the start (midnight) of the first day of the week that contains
+  /// `this`
+  ///
+  /// [firstDayOfWeek] determines which day starts the week, from
+  /// [DateTime.monday] to [DateTime.sunday].
+  /// Default is [DateTime.monday] (ISO 8601 standard).
+  ///
+  /// Moves by calendar days, so it is not affected by daylight saving
+  /// changes. A UTC date returns a UTC date.
+  ///
+  /// Throws an [ArgumentError] if [firstDayOfWeek] is not between
+  /// [DateTime.monday] and [DateTime.sunday].
+  ///
+  /// Example:
+  /// ```dart
+  /// final thursday = DateTime(2023, 6, 15, 14, 30);
+  ///
+  /// thursday.startOfWeek();
+  /// // 2023-06-12 00:00:00.000 (Monday)
+  ///
+  /// thursday.startOfWeek(DateTime.sunday);
+  /// // 2023-06-11 00:00:00.000 (Sunday)
+  /// ```
+  DateTime startOfWeek([int firstDayOfWeek = DateTime.monday]) {
+    if (firstDayOfWeek < DateTime.monday || firstDayOfWeek > DateTime.sunday) {
+      throw _DateTimeHelperError.firstDayOfWeekOutOfRangeError(firstDayOfWeek);
+    }
+    return _getWeekStart(firstDayOfWeek);
+  }
+
+  /// get the end (23:59:59.999999) of the last day of the week that
+  /// contains `this`
+  ///
+  /// [firstDayOfWeek] determines which day starts the week, from
+  /// [DateTime.monday] to [DateTime.sunday].
+  /// Default is [DateTime.monday] (ISO 8601 standard).
+  ///
+  /// Moves by calendar days, so it is not affected by daylight saving
+  /// changes. A UTC date returns a UTC date.
+  ///
+  /// Throws an [ArgumentError] if [firstDayOfWeek] is not between
+  /// [DateTime.monday] and [DateTime.sunday].
+  ///
+  /// Example:
+  /// ```dart
+  /// final thursday = DateTime(2023, 6, 15, 14, 30);
+  ///
+  /// thursday.endOfWeek();
+  /// // 2023-06-18 23:59:59.999999 (Sunday)
+  ///
+  /// thursday.endOfWeek(DateTime.sunday);
+  /// // 2023-06-17 23:59:59.999999 (Saturday)
+  /// ```
+  DateTime endOfWeek([int firstDayOfWeek = DateTime.monday]) =>
+      startOfWeek(firstDayOfWeek)
+          .addDays(DateTime.daysPerWeek - 1, wallClock: true)
+          .endOfDay;
+
   /// check if `this` is in the future.
   ///
   /// {@macro dart_time.impure_now}
@@ -843,4 +901,14 @@ extension _GranularityExt on TimeGranularity {
       microseconds: () => time,
     );
   }
+}
+
+abstract class _DateTimeHelperError {
+  static ArgumentError firstDayOfWeekOutOfRangeError(int firstDayOfWeek) =>
+      ArgumentError.value(
+        firstDayOfWeek,
+        'firstDayOfWeek',
+        'First day of week must be between ${DateTime.monday}'
+            ' and ${DateTime.sunday}',
+      );
 }

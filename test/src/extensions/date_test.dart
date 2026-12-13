@@ -1095,6 +1095,250 @@ void main() {
       });
     });
 
+    group('startOfWeek and endOfWeek', () {
+      group('local dates', () {
+        test('use Monday as the default first day', () {
+          // Thursday
+          final date = DateTime(2023, 6, 15, 14, 30, 15, 500, 250);
+
+          expect(date.startOfWeek(), equals(DateTime(2023, 6, 12)));
+          expect(
+            date.endOfWeek(),
+            equals(DateTime(2023, 6, 18, 23, 59, 59, 999, 999)),
+          );
+        });
+
+        test('use Sunday as the first day', () {
+          // Thursday
+          final date = DateTime(2023, 6, 15, 14, 30);
+
+          expect(
+            date.startOfWeek(DateTime.sunday),
+            equals(DateTime(2023, 6, 11)),
+          );
+          expect(
+            date.endOfWeek(DateTime.sunday),
+            equals(DateTime(2023, 6, 17, 23, 59, 59, 999, 999)),
+          );
+        });
+
+        test('return the same day when it is already the first day', () {
+          final monday = DateTime(2023, 6, 12, 8);
+          final sunday = DateTime(2023, 6, 11, 8);
+          final saturday = DateTime(2023, 6, 17, 8);
+
+          expect(monday.startOfWeek(), equals(DateTime(2023, 6, 12)));
+          expect(
+            sunday.startOfWeek(DateTime.sunday),
+            equals(DateTime(2023, 6, 11)),
+          );
+          expect(
+            saturday.startOfWeek(DateTime.saturday),
+            equals(DateTime(2023, 6, 17)),
+          );
+          expect(
+            saturday.endOfWeek(DateTime.saturday),
+            equals(DateTime(2023, 6, 23, 23, 59, 59, 999, 999)),
+          );
+        });
+
+        test('return the last day when it is already the last day', () {
+          final sunday = DateTime(2023, 6, 18, 23, 59, 59, 999, 999);
+
+          expect(sunday.endOfWeek(), equals(sunday));
+          expect(sunday.startOfWeek(), equals(DateTime(2023, 6, 12)));
+        });
+
+        test('cross a month boundary', () {
+          // Thursday, the week starts in May
+          final date = DateTime(2023, 6, 1, 10);
+
+          expect(date.startOfWeek(), equals(DateTime(2023, 5, 29)));
+          expect(
+            date.endOfWeek(),
+            equals(DateTime(2023, 6, 4, 23, 59, 59, 999, 999)),
+          );
+        });
+
+        test('cross a year boundary', () {
+          // Tuesday, the week ends in 2025
+          final date = DateTime(2024, 12, 31, 10);
+
+          expect(date.startOfWeek(), equals(DateTime(2024, 12, 30)));
+          expect(
+            date.endOfWeek(),
+            equals(DateTime(2025, 1, 5, 23, 59, 59, 999, 999)),
+          );
+
+          // Wednesday, the week starts in 2024
+          final newYear = DateTime(2025, 1, 1, 10);
+          expect(
+            newYear.startOfWeek(DateTime.sunday),
+            equals(DateTime(2024, 12, 29)),
+          );
+          expect(
+            newYear.endOfWeek(DateTime.sunday),
+            equals(DateTime(2025, 1, 4, 23, 59, 59, 999, 999)),
+          );
+        });
+
+        test('work with every first day of the week', () {
+          // Thursday
+          final date = DateTime(2023, 6, 15, 14, 30);
+
+          for (var firstDay = 1; firstDay <= 7; firstDay++) {
+            final start = date.startOfWeek(firstDay);
+            final end = date.endOfWeek(firstDay);
+
+            expect(start.weekday, equals(firstDay));
+            expect(start.isSameOrBefore(date), isTrue);
+            expect(end.isAfter(date), isTrue);
+            expect(end.weekday, equals((firstDay + 5) % 7 + 1));
+            expect(
+              end.difference(start),
+              equals(
+                const Duration(days: 7) - const Duration(microseconds: 1),
+              ),
+            );
+          }
+        });
+      });
+
+      group('UTC and local dates', () {
+        test('keep a UTC date in UTC', () {
+          // Thursday
+          final date = DateTime.utc(2023, 6, 15, 23, 30);
+
+          final start = date.startOfWeek();
+          final end = date.endOfWeek();
+
+          expect(start.isUtc, isTrue);
+          expect(end.isUtc, isTrue);
+          expect(start, equals(DateTime.utc(2023, 6, 12)));
+          expect(end, equals(DateTime.utc(2023, 6, 18, 23, 59, 59, 999, 999)));
+          expect(
+            date.startOfWeek(DateTime.sunday),
+            equals(DateTime.utc(2023, 6, 11)),
+          );
+          expect(
+            date.endOfWeek(DateTime.sunday),
+            equals(DateTime.utc(2023, 6, 17, 23, 59, 59, 999, 999)),
+          );
+        });
+
+        test('use the calendar date of the UTC date', () {
+          // Sunday 23:30 UTC is Monday 01:30 in Europe/Rome
+          final date = DateTime.utc(2023, 6, 18, 23, 30);
+
+          expect(date.startOfWeek(), equals(DateTime.utc(2023, 6, 12)));
+          expect(
+            date.endOfWeek(),
+            equals(DateTime.utc(2023, 6, 18, 23, 59, 59, 999, 999)),
+          );
+        });
+      });
+
+      group('daylight saving changes', () {
+        test('the week of 2023-03-26 (23 hours) in Europe/Rome', () {
+          // Sunday, clocks go forward at 02:00
+          final dstDay = DateTime(2023, 3, 26, 12);
+          final monday = DateTime(2023, 3, 20, 12);
+
+          for (final date in [dstDay, monday]) {
+            expect(date.startOfWeek(), equals(DateTime(2023, 3, 20)));
+            expect(
+              date.endOfWeek(),
+              equals(DateTime(2023, 3, 26, 23, 59, 59, 999, 999)),
+            );
+          }
+
+          expect(
+            dstDay.startOfWeek(DateTime.sunday),
+            equals(DateTime(2023, 3, 26)),
+          );
+          expect(
+            dstDay.endOfWeek(DateTime.sunday),
+            equals(DateTime(2023, 4, 1, 23, 59, 59, 999, 999)),
+          );
+          expect(
+            DateTime(2023, 3, 30, 12).startOfWeek(DateTime.sunday),
+            equals(DateTime(2023, 3, 26)),
+          );
+        });
+
+        test('the week of 2023-10-29 (25 hours) in Europe/Rome', () {
+          // Sunday, clocks go back at 03:00
+          final dstDay = DateTime(2023, 10, 29, 12);
+          final monday = DateTime(2023, 10, 23, 12);
+
+          for (final date in [dstDay, monday]) {
+            expect(date.startOfWeek(), equals(DateTime(2023, 10, 23)));
+            expect(
+              date.endOfWeek(),
+              equals(DateTime(2023, 10, 29, 23, 59, 59, 999, 999)),
+            );
+          }
+
+          expect(
+            dstDay.startOfWeek(DateTime.sunday),
+            equals(DateTime(2023, 10, 29)),
+          );
+          expect(
+            dstDay.endOfWeek(DateTime.sunday),
+            equals(DateTime(2023, 11, 4, 23, 59, 59, 999, 999)),
+          );
+          expect(
+            DateTime(2023, 11, 2, 12).startOfWeek(DateTime.sunday),
+            equals(DateTime(2023, 10, 29)),
+          );
+        });
+
+        for (final day in kDaylightSavingDays) {
+          test('start and end on calendar days around ${dstName(day)}', () {
+            for (var days = -3; days <= 3; days++) {
+              final date = dstDate(day, days: days, hour: 12);
+              final start = date.startOfWeek();
+              final end = date.endOfWeek();
+
+              expect(start.weekday, equals(DateTime.monday), reason: '$date');
+              expect(end.weekday, equals(DateTime.sunday), reason: '$date');
+              expect(end.hour, equals(23), reason: '$date');
+              expect(date.isSameWeek(start), isTrue, reason: '$date');
+              expect(date.isSameWeek(end), isTrue, reason: '$date');
+            }
+          });
+        }
+      });
+
+      group('invalid input', () {
+        test('throw an ArgumentError for a first day out of 1..7', () {
+          final date = DateTime(2023, 6, 15);
+
+          for (final firstDay in [0, 8, -1]) {
+            expect(
+              () => date.startOfWeek(firstDay),
+              throwsA(isA<ArgumentError>()),
+              reason: 'first day $firstDay',
+            );
+            expect(
+              () => date.endOfWeek(firstDay),
+              throwsA(isA<ArgumentError>()),
+              reason: 'first day $firstDay',
+            );
+          }
+        });
+
+        test('isSameWeek still accepts 0 and 8', () {
+          final sunday = DateTime(2023, 6, 11);
+          final monday = DateTime(2023, 6, 12);
+
+          // 0 acts as Sunday, 8 as Monday
+          expect(sunday.isSameWeek(monday, 0), isTrue);
+          expect(sunday.isSameWeek(monday, 8), isFalse);
+        });
+      });
+    });
+
     group('isLeapYear', () {
       group('local dates', () {
         test('isLeapYear should work correctly', () {
