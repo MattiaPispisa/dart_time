@@ -318,6 +318,28 @@ void main() {
         expect(result.millisecond, equals(123));
         expect(result.microsecond, equals(456));
       });
+
+      test('nextDay and previousDay cross months and years', () {
+        expect(DateTime(2024, 1, 31, 10).nextDay, DateTime(2024, 2, 1, 10));
+        expect(DateTime(2024, 2, 28, 10).nextDay, DateTime(2024, 2, 29, 10));
+        expect(DateTime(2024, 12, 31, 10).nextDay, DateTime(2025, 1, 1, 10));
+        expect(DateTime(2024, 3, 1, 10).previousDay, DateTime(2024, 2, 29, 10));
+        expect(
+          DateTime(2025, 1, 1, 10).previousDay,
+          DateTime(2024, 12, 31, 10),
+        );
+      });
+
+      test('nextDay and previousDay keep a UTC date in UTC', () {
+        expect(
+          DateTime.utc(2024, 3, 30, 12).nextDay,
+          equals(DateTime.utc(2024, 3, 31, 12)),
+        );
+        expect(
+          DateTime.utc(2024, 4, 1, 12).previousDay,
+          equals(DateTime.utc(2024, 3, 31, 12)),
+        );
+      });
     });
 
     group('granular comparison methods', () {

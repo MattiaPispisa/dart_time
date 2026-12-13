@@ -13,6 +13,7 @@
 - `ISODuration.parse` throws an `ArgumentError` for signed components (`P-5D`) and for fractional years, months, weeks and days (`P1.5D`), and `tryParse` returns `null`, instead of reading a wrong value. Fractional hours, minutes and seconds are now supported, see below
 - `ISODuration.parse` and `DurationHelper.parseISO` follow the ISO 8601 grammar and reject a duration without components (`P`, `PT`), designators without digits (`PY`, `PDT`), a `T` without a time component (`P1DT`) and components too large for an `int`, where `tryParse` used to throw
 - `ClockTime.parse` rejects values out of the ranges of the `ClockTime` factory with an `ArgumentError`: hours above 23 are no longer wrapped (`'24:00'`, `'25:00'`), negative values are rejected (`'-1:00'`), and fields that are not numbers throw an `ArgumentError` instead of a `FormatException`
+- `nextDay` and `previousDay` move by a calendar day and keep the time of day, instead of adding or subtracting 24 hours. Across a daylight saving change they no longer shift the time by an hour. For exactly 24 hours use `add(const Duration(days: 1))`
 - `ISODuration.toString` has a space after `seconds:`, and ends with `milliseconds` and `microseconds`
 - `Duration.toIsoDuration` and `toIsoString` keep milliseconds and microseconds (`Duration(milliseconds: 500).toIsoString()` is `PT0.5S` instead of `P0D`)
 - Rename `actvity_scheduler.dart` to `activity_scheduler.dart`. Code that imports `package:dart_time/dart_time.dart` is not affected

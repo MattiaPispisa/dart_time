@@ -201,11 +201,31 @@ extension DateTimeHelper on DateTime {
         microsecond: Duration.microsecondsPerMillisecond - 1,
       );
 
-  /// get the next day
-  DateTime get nextDay => addDays(1);
+  /// get the same time on the next calendar day
+  ///
+  /// Moves by a calendar day, not by 24 hours: across a daylight saving
+  /// change a day lasts 23 or 25 hours, and the time of day is kept.
+  /// For exactly 24 hours use `add(const Duration(days: 1))`.
+  ///
+  /// Example:
+  /// ```dart
+  /// // daylight saving change on March 31, 2024 in Europe
+  /// DateTime(2024, 3, 30, 12).nextDay; // 2024-03-31 12:00
+  /// ```
+  DateTime get nextDay => addDays(1, ignoreDaylightSavings: true);
 
-  /// get the previous day
-  DateTime get previousDay => addDays(-1);
+  /// get the same time on the previous calendar day
+  ///
+  /// Moves by a calendar day, not by 24 hours: across a daylight saving
+  /// change a day lasts 23 or 25 hours, and the time of day is kept.
+  /// For exactly 24 hours use `subtract(const Duration(days: 1))`.
+  ///
+  /// Example:
+  /// ```dart
+  /// // daylight saving change on March 31, 2024 in Europe
+  /// DateTime(2024, 4, 1, 12).previousDay; // 2024-03-31 12:00
+  /// ```
+  DateTime get previousDay => addDays(-1, ignoreDaylightSavings: true);
 
   /// check if [other] is the same as `this`
   ///

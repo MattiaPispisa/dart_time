@@ -43,6 +43,38 @@ void main() {
         },
       );
 
+      group('nextDay and previousDay', () {
+        // the same time of day as [date], [days] calendar days later.
+        // Uses the actual time of [date]: where midnight does not exist
+        // (Brazil, 2018-11-04), DateTime(..., 0) is already 01:00
+        DateTime sameTimeOn(DateTime date, int days) => DateTime(
+              date.year,
+              date.month,
+              date.day + days,
+              date.hour,
+              date.minute,
+            );
+
+        test('keep the time of day', () {
+          for (final hour in [0, 12, 23]) {
+            for (final days in [-1, 0, 1]) {
+              final date = dstDate(day, days: days, hour: hour);
+
+              expect(
+                date.nextDay,
+                equals(sameTimeOn(date, 1)),
+                reason: '$date',
+              );
+              expect(
+                date.previousDay,
+                equals(sameTimeOn(date, -1)),
+                reason: '$date',
+              );
+            }
+          }
+        });
+      });
+
       group('isSameWeek', () {
         test('compares calendar days', () {
           final reference = dstDate(day, hour: 12);
