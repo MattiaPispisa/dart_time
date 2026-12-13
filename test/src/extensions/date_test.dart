@@ -1979,6 +1979,78 @@ void main() {
             );
           });
         });
+        group('addIsoDuration and subIsoDuration', () {
+          final durations = [
+            'P1M',
+            'P1Y1M',
+            'P1M1D',
+            'P1D',
+            'PT24H',
+            'PT2H',
+            'P2W',
+            '-P1M',
+            'PT0.5S',
+            'P0D',
+            'P1Y2M3W4DT5H6M7.008009S',
+          ].map(ISODuration.parse).toList()
+            ..add(ISODuration(months: 1, days: -1));
+          final dates = [
+            DateTime(2023, 1, 31),
+            DateTime(2024, 2, 29),
+            DateTime(2023, 3, 25, 14, 30),
+            DateTime(2023, 3, 26, 1, 30),
+            DateTime(2023, 3, 31),
+            DateTime(2023, 10, 29, 2, 30),
+            DateTime.utc(2023, 3, 25, 14, 30),
+          ];
+
+          test('addIsoDuration is the same as addTo', () {
+            for (final date in dates) {
+              for (final duration in durations) {
+                final result = date.addIsoDuration(duration);
+                expect(result, equals(duration.addTo(date)));
+                expect(result.isUtc, equals(date.isUtc));
+              }
+            }
+          });
+
+          test('subIsoDuration is the same as subtractFrom', () {
+            for (final date in dates) {
+              for (final duration in durations) {
+                final result = date.subIsoDuration(duration);
+                expect(result, equals(duration.subtractFrom(date)));
+                expect(result.isUtc, equals(date.isUtc));
+              }
+            }
+          });
+
+          test('January 31 + P1M is the end of February', () {
+            expect(
+              DateTime(2023, 1, 31).addIsoDuration(ISODuration.parse('P1M')),
+              equals(DateTime(2023, 2, 28)),
+            );
+          });
+
+          test('P1D and PT24H differ on a daylight saving day', () {
+            final date = DateTime(2023, 3, 25, 14, 30);
+
+            expect(
+              date.addIsoDuration(ISODuration.parse('P1D')),
+              equals(DateTime(2023, 3, 26, 14, 30)),
+            );
+            expect(
+              date.addIsoDuration(ISODuration.parse('PT24H')),
+              equals(DateTime(2023, 3, 26, 15, 30)),
+            );
+          });
+
+          test('March 31 - P1M is the end of February', () {
+            expect(
+              DateTime(2023, 3, 31).subIsoDuration(ISODuration.parse('P1M')),
+              equals(DateTime(2023, 2, 28)),
+            );
+          });
+        });
         test('addDays should work correctly without DST', () {
           final result = testDate.addDays(5);
 

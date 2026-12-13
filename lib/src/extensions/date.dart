@@ -719,6 +719,35 @@ extension DateTimeHelper on DateTime {
   /// add [other] to `this`
   DateTime operator +(Duration other) => add(other);
 
+  /// Returns `this` moved forward by [duration], with calendar arithmetic.
+  /// The same as `duration.addTo(this)`.
+  ///
+  /// {@macro dart_time.iso_duration.add_to}
+  ///
+  /// Example:
+  /// ```dart
+  /// DateTime(2023, 1, 31).addIsoDuration(ISODuration.parse('P1M'));
+  /// // 2023-02-28 (clamped)
+  ///
+  /// // Europe/Rome, the day of the change to summer time (23 hours)
+  /// final date = DateTime(2023, 3, 25, 14, 30);
+  /// date.addIsoDuration(ISODuration.parse('P1D'));  // 2023-03-26 14:30
+  /// date.addIsoDuration(ISODuration.parse('PT24H')); // 2023-03-26 15:30
+  /// ```
+  DateTime addIsoDuration(ISODuration duration) => duration.addTo(this);
+
+  /// Returns `this` moved back by [duration], with calendar arithmetic.
+  /// The same as `duration.subtractFrom(this)`.
+  ///
+  /// {@macro dart_time.iso_duration.add_to}
+  ///
+  /// Example:
+  /// ```dart
+  /// DateTime(2023, 3, 31).subIsoDuration(ISODuration.parse('P1M'));
+  /// // 2023-02-28 (clamped)
+  /// ```
+  DateTime subIsoDuration(ISODuration duration) => duration.subtractFrom(this);
+
   /// add [amount] years to `this`
   ///
   /// Same as [addMonths] with `amount * 12` months: if the day does not
