@@ -66,7 +66,7 @@ class ClockTimeRange {
       // Overnight shift: end time is next day
       return DartDateRange(
         start: startDateTime,
-        end: endDateTime.addDays(1, ignoreDaylightSavings: true),
+        end: endDateTime.addDays(1, wallClock: true),
       );
     } else {
       // Regular shift: same day
@@ -106,9 +106,9 @@ class ClockTimeRange {
 
     if (end.isBefore(start)) {
       if (start.isAfter(date.clockTime)) {
-        startDate = startDate.addDays(-1, ignoreDaylightSavings: true);
+        startDate = startDate.addDays(-1, wallClock: true);
       } else {
-        endDate = endDate.addDays(1, ignoreDaylightSavings: true);
+        endDate = endDate.addDays(1, wallClock: true);
       }
     }
 

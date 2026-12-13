@@ -7,6 +7,7 @@
 
 ### Breaking changes
 
+- Rename the `ignoreDaylightSavings` parameter of `addDays`, `addHours`, `addMinutes`, `addSeconds`, `addMilliseconds`, `addMicroseconds` and the matching `sub*` methods to `wallClock`. Only the name changes: `ignoreDaylightSavings: true` becomes `wallClock: true`, the default is still `false` and the results are the same
 - `ClockTime` `+` and `-` keep seconds, milliseconds and microseconds (thx to @gabriarceus)
 - Remove `DateTimeHelper.copyWith` in favor of `DateTime.copyWith` from `dart:core`, which has the same parameters plus `isUtc`. Calls like `date.copyWith(...)` keep compiling, but now keep a UTC date in UTC. The methods built on it (`startOf*`, `endOf*`, `copyTime`, `addMonths`, `addYears`, `ClockTime.inDate`, ...) now return a UTC date for a UTC input, instead of a local date built from the UTC fields (thx to @gabriarceus)
 - `endOfQuarter` ends at `23:59:59.999999`, like `endOfMonth` and `endOfYear` (thx to @gabriarceus)

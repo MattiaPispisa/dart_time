@@ -330,7 +330,7 @@ class WorkCalendar {
   /// Moves by calendar days, not by 24 hours: across a daylight saving
   /// change a day lasts 23 or 25 hours.
   static DateTime _shiftDays(DateTime date, int days) =>
-      date.addDays(days, ignoreDaylightSavings: true).startOfDay;
+      date.addDays(days, wallClock: true).startOfDay;
 
   /// local start of the calendar day (year, month, day) of [date],
   /// whether [date] is UTC or local

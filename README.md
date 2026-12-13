@@ -195,7 +195,7 @@ date.isoWeekOfYear, date.isSameWeek(other)
 
 **DST-Aware Arithmetic**
 ```dart
-date.addMonths(2), date.addDays(5, ignoreDaylightSavings: true)
+date.addMonths(2), date.addDays(5, wallClock: true)
 date.subYears(1), date.addHours(3)
 ```
 

@@ -113,7 +113,7 @@ void main() {
             equals(DateTime.utc(2026, 12, 10, 1)),
           );
           expect(
-            utc.addDays(1, ignoreDaylightSavings: true),
+            utc.addDays(1, wallClock: true),
             equals(DateTime.utc(2026, 12, 11, 23, 30)),
           );
         });
@@ -1411,7 +1411,7 @@ void main() {
           expect(result.day, equals(20));
         });
         test('addDays should work correctly with DST ignored', () {
-          final result = testDate.addDays(5, ignoreDaylightSavings: true);
+          final result = testDate.addDays(5, wallClock: true);
 
           expect(result.day, equals(20));
           expect(result.hour, equals(14));
@@ -1422,16 +1422,15 @@ void main() {
 
           expect(result.hour, equals(19));
         });
-        test('addHours should work correctly with ignoreDaylightSavings', () {
-          final result = testDate.addHours(5, ignoreDaylightSavings: true);
+        test('addHours should work correctly with wallClock', () {
+          final result = testDate.addHours(5, wallClock: true);
 
           expect(result.hour, equals(19));
           expect(result.minute, equals(30));
           expect(result.second, equals(45));
 
           // Test hour overflow
-          final overflowResult =
-              testDate.addHours(10, ignoreDaylightSavings: true);
+          final overflowResult = testDate.addHours(10, wallClock: true);
           expect(overflowResult.day, equals(16)); // Should wrap to next day
           expect(overflowResult.hour, equals(0)); // 14 + 10 = 24 -> 0
         });
@@ -1440,8 +1439,8 @@ void main() {
 
           expect(result.minute, equals(15)); // This will overflow to next hour
         });
-        test('addMinutes should work correctly with ignoreDaylightSavings', () {
-          final result = testDate.addMinutes(45, ignoreDaylightSavings: true);
+        test('addMinutes should work correctly with wallClock', () {
+          final result = testDate.addMinutes(45, wallClock: true);
 
           expect(result.hour, equals(15)); // 30 + 45 = 75 -> 15 (next hour)
           expect(result.minute, equals(15)); // 75 % 60 = 15
@@ -1449,7 +1448,7 @@ void main() {
 
           // Test minute overflow across day boundary
           final overflowResult =
-              testDate.addMinutes(600, ignoreDaylightSavings: true); // 10 hours
+              testDate.addMinutes(600, wallClock: true); // 10 hours
           expect(overflowResult.day, equals(16)); // Should wrap to next day
           expect(overflowResult.hour, equals(0)); // 14 + 10 = 24 -> 0
           expect(overflowResult.minute, equals(30));
@@ -1462,8 +1461,8 @@ void main() {
             equals(15),
           ); // This will overflow to next minute
         });
-        test('addSeconds should work correctly with ignoreDaylightSavings', () {
-          final result = testDate.addSeconds(30, ignoreDaylightSavings: true);
+        test('addSeconds should work correctly with wallClock', () {
+          final result = testDate.addSeconds(30, wallClock: true);
 
           expect(result.minute, equals(31)); // 45 + 30 = 75 -> 31 (next minute)
           expect(result.second, equals(15)); // 75 % 60 = 15
@@ -1472,7 +1471,7 @@ void main() {
           // Test second overflow across hour boundary
           final overflowResult = testDate.addSeconds(
             1800,
-            ignoreDaylightSavings: true,
+            wallClock: true,
           ); // 30 minutes
           expect(overflowResult.hour, equals(15)); // Should wrap to next hour
           expect(overflowResult.minute, equals(0)); // 30 + 30 = 60 -> 0
@@ -1483,17 +1482,15 @@ void main() {
 
           expect(result.millisecond, equals(623));
         });
-        test('addMilliseconds should work correctly with ignoreDaylightSavings',
-            () {
-          final result =
-              testDate.addMilliseconds(500, ignoreDaylightSavings: true);
+        test('addMilliseconds should work correctly with wallClock', () {
+          final result = testDate.addMilliseconds(500, wallClock: true);
 
           expect(result.millisecond, equals(623)); // 123 + 500 = 623
           expect(result.second, equals(45));
 
           // Test millisecond overflow
           final overflowResult =
-              testDate.addMilliseconds(1500, ignoreDaylightSavings: true);
+              testDate.addMilliseconds(1500, wallClock: true);
           expect(
             overflowResult.second,
             equals(46),
@@ -1508,17 +1505,15 @@ void main() {
 
           expect(result.microsecond, equals(756));
         });
-        test('addMicroseconds should work correctly with ignoreDaylightSavings',
-            () {
-          final result =
-              testDate.addMicroseconds(300, ignoreDaylightSavings: true);
+        test('addMicroseconds should work correctly with wallClock', () {
+          final result = testDate.addMicroseconds(300, wallClock: true);
 
           expect(result.microsecond, equals(756)); // 456 + 300 = 756
           expect(result.millisecond, equals(123));
 
           // Test microsecond overflow
           final overflowResult =
-              testDate.addMicroseconds(1500, ignoreDaylightSavings: true);
+              testDate.addMicroseconds(1500, wallClock: true);
           expect(
             overflowResult.millisecond,
             equals(124),
@@ -1537,11 +1532,43 @@ void main() {
           expect(date.addMonths(1), equals(DateTime.utc(2023, 7, 15, 12)));
           expect(date.addDays(1), equals(DateTime.utc(2023, 6, 16, 12)));
           expect(
-            date.addDays(1, ignoreDaylightSavings: true),
+            date.addDays(1, wallClock: true),
             equals(DateTime.utc(2023, 6, 16, 12)),
           );
           expect(date.addHours(1), equals(DateTime.utc(2023, 6, 15, 13)));
           expect(date.addMinutes(1), equals(DateTime.utc(2023, 6, 15, 12, 1)));
+        });
+
+        test('wallClock gives the same result on a UTC date', () {
+          // a daylight saving change in Europe, but not in UTC
+          final date = DateTime.utc(2023, 3, 26, 1, 30);
+
+          expect(
+            date.addDays(1, wallClock: true),
+            equals(date.addDays(1)),
+          );
+          expect(
+            date.addHours(1, wallClock: true),
+            equals(date.addHours(1)),
+          );
+          expect(
+            date.addHours(2, wallClock: true),
+            equals(DateTime.utc(2023, 3, 26, 3, 30)),
+          );
+          expect(
+            date.addMinutes(90, wallClock: true),
+            equals(date.addMinutes(90)),
+          );
+          expect(
+            date.subDays(1, wallClock: true),
+            equals(date.subDays(1)),
+          );
+          expect(
+            date.subHours(2, wallClock: true),
+            equals(date.subHours(2)),
+          );
+          expect(date.addDays(1, wallClock: true).isUtc, isTrue);
+          expect(date.addHours(1, wallClock: true).isUtc, isTrue);
         });
       });
       group('daylight saving changes', () {
@@ -1554,7 +1581,7 @@ void main() {
               equals(const Duration(days: 1)),
             );
             expect(
-              date.addDays(1, ignoreDaylightSavings: true),
+              date.addDays(1, wallClock: true),
               equals(dstDate(day, hour: 12)),
             );
           });
@@ -1567,7 +1594,7 @@ void main() {
               equals(const Duration(hours: 24)),
             );
             expect(
-              date.addHours(24, ignoreDaylightSavings: true),
+              date.addHours(24, wallClock: true),
               equals(dstDate(day, hour: 12)),
             );
           });
@@ -1586,6 +1613,67 @@ void main() {
             );
           });
         }
+
+        group('wallClock examples in Europe/Rome', () {
+          // the examples of the wallClock dartdoc, for the time zones with
+          // the European daylight saving changes and UTC+1 in winter
+          final isCentralEurope = DateTime(2023, 3, 25).timeZoneOffset ==
+                  const Duration(hours: 1) &&
+              DateTime(2023, 3, 27).timeZoneOffset ==
+                  const Duration(hours: 2) &&
+              DateTime(2023, 10, 30).timeZoneOffset == const Duration(hours: 1);
+          final skip = isCentralEurope ? false : 'needs TZ=Europe/Rome';
+
+          test(
+            'addDays across 2023-03-26',
+            () {
+              final date = DateTime(2023, 3, 25, 14, 30);
+
+              expect(date.addDays(1), equals(DateTime(2023, 3, 26, 15, 30)));
+              expect(
+                date.addDays(1, wallClock: true),
+                equals(DateTime(2023, 3, 26, 14, 30)),
+              );
+            },
+            skip: skip,
+          );
+
+          test(
+            'addHours across 2023-03-26',
+            () {
+              final date = DateTime(2023, 3, 26, 1, 30);
+
+              expect(date.addHours(2), equals(DateTime(2023, 3, 26, 4, 30)));
+              expect(
+                date.addHours(2, wallClock: true),
+                equals(DateTime(2023, 3, 26, 3, 30)),
+              );
+              // 02:30 does not exist and is moved forward to 03:30
+              expect(
+                date.addHours(1, wallClock: true),
+                equals(DateTime(2023, 3, 26, 3, 30)),
+              );
+            },
+            skip: skip,
+          );
+
+          test(
+            'addDays across 2023-10-29',
+            () {
+              final date = DateTime(2023, 10, 28, 14, 30);
+
+              expect(
+                date.addDays(1),
+                equals(DateTime(2023, 10, 29, 13, 30)),
+              );
+              expect(
+                date.addDays(1, wallClock: true),
+                equals(DateTime(2023, 10, 29, 14, 30)),
+              );
+            },
+            skip: skip,
+          );
+        });
       });
     });
 
@@ -1652,7 +1740,7 @@ void main() {
               equals(const Duration(days: 1)),
             );
             expect(
-              date.subDays(1, ignoreDaylightSavings: true),
+              date.subDays(1, wallClock: true),
               equals(dstDate(day, hour: 12)),
             );
           });

@@ -231,7 +231,7 @@ class DartDateRange {
   /// ```
   Iterable<DateTime> get dates sync* {
     for (var days = 0;; days++) {
-      final date = start.addDays(days, ignoreDaylightSavings: true);
+      final date = start.addDays(days, wallClock: true);
       if (date.isAfter(end)) {
         return;
       }
