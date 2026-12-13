@@ -1,10 +1,14 @@
 import 'package:dart_time/dart_time.dart';
 import 'package:test/test.dart';
 
+import '../daylight_saving_days.dart';
+
 void main() {
   group('ClockTimeRange', () {
     final startTime = ClockTime(9, minute: 0);
     final endTime = ClockTime(17, minute: 30);
+    final dayShift = ClockTimeRange(start: ClockTime(9), end: ClockTime(17));
+    final nightShift = ClockTimeRange(start: ClockTime(22), end: ClockTime(6));
 
     group('constructor', () {
       test('should create valid ClockTimeRange', () {
@@ -26,140 +30,213 @@ void main() {
     });
 
     group('effectiveRange', () {
-      test('should return same day range for regular working hours', () {
-        final range = ClockTimeRange(
-          start: ClockTime(9),
-          end: ClockTime(17),
-        );
-        final date = DateTime(2023, 6, 15);
+      group('local dates', () {
+        test('should return same day range for regular working hours', () {
+          final date = DateTime(2023, 6, 15);
 
-        final effectiveRange = range.effectiveRange(date);
+          final effectiveRange = dayShift.effectiveRange(date);
 
-        expect(effectiveRange.start, equals(DateTime(2023, 6, 15, 9)));
-        expect(effectiveRange.end, equals(DateTime(2023, 6, 15, 17)));
+          expect(effectiveRange.start, equals(DateTime(2023, 6, 15, 9)));
+          expect(effectiveRange.end, equals(DateTime(2023, 6, 15, 17)));
+        });
+
+        test('should return overnight range for night shifts', () {
+          final date = DateTime(2023, 6, 15);
+
+          final effectiveRange = nightShift.effectiveRange(date);
+
+          expect(effectiveRange.start, equals(DateTime(2023, 6, 15, 22)));
+          expect(effectiveRange.end, equals(DateTime(2023, 6, 16, 6)));
+        });
+
+        test('should handle edge case: midnight start and end', () {
+          final range = ClockTimeRange(
+            start: ClockTime(0),
+            end: ClockTime(23, minute: 59),
+          );
+          final date = DateTime(2023, 6, 15);
+
+          final effectiveRange = range.effectiveRange(date);
+
+          expect(effectiveRange.start, equals(DateTime(2023, 6, 15)));
+          expect(effectiveRange.end, equals(DateTime(2023, 6, 15, 23, 59)));
+        });
+
+        test('should handle equal start and end times', () {
+          final range = ClockTimeRange(
+            start: ClockTime(12),
+            end: ClockTime(12),
+          );
+          final date = DateTime(2023, 6, 15);
+
+          final effectiveRange = range.effectiveRange(date);
+
+          expect(effectiveRange.start, equals(DateTime(2023, 6, 15, 12)));
+          expect(effectiveRange.end, equals(DateTime(2023, 6, 15, 12)));
+        });
       });
 
-      test('should return overnight range for night shifts', () {
-        final range = ClockTimeRange(
-          start: ClockTime(22),
-          end: ClockTime(6),
-        );
-        final date = DateTime(2023, 6, 15);
+      group('UTC and local dates', () {
+        test('should read the clock times in the time zone of the date', () {
+          final utcRange = dayShift.effectiveRange(DateTime.utc(2023, 6, 15));
+          final localRange = dayShift.effectiveRange(DateTime(2023, 6, 15));
 
-        final effectiveRange = range.effectiveRange(date);
+          expect(utcRange.start, equals(DateTime.utc(2023, 6, 15, 9)));
+          expect(utcRange.end, equals(DateTime.utc(2023, 6, 15, 17)));
+          expect(localRange.start, equals(DateTime(2023, 6, 15, 9)));
+          expect(localRange.end, equals(DateTime(2023, 6, 15, 17)));
+        });
 
-        expect(effectiveRange.start, equals(DateTime(2023, 6, 15, 22)));
-        expect(effectiveRange.end, equals(DateTime(2023, 6, 16, 6)));
+        test('should end an overnight range on the next UTC day', () {
+          final range = nightShift.effectiveRange(DateTime.utc(2023, 6, 15));
+
+          expect(range.start, equals(DateTime.utc(2023, 6, 15, 22)));
+          expect(range.end, equals(DateTime.utc(2023, 6, 16, 6)));
+        });
       });
 
-      test('should handle edge case: midnight start and end', () {
-        final range = ClockTimeRange(
-          start: ClockTime(0),
-          end: ClockTime(23, minute: 59),
-        );
-        final date = DateTime(2023, 6, 15);
+      group('daylight saving changes', () {
+        for (final day in kDaylightSavingDays) {
+          test('should end a night shift at its end time on ${dstName(day)}',
+              () {
+            for (final days in [-1, 0]) {
+              final range = nightShift.effectiveRange(dstDate(day, days: days));
 
-        final effectiveRange = range.effectiveRange(date);
+              expect(range.start, equals(dstDate(day, days: days, hour: 22)));
+              expect(range.end, equals(dstDate(day, days: days + 1, hour: 6)));
+            }
+          });
 
-        expect(effectiveRange.start, equals(DateTime(2023, 6, 15)));
-        expect(effectiveRange.end, equals(DateTime(2023, 6, 15, 23, 59)));
-      });
+          test('should keep a day shift on the day on ${dstName(day)}', () {
+            final range = dayShift.effectiveRange(dstDate(day));
 
-      test('should handle equal start and end times', () {
-        final range = ClockTimeRange(
-          start: ClockTime(12),
-          end: ClockTime(12),
-        );
-        final date = DateTime(2023, 6, 15);
-
-        final effectiveRange = range.effectiveRange(date);
-
-        expect(effectiveRange.start, equals(DateTime(2023, 6, 15, 12)));
-        expect(effectiveRange.end, equals(DateTime(2023, 6, 15, 12)));
+            expect(range.start, equals(dstDate(day, hour: 9)));
+            expect(range.end, equals(dstDate(day, hour: 17)));
+          });
+        }
       });
     });
 
     group('includes', () {
-      test('should include DateTime within same-day range', () {
-        final range = ClockTimeRange(
-          start: ClockTime(9),
-          end: ClockTime(17),
-        );
-        final date = DateTime(2023, 6, 15, 12, 30);
+      group('local dates', () {
+        test('should include DateTime within same-day range', () {
+          final date = DateTime(2023, 6, 15, 12, 30);
 
-        expect(range.includes(date), isTrue);
+          expect(dayShift.includes(date), isTrue);
+        });
+
+        test('should not include DateTime outside same-day range', () {
+          final earlyDate = DateTime(2023, 6, 15, 7, 30);
+          final lateDate = DateTime(2023, 6, 15, 19, 30);
+
+          expect(dayShift.includes(earlyDate), isFalse);
+          expect(dayShift.includes(lateDate), isFalse);
+        });
+
+        test('should include start time', () {
+          expect(dayShift.includes(DateTime(2023, 6, 15, 9)), isTrue);
+        });
+
+        test('should include end time', () {
+          expect(dayShift.includes(DateTime(2023, 6, 15, 17)), isTrue);
+        });
+
+        test('should handle same start and end time', () {
+          final range = ClockTimeRange(
+            start: ClockTime(12),
+            end: ClockTime(12),
+          );
+
+          expect(range.includes(DateTime(2023, 6, 15, 12)), isTrue);
+        });
+
+        test('should handle minute precision', () {
+          final range = ClockTimeRange(
+            start: ClockTime(9, minute: 30),
+            end: ClockTime(17, minute: 45),
+          );
+          final beforeStart = DateTime(2023, 6, 15, 9, 29);
+          final atStart = DateTime(2023, 6, 15, 9, 30);
+          final afterEnd = DateTime(2023, 6, 15, 17, 46);
+          final atEnd = DateTime(2023, 6, 15, 17, 45);
+
+          expect(range.includes(beforeStart), isFalse);
+          expect(range.includes(atStart), isTrue);
+          expect(range.includes(afterEnd), isFalse);
+          expect(range.includes(atEnd), isTrue);
+        });
+
+        test('should handle overnight range correctly', () {
+          final nightDate = DateTime(2023, 6, 15, 23, 30);
+          final earlyMorningDate = DateTime(2023, 6, 15, 4, 30);
+          final dayDate = DateTime(2023, 6, 15, 12, 30);
+
+          expect(nightShift.includes(nightDate), isTrue);
+          expect(nightShift.includes(earlyMorningDate), isTrue);
+          expect(nightShift.includes(dayDate), isFalse);
+        });
+
+        test('should handle edge cases for overnight range', () {
+          final startTimeDate = DateTime(2023, 6, 15, 22);
+          final endTimeDate = DateTime(2023, 6, 15, 6);
+          final beforeStartDate = DateTime(2023, 6, 15, 21, 59);
+          final afterEndDate = DateTime(2023, 6, 15, 6, 1);
+
+          expect(nightShift.includes(startTimeDate), isTrue);
+          expect(nightShift.includes(endTimeDate), isTrue);
+          expect(nightShift.includes(beforeStartDate), isFalse);
+          expect(nightShift.includes(afterEndDate), isFalse);
+        });
+
+        test('should handle midnight correctly in overnight range', () {
+          expect(nightShift.includes(DateTime(2023, 6, 15)), isTrue);
+        });
+
+        test('should handle overnight range crossing multiple days logic', () {
+          final range = ClockTimeRange(
+            start: ClockTime(23),
+            end: ClockTime(1),
+          );
+
+          // Test date where the time is after start (23:00)
+          expect(range.includes(DateTime(2023, 6, 15, 23, 30)), isTrue);
+
+          // Test date where the time is before end (01:00)
+          expect(range.includes(DateTime(2023, 6, 15, 0, 30)), isTrue);
+
+          // Test date where the time is between end and start
+          expect(range.includes(DateTime(2023, 6, 15, 12)), isFalse);
+        });
       });
 
-      test('should not include DateTime outside same-day range', () {
-        final range = ClockTimeRange(
-          start: ClockTime(9),
-          end: ClockTime(17),
-        );
-        final earlyDate = DateTime(2023, 6, 15, 7, 30);
-        final lateDate = DateTime(2023, 6, 15, 19, 30);
-
-        expect(range.includes(earlyDate), isFalse);
-        expect(range.includes(lateDate), isFalse);
+      group('UTC and local dates', () {
+        test('should read the clock time in the time zone of the date', () {
+          expect(dayShift.includes(DateTime.utc(2023, 6, 15, 12)), isTrue);
+          expect(dayShift.includes(DateTime.utc(2023, 6, 15, 20)), isFalse);
+          expect(nightShift.includes(DateTime.utc(2023, 6, 15, 23)), isTrue);
+          expect(nightShift.includes(DateTime.utc(2023, 6, 15, 4)), isTrue);
+          expect(nightShift.includes(DateTime.utc(2023, 6, 15, 12)), isFalse);
+        });
       });
 
-      test('should include start time', () {
-        final range = ClockTimeRange(
-          start: ClockTime(9),
-          end: ClockTime(17),
-        );
-        final date = DateTime(2023, 6, 15, 9);
+      group('daylight saving changes', () {
+        for (final day in kDaylightSavingDays) {
+          test('should include a night shift across ${dstName(day)}', () {
+            expect(nightShift.includes(dstDate(day, hour: 5)), isTrue);
+            expect(nightShift.includes(dstDate(day, hour: 7)), isFalse);
+            expect(
+              nightShift.includes(dstDate(day, days: -1, hour: 23)),
+              isTrue,
+            );
+            expect(nightShift.includes(dstDate(day, hour: 21)), isFalse);
+            expect(nightShift.includes(dstDate(day, hour: 23)), isTrue);
+          });
 
-        expect(range.includes(date), isTrue);
-      });
-
-      test('should include end time', () {
-        final range = ClockTimeRange(
-          start: ClockTime(9),
-          end: ClockTime(17),
-        );
-        final date = DateTime(2023, 6, 15, 17);
-
-        expect(range.includes(date), isTrue);
-      });
-
-      test('should handle overnight range correctly', () {
-        final range = ClockTimeRange(
-          start: ClockTime(22),
-          end: ClockTime(6),
-        );
-        final nightDate = DateTime(2023, 6, 15, 23, 30);
-        final earlyMorningDate = DateTime(2023, 6, 15, 4, 30);
-        final dayDate = DateTime(2023, 6, 15, 12, 30);
-
-        expect(range.includes(nightDate), isTrue);
-        expect(range.includes(earlyMorningDate), isTrue);
-        expect(range.includes(dayDate), isFalse);
-      });
-
-      test('should handle edge cases for overnight range', () {
-        final range = ClockTimeRange(
-          start: ClockTime(22),
-          end: ClockTime(6),
-        );
-        final startTimeDate = DateTime(2023, 6, 15, 22);
-        final endTimeDate = DateTime(2023, 6, 15, 6);
-        final beforeStartDate = DateTime(2023, 6, 15, 21, 59);
-        final afterEndDate = DateTime(2023, 6, 15, 6, 1);
-
-        expect(range.includes(startTimeDate), isTrue);
-        expect(range.includes(endTimeDate), isTrue);
-        expect(range.includes(beforeStartDate), isFalse);
-        expect(range.includes(afterEndDate), isFalse);
-      });
-
-      test('should handle midnight correctly in overnight range', () {
-        final range = ClockTimeRange(
-          start: ClockTime(22),
-          end: ClockTime(6),
-        );
-        final midnightDate = DateTime(2023, 6, 15);
-
-        expect(range.includes(midnightDate), isTrue);
+          test('should include a day shift on ${dstName(day)}', () {
+            expect(dayShift.includes(dstDate(day, hour: 12)), isTrue);
+            expect(dayShift.includes(dstDate(day, hour: 20)), isFalse);
+          });
+        }
       });
     });
 
@@ -174,6 +251,7 @@ void main() {
         expect(result, contains(endTime.toString()));
       });
     });
+
     group('equality and hashCode', () {
       test('should be equal when start and end match', () {
         final range1 = ClockTimeRange(start: startTime, end: endTime);
@@ -195,53 +273,6 @@ void main() {
         final range2 = ClockTimeRange(start: startTime, end: ClockTime(18));
 
         expect(range1, isNot(equals(range2)));
-      });
-    });
-
-    group('edge cases', () {
-      test('should handle same start and end time', () {
-        final range = ClockTimeRange(
-          start: ClockTime(12),
-          end: ClockTime(12),
-        );
-        final date = DateTime(2023, 6, 15, 12);
-
-        expect(range.includes(date), isTrue);
-      });
-
-      test('should handle minute precision', () {
-        final range = ClockTimeRange(
-          start: ClockTime(9, minute: 30),
-          end: ClockTime(17, minute: 45),
-        );
-        final beforeStart = DateTime(2023, 6, 15, 9, 29);
-        final atStart = DateTime(2023, 6, 15, 9, 30);
-        final afterEnd = DateTime(2023, 6, 15, 17, 46);
-        final atEnd = DateTime(2023, 6, 15, 17, 45);
-
-        expect(range.includes(beforeStart), isFalse);
-        expect(range.includes(atStart), isTrue);
-        expect(range.includes(afterEnd), isFalse);
-        expect(range.includes(atEnd), isTrue);
-      });
-
-      test('should handle overnight range crossing multiple days logic', () {
-        final range = ClockTimeRange(
-          start: ClockTime(23),
-          end: ClockTime(1),
-        );
-
-        // Test date where the time is after start (23:00)
-        final lateNightDate = DateTime(2023, 6, 15, 23, 30);
-        expect(range.includes(lateNightDate), isTrue);
-
-        // Test date where the time is before end (01:00)
-        final earlyMorningDate = DateTime(2023, 6, 15, 0, 30);
-        expect(range.includes(earlyMorningDate), isTrue);
-
-        // Test date where the time is between end and start
-        final dayDate = DateTime(2023, 6, 15, 12);
-        expect(range.includes(dayDate), isFalse);
       });
     });
   });

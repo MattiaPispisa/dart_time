@@ -13,32 +13,41 @@ import 'src/daylight_saving_days.dart';
 /// Run the tests with a time zone, for example:
 /// `TZ=Europe/Rome dart test`.
 void main() {
-  test('tests run in a local time zone other than UTC', () {
-    const reason = 'The local time zone is UTC. '
-        'Run the tests with a non-UTC time zone, '
-        'for example: TZ=Europe/Rome dart test';
+  group('test environment', () {
+    group('local time zone', () {
+      test('tests run in a local time zone other than UTC', () {
+        const reason = 'The local time zone is UTC. '
+            'Run the tests with a non-UTC time zone, '
+            'for example: TZ=Europe/Rome dart test';
 
-    // both winter and summer, for time zones that are UTC for half the year
-    expect(DateTime(2024).timeZoneOffset, isNot(Duration.zero), reason: reason);
-    expect(
-      DateTime(2024, 7).timeZoneOffset,
-      isNot(Duration.zero),
-      reason: reason,
-    );
-  });
+        // both winter and summer, for time zones that are UTC for half the year
+        expect(
+          DateTime(2024).timeZoneOffset,
+          isNot(Duration.zero),
+          reason: reason,
+        );
+        expect(
+          DateTime(2024, 7).timeZoneOffset,
+          isNot(Duration.zero),
+          reason: reason,
+        );
+      });
 
-  test('tests run in a local time zone with daylight saving time', () {
-    final hasDaylightSaving = kDaylightSavingDays.any((day) {
-      final length = dstDate(day, days: 1).difference(dstDate(day));
-      return length != const Duration(days: 1);
+      test('tests run in a local time zone with daylight saving time', () {
+        final hasDaylightSaving = kDaylightSavingDays.any((day) {
+          final length = dstDate(day, days: 1).difference(dstDate(day));
+          return length != const Duration(days: 1);
+        });
+
+        expect(
+          hasDaylightSaving,
+          isTrue,
+          reason:
+              'The local time zone has no daylight saving change on the days '
+              'of kDaylightSavingDays. Run the tests with one of their time '
+              'zones, for example: TZ=Europe/Rome dart test',
+        );
+      });
     });
-
-    expect(
-      hasDaylightSaving,
-      isTrue,
-      reason: 'The local time zone has no daylight saving change on the days '
-          'of kDaylightSavingDays. Run the tests with one of their time '
-          'zones, for example: TZ=Europe/Rome dart test',
-    );
   });
 }
