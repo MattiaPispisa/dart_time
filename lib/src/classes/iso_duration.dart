@@ -113,8 +113,7 @@ class ISODuration {
   /// // ISODuration(years: 1, months: 6, days: 15, hours: 4, minutes: 30)
   /// ```
   ///
-  /// `milliseconds` and `microseconds` are optional, and default to `0`,
-  /// so that JSON written before they existed can still be read.
+  /// `milliseconds` and `microseconds` are optional, and default to `0`.
   factory ISODuration.fromJson(Map<String, dynamic> json) {
     return ISODuration(
       years: json['years'] as int,
