@@ -206,9 +206,9 @@ class WorkCalendar {
   /// // Returns: 2024-01-08 00:00:00.000 (Monday)
   /// ```
   DateTime nextWorkingDay(DateTime date) {
-    var nextDate = date.addDays(1).startOfDay;
+    var nextDate = _shiftDays(date, 1);
     while (!isWorkingDay(nextDate)) {
-      nextDate = nextDate.addDays(1);
+      nextDate = _shiftDays(nextDate, 1);
     }
     return nextDate;
   }
@@ -236,14 +236,14 @@ class WorkCalendar {
       throw _WorkCalendarError.maxDaysNegativeError(maxDays);
     }
 
-    var nextDate = date.addDays(1).startOfDay;
+    var nextDate = _shiftDays(date, 1);
     var daysSearched = 0;
 
     while (daysSearched < maxDays) {
       if (isWorkingDay(nextDate)) {
         return nextDate;
       }
-      nextDate = nextDate.addDays(1);
+      nextDate = _shiftDays(nextDate, 1);
       daysSearched++;
     }
 
@@ -265,9 +265,9 @@ class WorkCalendar {
   /// // Returns: 2024-01-05 00:00:00.000 (Friday)
   /// ```
   DateTime previousWorkingDay(DateTime date) {
-    var prevDate = date.addDays(-1).startOfDay;
+    var prevDate = _shiftDays(date, -1);
     while (!isWorkingDay(prevDate)) {
-      prevDate = prevDate.addDays(-1);
+      prevDate = _shiftDays(prevDate, -1);
     }
     return prevDate;
   }
@@ -286,14 +286,14 @@ class WorkCalendar {
       throw _WorkCalendarError.maxDaysNegativeError(maxDays);
     }
 
-    var prevDate = date.addDays(-1).startOfDay;
+    var prevDate = _shiftDays(date, -1);
     var daysSearched = 0;
 
     while (daysSearched < maxDays) {
       if (isWorkingDay(prevDate)) {
         return prevDate;
       }
-      prevDate = prevDate.addDays(-1);
+      prevDate = _shiftDays(prevDate, -1);
       daysSearched++;
     }
 
@@ -321,6 +321,13 @@ class WorkCalendar {
   bool isHoliday(DateTime date) {
     return holidays.contains(_calendarDay(date));
   }
+
+  /// start of the calendar day [days] days after [date].
+  ///
+  /// Moves by calendar days, not by 24 hours: across a daylight saving
+  /// change a day lasts 23 or 25 hours.
+  static DateTime _shiftDays(DateTime date, int days) =>
+      date.addDays(days, ignoreDaylightSavings: true).startOfDay;
 
   /// local start of the calendar day (year, month, day) of [date],
   /// whether [date] is UTC or local
@@ -384,15 +391,16 @@ class WorkCalendar {
     inclusive ??= false;
 
     final workingDays = <DateTime>[];
-    var currentDate = inclusive ? normalizedStart : normalizedStart.addDays(1);
+    var currentDate =
+        inclusive ? normalizedStart : _shiftDays(normalizedStart, 1);
 
-    final endDate = inclusive ? normalizedEnd : normalizedEnd.addDays(-1);
+    final endDate = inclusive ? normalizedEnd : _shiftDays(normalizedEnd, -1);
 
     while (currentDate.isSameOrBefore(endDate)) {
       if (isWorkingDay(currentDate)) {
         workingDays.add(currentDate);
       }
-      currentDate = currentDate.addDays(1);
+      currentDate = _shiftDays(currentDate, 1);
     }
 
     return workingDays;
@@ -440,7 +448,7 @@ class WorkCalendar {
       if (!isWorkingDay(currentDate)) {
         return false;
       }
-      currentDate = currentDate.addDays(1);
+      currentDate = _shiftDays(currentDate, 1);
     }
 
     return true;

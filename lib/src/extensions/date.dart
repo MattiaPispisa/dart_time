@@ -161,14 +161,8 @@ extension DateTimeHelper on DateTime {
   /// // 2024-02-29 23:59:59.999999 (leap year)
   /// ```
   DateTime get endOfMonth {
-    // Get the first day of the next month,
-    // then subtract 1 day to get the last day of current month
-    final nextMonth = month == DateTime.december
-        ? DateTimeHelper.named(year: year + 1, month: 1, day: 1)
-        : DateTimeHelper.named(year: year, month: month + 1, day: 1);
-    final lastDayOfMonth = nextMonth.subtract(const Duration(days: 1));
     return copyWith(
-      day: lastDayOfMonth.day,
+      day: daysInMonth,
       hour: Duration.hoursPerDay - 1,
       minute: Duration.minutesPerHour - 1,
       second: Duration.secondsPerMinute - 1,
@@ -437,13 +431,9 @@ extension DateTimeHelper on DateTime {
   /// DateTime(2023, 1, 15).daysInMonth; // 31 (January)
   /// ```
   int get daysInMonth {
-    // Get the first day of the next month,
-    // then subtract to get last day of current month
-    final nextMonth = month == DateTime.december
-        ? DateTimeHelper.named(year: year + 1)
-        : DateTimeHelper.named(year: year, month: month + 1);
-    final lastDayOfMonth = nextMonth.subtract(const Duration(days: 1));
-    return lastDayOfMonth.day;
+    // day 0 of the next month is the last day of this month.
+    // UTC has no daylight saving changes that could move the day.
+    return DateTime.utc(year, month + 1, 0).day;
   }
 
   /// check if [other] is the same or after `this`
@@ -812,7 +802,8 @@ extension DateTimeHelper on DateTime {
   /// Get the start of the week for this date
   DateTime _getWeekStart(int firstDayOfWeek) {
     final daysSinceWeekStart = (weekday - firstDayOfWeek) % 7;
-    return subtract(Duration(days: daysSinceWeekStart)).startOfDay;
+    // calendar days, not 24 hours: a day may last 23 or 25 hours
+    return addDays(-daysSinceWeekStart, ignoreDaylightSavings: true).startOfDay;
   }
 }
 

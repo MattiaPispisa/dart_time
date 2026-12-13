@@ -74,7 +74,7 @@ class ActivityScheduler {
     while (searchDate.isBefore(searchEnd)) {
       // Skip non-working days if calendar is provided
       if (workCalendar != null && !workCalendar.isWorkingDay(searchDate)) {
-        searchDate = searchDate.addDays(1).startOfDay;
+        searchDate = _nextDay(searchDate);
         continue;
       }
 
@@ -109,7 +109,7 @@ class ActivityScheduler {
         }
       }
       // Move to next day
-      searchDate = searchDate.addDays(1).startOfDay;
+      searchDate = _nextDay(searchDate);
     }
 
     return null; // No slot found within search limit
@@ -176,7 +176,7 @@ class ActivityScheduler {
         (maxSlots == null || availableSlots.length < maxSlots)) {
       // Skip non-working days if calendar is provided
       if (workCalendar != null && !workCalendar.isWorkingDay(searchDate)) {
-        searchDate = searchDate.addDays(1);
+        searchDate = _nextDay(searchDate);
         continue;
       }
 
@@ -215,11 +215,18 @@ class ActivityScheduler {
         }
       }
       // Move to next day
-      searchDate = searchDate.addDays(1);
+      searchDate = _nextDay(searchDate);
     }
 
     return availableSlots;
   }
+
+  /// start of the calendar day after [date].
+  ///
+  /// Moves by a calendar day, not by 24 hours: across a daylight saving
+  /// change a day lasts 23 or 25 hours.
+  static DateTime _nextDay(DateTime date) =>
+      date.addDays(1, ignoreDaylightSavings: true).startOfDay;
 
   /// check if [potentialSlot] cross any [sortedBusySlots].
   ///

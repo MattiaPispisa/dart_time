@@ -19,6 +19,13 @@
 - `isoWeekOfYear` returns the right week across daylight saving changes and for the days before ISO week 1
 - `isGranularSame`, `isSameDay`, `isSameWeek`, `isSameOrBefore`, `isSameOrAfter`, `isGranularBefore`, `isGranularAfter` and the other `isSame*` shortcuts convert the other date to the time zone of `this` when one date is UTC and the other is local, instead of truncating each date in its own zone
 - `WorkCalendar` matches holidays by calendar date (year, month, day), whether the holiday or the checked date is UTC or local
+- Across daylight saving changes, where a day lasts 23 or 25 hours, these methods move by calendar days instead of 24 hours:
+  - `endOfMonth` and `daysInMonth` no longer lose the last day of a month that ends with a daylight saving change (March 2024 in Europe had 30 days)
+  - `WorkCalendar.workingDaysBetween`, `isWorkingPeriod`, `nextWorkingDay`, `previousWorkingDay` and their `WithLimit` variants no longer skip or repeat a day, and return dates at midnight
+  - `ActivityScheduler.findNextSlot` no longer loops forever from a non-working day of 25 hours, and `findAvailableSlots` no longer returns the slots of that day twice
+  - `DartDateRange.dates` returns one date per calendar day, at the time of `start`
+  - `ClockTimeRange.effectiveRange` and `includes` end a night shift at its end time
+  - `isSameWeek` finds the right first day of the week
 
 ### Documentation
 

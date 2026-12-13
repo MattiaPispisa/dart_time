@@ -210,8 +210,12 @@ class DartDateRange {
     ).takeWhile((date) => date.isBefore(end) || date.isAtSameMomentAs(end));
   }
 
-  /// get the dates in the range
-  /// ([step] with `Duration(days: 1)`)
+  /// get the dates in the range, one per calendar day,
+  /// at the time of [start].
+  ///
+  /// Unlike [step] with `Duration(days: 1)`, it moves by calendar days,
+  /// so across a daylight saving change (a day of 23 or 25 hours) the time
+  /// does not drift and no day is repeated or skipped.
   ///
   /// Example:
   /// ```dart
@@ -225,7 +229,15 @@ class DartDateRange {
   ///
   /// print(allDates.length); // 2
   /// ```
-  Iterable<DateTime> get dates => step(const Duration(days: 1));
+  Iterable<DateTime> get dates sync* {
+    for (var days = 0;; days++) {
+      final date = start.addDays(days, ignoreDaylightSavings: true);
+      if (date.isAfter(end)) {
+        return;
+      }
+      yield date;
+    }
+  }
 
   /// merge the range with [other]
   ///
