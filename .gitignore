@@ -7,3 +7,6 @@ build/
 pubspec.lock
 
 coverage/
+
+# FVM Version Cache
+.fvm/
