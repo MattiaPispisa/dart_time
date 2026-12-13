@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:dart_time/dart_time.dart';
 import 'package:test/test.dart';
 
@@ -1320,12 +1321,59 @@ void main() {
           expect(past.isPast, isTrue);
         });
       });
+      group('fixed clock', () {
+        final fixed = DateTime(2024, 1, 15, 10, 30);
+
+        test('should consider a later date in the future', () {
+          withClock(Clock.fixed(fixed), () {
+            final later = fixed.add(const Duration(microseconds: 1));
+
+            expect(later.isFuture, isTrue);
+            expect(later.isPast, isFalse);
+          });
+        });
+        test('should consider an earlier date in the past', () {
+          withClock(Clock.fixed(fixed), () {
+            final earlier = fixed.subtract(const Duration(microseconds: 1));
+
+            expect(earlier.isPast, isTrue);
+            expect(earlier.isFuture, isFalse);
+          });
+        });
+        test('should consider now neither future nor past', () {
+          withClock(Clock.fixed(fixed), () {
+            expect(fixed.isFuture, isFalse);
+            expect(fixed.isPast, isFalse);
+          });
+        });
+      });
       group('UTC and local dates', () {
         test('should compare a UTC date with now', () {
           final now = DateTime.now().toUtc();
 
           expect(now.add(const Duration(hours: 1)).isFuture, isTrue);
           expect(now.subtract(const Duration(hours: 1)).isPast, isTrue);
+        });
+        test('should compare instants with a fixed UTC clock', () {
+          withClock(Clock.fixed(DateTime.utc(2024, 1, 15, 9, 30)), () {
+            // 10:30 in Europe/Rome (UTC+1) is the same instant
+            final sameInstant = DateTime(2024, 1, 15, 10, 30);
+
+            expect(sameInstant.isFuture, isFalse);
+            expect(sameInstant.isPast, isFalse);
+            expect(DateTime(2024, 1, 15, 10, 31).isFuture, isTrue);
+            expect(DateTime(2024, 1, 15, 10, 29).isPast, isTrue);
+          });
+        });
+      });
+      group('daylight saving changes with a fixed clock', () {
+        test('should compare instants across the repeated hour', () {
+          // 2023-10-29 02:30 happens twice in Europe/Rome: at 00:30 UTC
+          // (+02:00) and at 01:30 UTC (+01:00)
+          withClock(Clock.fixed(DateTime.utc(2023, 10, 29, 1)), () {
+            expect(DateTime.utc(2023, 10, 29, 0, 30).isPast, isTrue);
+            expect(DateTime.utc(2023, 10, 29, 1, 30).isFuture, isTrue);
+          });
         });
       });
       group('daylight saving changes', () {

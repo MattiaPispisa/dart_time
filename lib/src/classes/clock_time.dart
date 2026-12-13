@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:dart_time/dart_time.dart';
 import 'package:meta/meta.dart';
 
@@ -137,10 +138,18 @@ class ClockTime {
   /// Create ClockTime for now (current time)
   ///
   /// {@template dart_time.impure_now}
-  /// This function internally uses [DateTime.now], hence it is impure.
+  /// The current time comes from `clock.now()` of `package:clock`, so the
+  /// result depends on when it is called. In tests, fix the current time
+  /// with `withClock`:
+  ///
+  /// ```dart
+  /// withClock(Clock.fixed(DateTime(2024, 1, 15, 10, 30)), () {
+  ///   print(ClockTime.now()); // 10:30:00.000000
+  /// });
+  /// ```
   /// {@endtemplate}
   factory ClockTime.now() {
-    final now = DateTime.now();
+    final now = clock.now().toLocal();
     return ClockTime(
       now.hour,
       minute: now.minute,

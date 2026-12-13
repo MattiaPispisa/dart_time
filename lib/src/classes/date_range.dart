@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:dart_time/dart_time.dart';
 import 'package:meta/meta.dart';
 
@@ -62,7 +63,7 @@ class DartDateRange {
   /// // Today from midnight to end of day
   /// ```
   factory DartDateRange.today() {
-    return DartDateRange.day(DateTime.now());
+    return DartDateRange.day(clock.now().toLocal());
   }
 
   /// parse [json] to [DartDateRange]

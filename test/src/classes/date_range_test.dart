@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:dart_time/dart_time.dart';
 import 'package:test/test.dart';
 
@@ -79,10 +80,33 @@ void main() {
         });
 
         test('should create range for today', () {
-          final range = DartDateRange.today();
+          final now = DateTime(2024, 1, 15, 23, 59, 59, 999, 999);
+          withClock(Clock.fixed(now), () {
+            final range = DartDateRange.today();
 
-          expect(range.start, equals(DateTime.now().startOfDay));
-          expect(range.end, equals(DateTime.now().endOfDay));
+            expect(range.start, equals(now.startOfDay));
+            expect(range.end, equals(now.endOfDay));
+          });
+        });
+
+        test('should create range for today from a fixed clock', () {
+          withClock(Clock.fixed(DateTime(2024, 1, 15, 10, 30)), () {
+            final range = DartDateRange.today();
+
+            expect(range.start, equals(DateTime(2024, 1, 15)));
+            expect(range.end, equals(DateTime(2024, 1, 15).endOfDay));
+          });
+        });
+
+        test('should create range for the local day from a UTC clock', () {
+          // 23:30 UTC is 00:30 of the next day in Europe/Rome (UTC+1)
+          withClock(Clock.fixed(DateTime.utc(2024, 1, 15, 23, 30)), () {
+            final range = DartDateRange.today();
+
+            expect(range.start.isUtc, isFalse);
+            expect(range.start, equals(DateTime(2024, 1, 16)));
+            expect(range.end, equals(DateTime(2024, 1, 16).endOfDay));
+          });
         });
       });
 

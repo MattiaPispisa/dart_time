@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:dart_time/dart_time.dart';
 
 /// [DateTimeHelper] contains the helper methods for [DateTime].
@@ -301,12 +302,12 @@ extension DateTimeHelper on DateTime {
   /// check if `this` is in the future.
   ///
   /// {@macro dart_time.impure_now}
-  bool get isFuture => isAfter(DateTime.now());
+  bool get isFuture => isAfter(clock.now());
 
   /// check if `this` is in the past
   ///
   /// {@macro dart_time.impure_now}
-  bool get isPast => isBefore(DateTime.now());
+  bool get isPast => isBefore(clock.now());
 
   /// check if `this` is a Monday
   bool get isMonday => weekday == DateTime.monday;
