@@ -1,466 +1,1033 @@
 import 'package:dart_time/dart_time.dart';
 import 'package:test/test.dart';
 
+import '../daylight_saving_days.dart';
+
 void main() {
   group('DartDateRange', () {
     final start = DateTime(2023, 6, 1, 10);
     final end = DateTime(2023, 6, 5, 15, 30);
+    final utcStart = DateTime.utc(2023, 6, 1, 10);
+    final utcEnd = DateTime.utc(2023, 6, 5, 15, 30);
 
     group('constructor', () {
-      test('should create valid DartDateRange', () {
-        final range = DartDateRange(start: start, end: end);
+      group('local dates', () {
+        test('should create valid DartDateRange', () {
+          final range = DartDateRange(start: start, end: end);
 
-        expect(range.start, equals(start));
-        expect(range.end, equals(end));
+          expect(range.start, equals(start));
+          expect(range.end, equals(end));
+        });
+
+        test('should throw ArgumentError when start is after end', () {
+          expect(
+            () => DartDateRange(start: end, end: start),
+            throwsArgumentError,
+          );
+        });
+
+        test('should allow start equal to end', () {
+          final range = DartDateRange(start: start, end: start);
+
+          expect(range.start, equals(start));
+          expect(range.end, equals(start));
+        });
       });
 
-      test('should throw ArgumentError when start is after end', () {
-        expect(
-          () => DartDateRange(start: end, end: start),
-          throwsArgumentError,
-        );
+      group('UTC and local dates', () {
+        test('should compare start and end as instants', () {
+          final range = DartDateRange(start: utcStart, end: end.toLocal());
+
+          expect(range.start, equals(utcStart));
+          expect(range.end, equals(end));
+          expect(
+            () => DartDateRange(start: utcEnd, end: utcStart.toLocal()),
+            throwsArgumentError,
+          );
+        });
+
+        test('should allow the same instant in different time zones', () {
+          final range = DartDateRange(start: utcStart, end: utcStart.toLocal());
+
+          expect(range.duration, equals(Duration.zero));
+        });
       });
 
-      test('should allow start equal to end', () {
-        final range = DartDateRange(start: start, end: start);
+      group('daylight saving changes', () {
+        for (final day in kDaylightSavingDays) {
+          test('should create a range across ${dstName(day)}', () {
+            final range = DartDateRange(
+              start: dstDate(day, days: -1, hour: 12),
+              end: dstDate(day, days: 1, hour: 12),
+            );
 
-        expect(range.start, equals(start));
-        expect(range.end, equals(start));
+            expect(range.start, equals(dstDate(day, days: -1, hour: 12)));
+            expect(range.end, equals(dstDate(day, days: 1, hour: 12)));
+          });
+        }
       });
     });
 
     group('DartDateRange.day', () {
-      test('should create range for whole day', () {
-        final date = DateTime(2023, 6, 15, 14, 30);
-        final range = DartDateRange.day(date);
+      group('local dates', () {
+        test('should create range for whole day', () {
+          final date = DateTime(2023, 6, 15, 14, 30);
+          final range = DartDateRange.day(date);
 
-        expect(range.start, equals(date.startOfDay));
-        expect(range.end, equals(date.endOfDay));
+          expect(range.start, equals(date.startOfDay));
+          expect(range.end, equals(date.endOfDay));
+        });
+
+        test('should create range for today', () {
+          final range = DartDateRange.today();
+
+          expect(range.start, equals(DateTime.now().startOfDay));
+          expect(range.end, equals(DateTime.now().endOfDay));
+        });
       });
 
-      test('should create range for today', () {
-        final range = DartDateRange.today();
+      group('UTC and local dates', () {
+        test('should cover the UTC day of a UTC date', () {
+          final range = DartDateRange.day(DateTime.utc(2023, 6, 15, 14, 30));
 
-        expect(range.start, equals(DateTime.now().startOfDay));
-        expect(range.end, equals(DateTime.now().endOfDay));
+          expect(range.start, equals(DateTime.utc(2023, 6, 15)));
+          expect(
+            range.end,
+            equals(DateTime.utc(2023, 6, 15, 23, 59, 59, 999, 999)),
+          );
+        });
+      });
+
+      group('daylight saving changes', () {
+        for (final day in kDaylightSavingDays) {
+          test('should cover the whole day on ${dstName(day)}', () {
+            final range = DartDateRange.day(dstDate(day, hour: 12));
+
+            expect(range.start, equals(dstDate(day)));
+            expect(range.end, equals(dstDate(day, days: 1).subtract(_micro)));
+            expect(range.isSingleDay, isTrue);
+          });
+        }
       });
     });
 
     group('DartDateRange.fromJson', () {
-      test('should create DartDateRange from JSON', () {
-        final json = {
-          'start': '2023-06-01T10:00:00.000',
-          'end': '2023-06-05T15:30:00.000',
-        };
-        final range = DartDateRange.fromJson(json);
+      group('local dates', () {
+        test('should create DartDateRange from JSON', () {
+          final json = {
+            'start': '2023-06-01T10:00:00.000',
+            'end': '2023-06-05T15:30:00.000',
+          };
+          final range = DartDateRange.fromJson(json);
 
-        expect(range.start, equals(DateTime.parse(json['start']!)));
-        expect(range.end, equals(DateTime.parse(json['end']!)));
+          expect(range.start, equals(DateTime.parse(json['start']!)));
+          expect(range.end, equals(DateTime.parse(json['end']!)));
+        });
+      });
+
+      group('UTC and local dates', () {
+        test('should read UTC dates', () {
+          final range = DartDateRange.fromJson(const {
+            'start': '2023-06-01T10:00:00.000Z',
+            'end': '2023-06-05T15:30:00.000',
+          });
+
+          expect(range.start, equals(utcStart));
+          expect(range.end, equals(end));
+        });
+      });
+
+      group('daylight saving changes', () {
+        for (final day in kDaylightSavingDays) {
+          test('should roundtrip a range across ${dstName(day)}', () {
+            final range = DartDateRange(
+              start: dstDate(day, days: -1, hour: 12),
+              end: dstDate(day, days: 1, hour: 12),
+            );
+
+            expect(DartDateRange.fromJson(range.toJson()), equals(range));
+          });
+        }
       });
     });
 
     group('copyWith', () {
-      test('should copy with new start', () {
-        final range = DartDateRange(start: start, end: end);
-        final newStart = DateTime(2023, 5, 28);
-        final copied = range.copyWith(start: newStart);
+      group('local dates', () {
+        test('should copy with new start', () {
+          final range = DartDateRange(start: start, end: end);
+          final newStart = DateTime(2023, 5, 28);
+          final copied = range.copyWith(start: newStart);
 
-        expect(copied.start, equals(newStart));
-        expect(copied.end, equals(end));
+          expect(copied.start, equals(newStart));
+          expect(copied.end, equals(end));
+        });
+
+        test('should copy with new end', () {
+          final range = DartDateRange(start: start, end: end);
+          final newEnd = DateTime(2023, 6, 10);
+          final copied = range.copyWith(end: newEnd);
+
+          expect(copied.start, equals(start));
+          expect(copied.end, equals(newEnd));
+        });
+
+        test('should copy with no changes', () {
+          final range = DartDateRange(start: start, end: end);
+          final copied = range.copyWith();
+
+          expect(copied, equals(range));
+        });
       });
 
-      test('should copy with new end', () {
-        final range = DartDateRange(start: start, end: end);
-        final newEnd = DateTime(2023, 6, 10);
-        final copied = range.copyWith(end: newEnd);
+      group('UTC and local dates', () {
+        test('should copy with a UTC start', () {
+          final range = DartDateRange(start: start, end: end);
+          final copied = range.copyWith(start: utcStart);
 
-        expect(copied.start, equals(start));
-        expect(copied.end, equals(newEnd));
+          expect(copied.start, equals(utcStart));
+          expect(copied.end, equals(end));
+        });
       });
 
-      test('should copy with no changes', () {
-        final range = DartDateRange(start: start, end: end);
-        final copied = range.copyWith();
+      group('daylight saving changes', () {
+        for (final day in kDaylightSavingDays) {
+          test('should copy with an end after ${dstName(day)}', () {
+            final range = DartDateRange(
+              start: dstDate(day, days: -1),
+              end: dstDate(day, days: -1, hour: 12),
+            );
+            final copied = range.copyWith(end: dstDate(day, days: 1));
 
-        expect(copied, equals(range));
+            expect(copied.start, equals(dstDate(day, days: -1)));
+            expect(copied.end, equals(dstDate(day, days: 1)));
+          });
+        }
       });
     });
 
     group('includes', () {
-      test('should include date within range', () {
-        final range = DartDateRange(start: start, end: end);
-        final dateInRange = DateTime(2023, 6, 3, 12);
+      group('local dates', () {
+        test('should include date within range', () {
+          final range = DartDateRange(start: start, end: end);
 
-        expect(range.includes(dateInRange), isTrue);
+          expect(range.includes(DateTime(2023, 6, 3, 12)), isTrue);
+        });
+
+        test('should include start date', () {
+          final range = DartDateRange(start: start, end: end);
+
+          expect(range.includes(start), isTrue);
+        });
+
+        test('should include end date', () {
+          final range = DartDateRange(start: start, end: end);
+
+          expect(range.includes(end), isTrue);
+        });
+
+        test('should not include date before range', () {
+          final range = DartDateRange(start: start, end: end);
+
+          expect(range.includes(DateTime(2023, 5, 30)), isFalse);
+        });
+
+        test('should not include date after range', () {
+          final range = DartDateRange(start: start, end: end);
+
+          expect(range.includes(DateTime(2023, 6, 10)), isFalse);
+        });
       });
 
-      test('should include start date', () {
-        final range = DartDateRange(start: start, end: end);
+      group('UTC and local dates', () {
+        test('should compare the date with the range as instants', () {
+          final range = DartDateRange(start: start, end: end);
 
-        expect(range.includes(start), isTrue);
+          expect(range.includes(start.toUtc()), isTrue);
+          expect(range.includes(end.toUtc()), isTrue);
+          expect(range.includes(DateTime(2023, 6, 3, 12).toUtc()), isTrue);
+          expect(range.includes(start.toUtc().subtract(_micro)), isFalse);
+          expect(range.includes(end.toUtc().add(_micro)), isFalse);
+        });
       });
 
-      test('should include end date', () {
-        final range = DartDateRange(start: start, end: end);
+      group('daylight saving changes', () {
+        for (final day in kDaylightSavingDays) {
+          test('should include the dates of ${dstName(day)}', () {
+            final range = DartDateRange(
+              start: dstDate(day, days: -1, hour: 12),
+              end: dstDate(day, days: 1, hour: 12),
+            );
 
-        expect(range.includes(end), isTrue);
-      });
-
-      test('should not include date before range', () {
-        final range = DartDateRange(start: start, end: end);
-        final dateBefore = DateTime(2023, 5, 30);
-
-        expect(range.includes(dateBefore), isFalse);
-      });
-
-      test('should not include date after range', () {
-        final range = DartDateRange(start: start, end: end);
-        final dateAfter = DateTime(2023, 6, 10);
-
-        expect(range.includes(dateAfter), isFalse);
+            for (final hour in [0, 3, 12, 23]) {
+              expect(
+                range.includes(dstDate(day, hour: hour)),
+                isTrue,
+                reason: '$hour',
+              );
+            }
+            expect(range.includes(dstDate(day, days: 1, hour: 13)), isFalse);
+            expect(range.includes(dstDate(day, days: -1, hour: 11)), isFalse);
+          });
+        }
       });
     });
 
     group('cross', () {
-      test('should detect cross when ranges overlap at start', () {
-        final range1 = DartDateRange(
-          start: DateTime(2023, 6),
-          end: DateTime(2023, 6, 5),
-        );
-        final range2 = DartDateRange(
-          start: DateTime(2023, 6, 3),
-          end: DateTime(2023, 6, 8),
-        );
+      group('local dates', () {
+        test('should detect cross when ranges overlap at start', () {
+          final range1 = DartDateRange(
+            start: DateTime(2023, 6),
+            end: DateTime(2023, 6, 5),
+          );
+          final range2 = DartDateRange(
+            start: DateTime(2023, 6, 3),
+            end: DateTime(2023, 6, 8),
+          );
 
-        expect(range1.cross(range2), isTrue);
-        expect(range2.cross(range1), isTrue);
+          expect(range1.cross(range2), isTrue);
+          expect(range2.cross(range1), isTrue);
+        });
+
+        test('should detect cross when ranges overlap at end', () {
+          final range1 = DartDateRange(
+            start: DateTime(2023, 6, 5),
+            end: DateTime(2023, 6, 10),
+          );
+          final range2 = DartDateRange(
+            start: DateTime(2023, 6),
+            end: DateTime(2023, 6, 7),
+          );
+
+          expect(range1.cross(range2), isTrue);
+          expect(range2.cross(range1), isTrue);
+        });
+
+        test('should not detect cross when ranges do not overlap', () {
+          final range1 = DartDateRange(
+            start: DateTime(2023, 6),
+            end: DateTime(2023, 6, 5),
+          );
+          final range2 = DartDateRange(
+            start: DateTime(2023, 6, 10),
+            end: DateTime(2023, 6, 15),
+          );
+
+          expect(range1.cross(range2), isFalse);
+          expect(range2.cross(range1), isFalse);
+        });
+
+        test('should detect cross when ranges are identical', () {
+          final range1 = DartDateRange(start: start, end: end);
+          final range2 = DartDateRange(start: start, end: end);
+
+          expect(range1.cross(range2), isTrue);
+        });
+
+        test('should detect cross when one range contains the other', () {
+          final inner = DartDateRange(
+            start: DateTime(2023, 6, 10),
+            end: DateTime(2023, 6, 12),
+          );
+          final outer = DartDateRange(
+            start: DateTime(2023, 6),
+            end: DateTime(2023, 6, 30),
+          );
+
+          expect(outer.cross(inner), isTrue);
+          expect(inner.cross(outer), isTrue);
+        });
       });
 
-      test('should detect cross when ranges overlap at end', () {
-        final range1 = DartDateRange(
-          start: DateTime(2023, 6, 5),
-          end: DateTime(2023, 6, 10),
-        );
-        final range2 = DartDateRange(
-          start: DateTime(2023, 6),
-          end: DateTime(2023, 6, 7),
-        );
+      group('UTC and local dates', () {
+        test('should compare UTC and local ranges as instants', () {
+          final local = DartDateRange(start: start, end: end);
+          final touching = DartDateRange(
+            start: end.toUtc(),
+            end: end.toUtc().add(const Duration(hours: 1)),
+          );
+          final after = DartDateRange(
+            start: end.toUtc().add(_micro),
+            end: end.toUtc().add(const Duration(hours: 1)),
+          );
 
-        expect(range1.cross(range2), isTrue);
-        expect(range2.cross(range1), isTrue);
+          expect(local.cross(touching), isTrue);
+          expect(touching.cross(local), isTrue);
+          expect(local.cross(after), isFalse);
+          expect(after.cross(local), isFalse);
+        });
       });
 
-      test('should not detect cross when ranges do not overlap', () {
-        final range1 = DartDateRange(
-          start: DateTime(2023, 6),
-          end: DateTime(2023, 6, 5),
-        );
-        final range2 = DartDateRange(
-          start: DateTime(2023, 6, 10),
-          end: DateTime(2023, 6, 15),
-        );
+      group('daylight saving changes', () {
+        for (final day in kDaylightSavingDays) {
+          test('should detect ranges that meet across ${dstName(day)}', () {
+            final before = DartDateRange(
+              start: dstDate(day, days: -1),
+              end: dstDate(day, hour: 12),
+            );
+            final after = DartDateRange(
+              start: dstDate(day, hour: 12),
+              end: dstDate(day, days: 1),
+            );
+            final later = DartDateRange(
+              start: dstDate(day, hour: 13),
+              end: dstDate(day, days: 1),
+            );
 
-        expect(range1.cross(range2), isFalse);
-        expect(range2.cross(range1), isFalse);
-      });
-
-      test('should detect cross when ranges are identical', () {
-        final range1 = DartDateRange(start: start, end: end);
-        final range2 = DartDateRange(start: start, end: end);
-
-        expect(range1.cross(range2), isTrue);
+            expect(before.cross(after), isTrue);
+            expect(before.cross(later), isFalse);
+          });
+        }
       });
     });
 
     group('merge', () {
-      test('should merge ranges', () {
-        final range1 = DartDateRange(
-          start: DateTimeHelper.named(year: 2023, month: 6, day: 1),
-          end: DateTimeHelper.named(year: 2023, month: 6, day: 7),
-        );
-        final range2 = DartDateRange(
-          start: DateTimeHelper.named(year: 2023, month: 5, day: 30),
-          end: DateTimeHelper.named(year: 2023, month: 6, day: 3),
-        );
-        final merged = range1.merge(range2);
-        expect(
-          merged,
-          equals(
-            DartDateRange(
-              start: DateTimeHelper.named(year: 2023, month: 5, day: 30),
-              end: DateTimeHelper.named(year: 2023, month: 6, day: 7),
+      group('local dates', () {
+        test('should merge ranges', () {
+          final range1 = DartDateRange(
+            start: DateTimeHelper.named(year: 2023, month: 6, day: 1),
+            end: DateTimeHelper.named(year: 2023, month: 6, day: 7),
+          );
+          final range2 = DartDateRange(
+            start: DateTimeHelper.named(year: 2023, month: 5, day: 30),
+            end: DateTimeHelper.named(year: 2023, month: 6, day: 3),
+          );
+          final merged = range1.merge(range2);
+          expect(
+            merged,
+            equals(
+              DartDateRange(
+                start: DateTimeHelper.named(year: 2023, month: 5, day: 30),
+                end: DateTimeHelper.named(year: 2023, month: 6, day: 7),
+              ),
             ),
-          ),
-        );
+          );
+        });
+      });
+
+      group('UTC and local dates', () {
+        test('should keep the earliest start and the latest end', () {
+          final local = DartDateRange(start: start, end: end);
+          final utc = DartDateRange(
+            start: start.toUtc().subtract(const Duration(hours: 1)),
+            end: end.toUtc().subtract(const Duration(hours: 1)),
+          );
+          final merged = local.merge(utc);
+
+          expect(merged.start, equals(utc.start));
+          expect(merged.end, equals(local.end));
+        });
+      });
+
+      group('daylight saving changes', () {
+        for (final day in kDaylightSavingDays) {
+          test('should merge ranges across ${dstName(day)}', () {
+            final before = DartDateRange(
+              start: dstDate(day, days: -1),
+              end: dstDate(day, hour: 12),
+            );
+            final after = DartDateRange(
+              start: dstDate(day, hour: 6),
+              end: dstDate(day, days: 1),
+            );
+
+            expect(
+              before.merge(after),
+              equals(
+                DartDateRange(
+                  start: dstDate(day, days: -1),
+                  end: dstDate(day, days: 1),
+                ),
+              ),
+            );
+          });
+        }
       });
     });
 
     group('contains', () {
-      test('should contain smaller range within', () {
-        final range1 = DartDateRange(
-          start: DateTime(2023, 6),
-          end: DateTime(2023, 6, 10),
-        );
-        final range2 = DartDateRange(
-          start: DateTime(2023, 6, 3),
-          end: DateTime(2023, 6, 7),
-        );
+      group('local dates', () {
+        test('should contain smaller range within', () {
+          final range1 = DartDateRange(
+            start: DateTime(2023, 6),
+            end: DateTime(2023, 6, 10),
+          );
+          final range2 = DartDateRange(
+            start: DateTime(2023, 6, 3),
+            end: DateTime(2023, 6, 7),
+          );
 
-        expect(range1.contains(range2), isTrue);
-        expect(range2.contains(range1), isFalse);
+          expect(range1.contains(range2), isTrue);
+          expect(range2.contains(range1), isFalse);
+        });
+
+        test('should not contain overlapping range', () {
+          final range1 = DartDateRange(
+            start: DateTime(2023, 6),
+            end: DateTime(2023, 6, 5),
+          );
+          final range2 = DartDateRange(
+            start: DateTime(2023, 6, 3),
+            end: DateTime(2023, 6, 8),
+          );
+
+          expect(range1.contains(range2), isFalse);
+          expect(range2.contains(range1), isFalse);
+        });
+
+        test('should contain identical range', () {
+          final range1 = DartDateRange(start: start, end: end);
+          final range2 = DartDateRange(start: start, end: end);
+
+          expect(range1.contains(range2), isTrue);
+        });
+
+        test('should not contain non-overlapping range', () {
+          final range1 = DartDateRange(
+            start: DateTime(2023, 6),
+            end: DateTime(2023, 6, 5),
+          );
+          final range2 = DartDateRange(
+            start: DateTime(2023, 6, 10),
+            end: DateTime(2023, 6, 15),
+          );
+
+          expect(range1.contains(range2), isFalse);
+        });
       });
 
-      test('should not contain overlapping range', () {
-        final range1 = DartDateRange(
-          start: DateTime(2023, 6),
-          end: DateTime(2023, 6, 5),
-        );
-        final range2 = DartDateRange(
-          start: DateTime(2023, 6, 3),
-          end: DateTime(2023, 6, 8),
-        );
+      group('UTC and local dates', () {
+        test('should contain the same range in UTC', () {
+          final local = DartDateRange(start: start, end: end);
+          final utc = DartDateRange(start: start.toUtc(), end: end.toUtc());
 
-        expect(range1.contains(range2), isFalse);
-        expect(range2.contains(range1), isFalse);
+          expect(local.contains(utc), isTrue);
+          expect(utc.contains(local), isTrue);
+        });
       });
 
-      test('should contain identical range', () {
-        final range1 = DartDateRange(start: start, end: end);
-        final range2 = DartDateRange(start: start, end: end);
+      group('daylight saving changes', () {
+        for (final day in kDaylightSavingDays) {
+          test('should contain the day of ${dstName(day)}', () {
+            final around = DartDateRange(
+              start: dstDate(day, days: -1),
+              end: dstDate(day, days: 1),
+            );
 
-        expect(range1.contains(range2), isTrue);
-      });
-
-      test('should not contain non-overlapping range', () {
-        final range1 = DartDateRange(
-          start: DateTime(2023, 6),
-          end: DateTime(2023, 6, 5),
-        );
-        final range2 = DartDateRange(
-          start: DateTime(2023, 6, 10),
-          end: DateTime(2023, 6, 15),
-        );
-
-        expect(range1.contains(range2), isFalse);
+            expect(around.contains(DartDateRange.day(dstDate(day))), isTrue);
+            expect(
+              DartDateRange.day(dstDate(day)).contains(around),
+              isFalse,
+            );
+          });
+        }
       });
     });
 
     group('duration', () {
-      test('should calculate correct duration', () {
-        final range = DartDateRange(start: start, end: end);
-        final expectedDuration = end.difference(start);
+      group('local dates', () {
+        test('should calculate correct duration', () {
+          final range = DartDateRange(start: start, end: end);
 
-        expect(range.duration, equals(expectedDuration));
+          expect(range.duration, equals(end.difference(start)));
+        });
+
+        test('should handle zero duration', () {
+          final range = DartDateRange(start: start, end: start);
+
+          expect(range.duration, equals(Duration.zero));
+        });
       });
 
-      test('should handle zero duration', () {
-        final range = DartDateRange(start: start, end: start);
+      group('UTC and local dates', () {
+        test('should measure the time between the instants', () {
+          final range = DartDateRange(
+            start: utcStart,
+            end: utcStart.add(const Duration(hours: 5)).toLocal(),
+          );
 
-        expect(range.duration, equals(Duration.zero));
+          expect(range.duration, equals(const Duration(hours: 5)));
+        });
+      });
+
+      group('daylight saving changes', () {
+        for (final day in kDaylightSavingDays) {
+          test('should measure the real length of ${dstName(day)}', () {
+            final start = dstDate(day);
+            final end = dstDate(day, days: 1);
+            final range = DartDateRange(start: start, end: end);
+            // wall clock time between the dates, minus the change of the
+            // time zone offset
+            final wallClock = _wallClock(end).difference(_wallClock(start));
+            final offsetChange = end.timeZoneOffset - start.timeZoneOffset;
+
+            expect(range.duration, equals(wallClock - offsetChange));
+          });
+        }
       });
     });
 
     group('step', () {
-      test('should generate correct steps', () {
-        final range = DartDateRange(
-          start: DateTime(2023, 6),
-          end: DateTime(2023, 6, 5),
-        );
-        final steps = range.step(const Duration(days: 2)).toList();
+      group('local dates', () {
+        test('should generate correct steps', () {
+          final range = DartDateRange(
+            start: DateTime(2023, 6),
+            end: DateTime(2023, 6, 5),
+          );
+          final steps = range.step(const Duration(days: 2)).toList();
 
-        expect(steps.length, equals(3));
-        expect(steps[0], equals(DateTime(2023, 6)));
-        expect(steps[1], equals(DateTime(2023, 6, 3)));
-        expect(steps[2], equals(DateTime(2023, 6, 5)));
+          expect(steps.length, equals(3));
+          expect(steps[0], equals(DateTime(2023, 6)));
+          expect(steps[1], equals(DateTime(2023, 6, 3)));
+          expect(steps[2], equals(DateTime(2023, 6, 5)));
+        });
+
+        test('should handle step larger than range', () {
+          final range = DartDateRange(
+            start: DateTime(2023, 6),
+            end: DateTime(2023, 6, 2),
+          );
+          final steps = range.step(const Duration(days: 5)).toList();
+
+          expect(steps.length, equals(1));
+          expect(steps[0], equals(DateTime(2023, 6)));
+        });
+
+        test('should throw ArgumentError for zero step', () {
+          final range = DartDateRange(start: start, end: end);
+
+          expect(() => range.step(Duration.zero), throwsArgumentError);
+        });
+
+        test('should throw ArgumentError for negative step', () {
+          final range = DartDateRange(start: start, end: end);
+
+          expect(
+            () => range.step(const Duration(days: -1)),
+            throwsArgumentError,
+          );
+        });
+
+        test('should not exceed end date', () {
+          final range = DartDateRange(
+            start: DateTime(2023, 6),
+            end: DateTime(2023, 6, 3, 12),
+          );
+          final steps = range.step(const Duration(days: 1)).toList();
+
+          expect(steps.length, equals(3));
+          expect(
+            steps.last.isBefore(range.end) ||
+                steps.last.isAtSameMomentAs(range.end),
+            isTrue,
+          );
+        });
       });
 
-      test('should handle step larger than range', () {
-        final range = DartDateRange(
-          start: DateTime(2023, 6),
-          end: DateTime(2023, 6, 2),
-        );
-        final steps = range.step(const Duration(days: 5)).toList();
+      group('UTC and local dates', () {
+        test('should step from a UTC start in UTC', () {
+          final range = DartDateRange(
+            start: DateTime.utc(2023, 6),
+            end: DateTime.utc(2023, 6, 3).toLocal(),
+          );
+          final steps = range.step(const Duration(days: 1)).toList();
 
-        expect(steps.length, equals(1));
-        expect(steps[0], equals(DateTime(2023, 6)));
+          expect(
+            steps,
+            equals([
+              DateTime.utc(2023, 6),
+              DateTime.utc(2023, 6, 2),
+              DateTime.utc(2023, 6, 3),
+            ]),
+          );
+        });
       });
 
-      test('should throw ArgumentError for zero step', () {
-        final range = DartDateRange(start: start, end: end);
+      group('daylight saving changes', () {
+        for (final day in kDaylightSavingDays) {
+          test('should step by exact durations across ${dstName(day)}', () {
+            final range = DartDateRange(
+              start: dstDate(day),
+              end: dstDate(day, days: 1),
+            );
+            final steps = range.step(const Duration(hours: 1)).toList();
 
-        expect(() => range.step(Duration.zero), throwsArgumentError);
-      });
-
-      test('should throw ArgumentError for negative step', () {
-        final range = DartDateRange(start: start, end: end);
-
-        expect(() => range.step(const Duration(days: -1)), throwsArgumentError);
-      });
-
-      test('should not exceed end date', () {
-        final range = DartDateRange(
-          start: DateTime(2023, 6),
-          end: DateTime(2023, 6, 3, 12),
-        );
-        final steps = range.step(const Duration(days: 1)).toList();
-
-        expect(steps.length, equals(3));
-        expect(
-          steps.last.isBefore(range.end) ||
-              steps.last.isAtSameMomentAs(range.end),
-          isTrue,
-        );
+            expect(steps.length, equals(range.duration.inHours + 1));
+            for (var i = 1; i < steps.length; i++) {
+              expect(
+                steps[i].difference(steps[i - 1]),
+                equals(const Duration(hours: 1)),
+              );
+            }
+          });
+        }
       });
     });
 
     group('dates', () {
-      test('should generate all dates in range', () {
-        final range = DartDateRange(
-          start: DateTime(2023, 6),
-          end: DateTime(2023, 6, 3),
-        );
-        final dates = range.dates.toList();
+      group('local dates', () {
+        test('should generate all dates in range', () {
+          final range = DartDateRange(
+            start: DateTime(2023, 6),
+            end: DateTime(2023, 6, 3),
+          );
+          final dates = range.dates.toList();
 
-        expect(dates.length, equals(3));
-        expect(dates[0], equals(DateTime(2023, 6)));
-        expect(dates[1], equals(DateTime(2023, 6, 2)));
-        expect(dates[2], equals(DateTime(2023, 6, 3)));
+          expect(dates.length, equals(3));
+          expect(dates[0], equals(DateTime(2023, 6)));
+          expect(dates[1], equals(DateTime(2023, 6, 2)));
+          expect(dates[2], equals(DateTime(2023, 6, 3)));
+        });
+
+        test('should handle single day range', () {
+          final range = DartDateRange(
+            start: DateTime(2023, 6),
+            end: DateTime(2023, 6),
+          );
+          final dates = range.dates.toList();
+
+          expect(dates.length, equals(1));
+          expect(dates[0], equals(DateTime(2023, 6)));
+        });
       });
 
-      test('should handle single day range', () {
-        final range = DartDateRange(
-          start: DateTime(2023, 6),
-          end: DateTime(2023, 6),
-        );
-        final dates = range.dates.toList();
+      group('UTC and local dates', () {
+        test('should return the UTC days of a UTC start', () {
+          final range = DartDateRange(
+            start: DateTime.utc(2023, 6, 1, 10),
+            end: DateTime.utc(2023, 6, 3, 10).toLocal(),
+          );
 
-        expect(dates.length, equals(1));
-        expect(dates[0], equals(DateTime(2023, 6)));
+          expect(
+            range.dates.toList(),
+            equals([
+              DateTime.utc(2023, 6, 1, 10),
+              DateTime.utc(2023, 6, 2, 10),
+              DateTime.utc(2023, 6, 3, 10),
+            ]),
+          );
+        });
+      });
+
+      group('daylight saving changes', () {
+        for (final day in kDaylightSavingDays) {
+          test('should return each calendar day once on ${dstName(day)}', () {
+            final range = DartDateRange(
+              start: dstDate(day, days: -1),
+              end: dstDate(day, days: 2),
+            );
+
+            expect(
+              range.dates.toList(),
+              equals([
+                for (var days = -1; days <= 2; days++) dstDate(day, days: days),
+              ]),
+            );
+          });
+
+          test('should keep the time of start on ${dstName(day)}', () {
+            final range = DartDateRange(
+              start: dstDate(day, days: -1, hour: 10),
+              end: dstDate(day, days: 1, hour: 10),
+            );
+
+            expect(
+              range.dates.toList(),
+              equals([
+                for (var days = -1; days <= 1; days++)
+                  dstDate(day, days: days, hour: 10),
+              ]),
+            );
+          });
+        }
       });
     });
 
-    group('isMultiDay', () {
-      test('should return true for multi-day range', () {
-        final range = DartDateRange(
-          start: DateTime(2023, 6),
-          end: DateTime(2023, 6, 5),
-        );
+    group('isSingleDay and isMultiDay', () {
+      group('local dates', () {
+        test('should be multi-day for a range over several days', () {
+          final range = DartDateRange(
+            start: DateTime(2023, 6),
+            end: DateTime(2023, 6, 5),
+          );
 
-        expect(range.isMultiDay, isTrue);
+          expect(range.isMultiDay, isTrue);
+          expect(range.isSingleDay, isFalse);
+        });
+
+        test('should be single day for a range within a day', () {
+          final range = DartDateRange(
+            start: DateTime(2023, 6, 1, 10),
+            end: DateTime(2023, 6, 1, 15),
+          );
+
+          expect(range.isMultiDay, isFalse);
+          expect(range.isSingleDay, isTrue);
+        });
       });
 
-      test('should return false for same day range', () {
-        final range = DartDateRange(
-          start: DateTime(2023, 6, 1, 10),
-          end: DateTime(2023, 6, 1, 15),
-        );
+      group('UTC and local dates', () {
+        test('should compare a UTC start and a local end in the same zone', () {
+          final range = DartDateRange(
+            start: DateTime.utc(2024, 6, 15, 8),
+            end: DateTime.utc(2024, 6, 15, 18).toLocal(),
+          );
 
-        expect(range.isMultiDay, isFalse);
-      });
-    });
-
-    group('isSingleDay', () {
-      test('should return false for multi-day range', () {
-        final range = DartDateRange(
-          start: DateTime(2023, 6),
-          end: DateTime(2023, 6, 5),
-        );
-
-        expect(range.isSingleDay, isFalse);
+          expect(range.isSingleDay, isTrue);
+          expect(range.isMultiDay, isFalse);
+        });
       });
 
-      test('should return true for same day range', () {
-        final range = DartDateRange(
-          start: DateTime(2023, 6, 1, 10),
-          end: DateTime(2023, 6, 1, 15),
-        );
+      group('daylight saving changes', () {
+        for (final day in kDaylightSavingDays) {
+          test('should be single day within ${dstName(day)}', () {
+            final range = DartDateRange(
+              start: dstDate(day),
+              end: dstDate(day, hour: 23, minute: 59),
+            );
 
-        expect(range.isSingleDay, isTrue);
+            expect(range.isSingleDay, isTrue);
+            expect(range.isMultiDay, isFalse);
+          });
+
+          test('should be multi-day across ${dstName(day)}', () {
+            final range = DartDateRange(
+              start: dstDate(day, hour: 23),
+              end: dstDate(day, days: 1, minute: 30),
+            );
+
+            expect(range.isSingleDay, isFalse);
+            expect(range.isMultiDay, isTrue);
+          });
+        }
       });
     });
 
     group('extend', () {
-      test('should extend range with before duration', () {
-        final range = DartDateRange(start: start, end: end);
-        final extended = range.extend(before: const Duration(days: 2));
+      group('local dates', () {
+        test('should extend range with before duration', () {
+          final range = DartDateRange(start: start, end: end);
+          final extended = range.extend(before: const Duration(days: 2));
 
-        expect(extended.start, equals(start.subtract(const Duration(days: 2))));
-        expect(extended.end, equals(end));
+          expect(
+            extended.start,
+            equals(start.subtract(const Duration(days: 2))),
+          );
+          expect(extended.end, equals(end));
+        });
+
+        test('should extend range with after duration', () {
+          final range = DartDateRange(start: start, end: end);
+          final extended = range.extend(after: const Duration(days: 3));
+
+          expect(extended.start, equals(start));
+          expect(extended.end, equals(end.add(const Duration(days: 3))));
+        });
+
+        test('should extend range with both durations', () {
+          final range = DartDateRange(start: start, end: end);
+          final extended = range.extend(
+            before: const Duration(days: 1),
+            after: const Duration(days: 2),
+          );
+
+          expect(
+            extended.start,
+            equals(start.subtract(const Duration(days: 1))),
+          );
+          expect(extended.end, equals(end.add(const Duration(days: 2))));
+        });
+
+        test('should handle no extension', () {
+          final range = DartDateRange(start: start, end: end);
+
+          expect(range.extend(), equals(range));
+        });
       });
 
-      test('should extend range with after duration', () {
-        final range = DartDateRange(start: start, end: end);
-        final extended = range.extend(after: const Duration(days: 3));
+      group('UTC and local dates', () {
+        test('should keep the time zone of start and end', () {
+          final range = DartDateRange(start: utcStart, end: end);
+          final extended = range.extend(
+            before: const Duration(hours: 1),
+            after: const Duration(hours: 1),
+          );
 
-        expect(extended.start, equals(start));
-        expect(extended.end, equals(end.add(const Duration(days: 3))));
+          expect(extended.start, equals(DateTime.utc(2023, 6, 1, 9)));
+          expect(extended.end, equals(DateTime(2023, 6, 5, 16, 30)));
+        });
       });
 
-      test('should extend range with both durations', () {
-        final range = DartDateRange(start: start, end: end);
-        final extended = range.extend(
-          before: const Duration(days: 1),
-          after: const Duration(days: 2),
-        );
+      group('daylight saving changes', () {
+        for (final day in kDaylightSavingDays) {
+          test('should extend by exact durations across ${dstName(day)}', () {
+            final range = DartDateRange(
+              start: dstDate(day, hour: 12),
+              end: dstDate(day, hour: 12),
+            );
+            final extended = range.extend(
+              before: const Duration(days: 1),
+              after: const Duration(days: 1),
+            );
 
-        expect(extended.start, equals(start.subtract(const Duration(days: 1))));
-        expect(extended.end, equals(end.add(const Duration(days: 2))));
-      });
-
-      test('should handle no extension', () {
-        final range = DartDateRange(start: start, end: end);
-        final extended = range.extend();
-
-        expect(extended, equals(range));
+            expect(
+              range.start.difference(extended.start),
+              equals(const Duration(days: 1)),
+            );
+            expect(
+              extended.end.difference(range.end),
+              equals(const Duration(days: 1)),
+            );
+          });
+        }
       });
     });
 
     group('toJson', () {
-      test('should convert DartDateRange to JSON', () {
-        final range = DartDateRange(start: start, end: end);
-        final json = range.toJson();
+      group('local dates', () {
+        test('should convert DartDateRange to JSON', () {
+          final range = DartDateRange(start: start, end: end);
+          final json = range.toJson();
 
-        expect(json['start'], equals(start.toIso8601String()));
-        expect(json['end'], equals(end.toIso8601String()));
+          expect(json['start'], equals(start.toIso8601String()));
+          expect(json['end'], equals(end.toIso8601String()));
+        });
+      });
+
+      group('UTC and local dates', () {
+        test('should write UTC dates with Z', () {
+          final json = DartDateRange(start: utcStart, end: end).toJson();
+
+          expect(json['start'], equals('2023-06-01T10:00:00.000Z'));
+          expect(json['end'], equals('2023-06-05T15:30:00.000'));
+        });
+      });
+
+      group('daylight saving changes', () {
+        for (final day in kDaylightSavingDays) {
+          test('should write the local times of ${dstName(day)}', () {
+            final json = DartDateRange(
+              start: dstDate(day, days: -1, hour: 12),
+              end: dstDate(day, days: 1, hour: 12),
+            ).toJson();
+
+            expect(
+              json['start'],
+              equals(dstDate(day, days: -1, hour: 12).toIso8601String()),
+            );
+            expect(
+              json['end'],
+              equals(dstDate(day, days: 1, hour: 12).toIso8601String()),
+            );
+          });
+        }
       });
     });
 
     group('equality and hashCode', () {
-      test('should be equal when start and end match', () {
-        final range1 = DartDateRange(start: start, end: end);
-        final range2 = DartDateRange(start: start, end: end);
+      group('local dates', () {
+        test('should be equal when start and end match', () {
+          final range1 = DartDateRange(start: start, end: end);
+          final range2 = DartDateRange(start: start, end: end);
 
-        expect(range1, equals(range2));
-        expect(range1.hashCode, equals(range2.hashCode));
+          expect(range1, equals(range2));
+          expect(range1.hashCode, equals(range2.hashCode));
+        });
+
+        test('should not be equal when start differs', () {
+          final range1 = DartDateRange(start: start, end: end);
+          final range2 = DartDateRange(
+            start: start.add(const Duration(days: 1)),
+            end: end,
+          );
+
+          expect(range1, isNot(equals(range2)));
+        });
+
+        test('should not be equal when end differs', () {
+          final range1 = DartDateRange(start: start, end: end);
+          final range2 = DartDateRange(
+            start: start,
+            end: end.add(const Duration(days: 1)),
+          );
+
+          expect(range1, isNot(equals(range2)));
+        });
       });
 
-      test('should not be equal when start differs', () {
-        final range1 = DartDateRange(start: start, end: end);
-        final range2 =
-            DartDateRange(start: start.add(const Duration(days: 1)), end: end);
+      group('UTC and local dates', () {
+        test('should not be equal to the same instants in UTC', () {
+          // DateTime equality also compares isUtc
+          final local = DartDateRange(start: start, end: end);
+          final utc = DartDateRange(start: start.toUtc(), end: end.toUtc());
 
-        expect(range1, isNot(equals(range2)));
+          expect(local, isNot(equals(utc)));
+          expect(local.contains(utc) && utc.contains(local), isTrue);
+        });
       });
 
-      test('should not be equal when end differs', () {
-        final range1 = DartDateRange(start: start, end: end);
-        final range2 =
-            DartDateRange(start: start, end: end.add(const Duration(days: 1)));
+      group('daylight saving changes', () {
+        for (final day in kDaylightSavingDays) {
+          test('should be equal for the same range on ${dstName(day)}', () {
+            DartDateRange range() => DartDateRange(
+                  start: dstDate(day, days: -1, hour: 12),
+                  end: dstDate(day, days: 1, hour: 12),
+                );
 
-        expect(range1, isNot(equals(range2)));
+            expect(range(), equals(range()));
+            expect(range().hashCode, equals(range().hashCode));
+          });
+        }
       });
     });
 
     group('toString', () {
-      test('should format toString correctly', () {
-        final range = DartDateRange(start: start, end: end);
-        final result = range.toString();
+      group('local dates', () {
+        test('should format toString correctly', () {
+          final range = DartDateRange(start: start, end: end);
+          final result = range.toString();
 
-        expect(result, contains('start:'));
-        expect(result, contains('end:'));
-        expect(result, contains(start.toIso8601String()));
-        expect(result, contains(end.toIso8601String()));
+          expect(result, contains('start:'));
+          expect(result, contains('end:'));
+          expect(result, contains(start.toIso8601String()));
+          expect(result, contains(end.toIso8601String()));
+        });
+      });
+
+      group('UTC and local dates', () {
+        test('should show UTC dates with Z', () {
+          final result = DartDateRange(start: utcStart, end: end).toString();
+
+          expect(result, contains('2023-06-01T10:00:00.000Z'));
+          expect(result, contains('2023-06-05T15:30:00.000'));
+        });
+      });
+
+      group('daylight saving changes', () {
+        for (final day in kDaylightSavingDays) {
+          test('should show the local times of ${dstName(day)}', () {
+            final range = DartDateRange.day(dstDate(day));
+
+            expect(
+              range.toString(),
+              contains(dstDate(day).toIso8601String()),
+            );
+          });
+        }
       });
     });
   });
 }
+
+const _micro = Duration(microseconds: 1);
+
+/// the wall clock time of [date], as a UTC date with the same fields
+DateTime _wallClock(DateTime date) => DateTime.utc(
+      date.year,
+      date.month,
+      date.day,
+      date.hour,
+      date.minute,
+      date.second,
+      date.millisecond,
+      date.microsecond,
+    );

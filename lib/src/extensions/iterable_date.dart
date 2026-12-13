@@ -5,17 +5,20 @@ import 'package:dart_time/dart_time.dart';
 extension IterableDateTimeHelper on Iterable<DateTime> {
   /// Get the maximum date in the iterable.
   ///
-  /// The iterable must have at least one element
+  /// {@template dart_time.iterable.non_empty}
+  /// The iterable must have at least one element,
+  /// otherwise a [StateError] is thrown.
+  /// {@endtemplate}
   DateTime max() => reduce((a, b) => a.isAfter(b) ? a : b);
 
   /// Get the minimum date in the iterable.
   ///
-  /// The iterable must have at least one element
+  /// {@macro dart_time.iterable.non_empty}
   DateTime min() => reduce((a, b) => a.isBefore(b) ? a : b);
 
   /// Get the span between the earliest and latest dates.
   ///
-  /// The iterable must have at least one element
+  /// {@macro dart_time.iterable.non_empty}
   ///
   /// Example:
   /// ```dart
@@ -28,9 +31,15 @@ extension IterableDateTimeHelper on Iterable<DateTime> {
   /// ```
   Duration get span => max().difference(min());
 
-  /// Calculate the total span in days between the earliest and latest dates.
+  /// Calculate the number of calendar days between the earliest and latest
+  /// dates.
   ///
-  /// Returns 0 if the iterable is empty.
+  /// Counts calendar days, not periods of 24 hours: across a daylight saving
+  /// change a day lasts 23 or 25 hours, and the time of day is ignored
+  /// (from 23:00 to 01:00 of the next day is 1 day).
+  /// The latest date is read in the time zone (UTC or local) of the earliest.
+  ///
+  /// {@macro dart_time.iterable.non_empty}
   ///
   /// Example:
   /// ```dart
@@ -41,11 +50,19 @@ extension IterableDateTimeHelper on Iterable<DateTime> {
   /// ];
   /// print(dates.spanInDays); // 9 (10 - 1 = 9 days difference)
   /// ```
-  int get spanInDays => span.inDays;
+  int get spanInDays {
+    final first = min();
+    final last = max();
+    final lastInZone = first.isUtc ? last.toUtc() : last.toLocal();
+    // in UTC every day lasts 24 hours
+    return DateTime.utc(lastInZone.year, lastInZone.month, lastInZone.day)
+        .difference(DateTime.utc(first.year, first.month, first.day))
+        .inDays;
+  }
 
   /// Find the date in the iterable that is closest to the given [target] date.
   ///
-  /// The iterable must have at least one element
+  /// {@macro dart_time.iterable.non_empty}
   ///
   /// Example:
   /// ```dart
@@ -135,7 +152,7 @@ extension IterableDateTimeHelper on Iterable<DateTime> {
   /// For an odd number of dates, returns the middle date.
   /// For an even number of dates, returns the earlier of the two middle dates.
   ///
-  /// The iterable must have at least one element.
+  /// {@macro dart_time.iterable.non_empty}
   ///
   /// Example:
   /// ```dart
@@ -175,13 +192,16 @@ extension IterableDateTimeHelper on Iterable<DateTime> {
 
   /// Get the mode (most frequently occurring date) in the iterable.
   ///
+  /// Dates are counted by instant: the same instant in UTC and in local
+  /// time counts as the same date, and the first occurrence is returned.
+  ///
   /// If multiple dates have the same highest frequency,
   /// returns the earliest one.
   ///
   /// If all dates occur with the same frequency,
   /// returns the earliest date.
   ///
-  /// The iterable must have at least one element.
+  /// {@macro dart_time.iterable.non_empty}
   ///
   /// Example:
   /// ```dart
@@ -198,24 +218,25 @@ extension IterableDateTimeHelper on Iterable<DateTime> {
       throw StateError('Cannot find mode of empty iterable');
     }
 
-    // Count occurrences of each date
-    final counts = <DateTime, int>{};
+    // Count occurrences of each instant, keeping its first occurrence
+    final counts = <int, int>{};
+    final firstOccurrences = <int, DateTime>{};
     for (final date in this) {
-      counts[date] = (counts[date] ?? 0) + 1;
+      final instant = date.microsecondsSinceEpoch;
+      counts[instant] = (counts[instant] ?? 0) + 1;
+      firstOccurrences.putIfAbsent(instant, () => date);
     }
 
-    // Find the maximum count
-    final sortedCountsAscending = counts.entries.toList()
+    // Find the maximum count, then the earliest instant
+    final sortedCounts = counts.entries.toList()
       ..sort((a, b) {
-        if (a.value > b.value) {
-          return -1;
-        } else if (a.value < b.value) {
-          return 1;
+        if (a.value != b.value) {
+          return b.value.compareTo(a.value);
         }
         return a.key.compareTo(b.key);
       });
 
-    return sortedCountsAscending.first.key;
+    return firstOccurrences[sortedCounts.first.key]!;
   }
 
   /// Calculate the average gap (duration) between consecutive dates.

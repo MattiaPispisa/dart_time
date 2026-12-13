@@ -42,41 +42,6 @@ extension DateTimeHelper on DateTime {
     );
   }
 
-  /// copy with new values
-  ///
-  /// Example:
-  /// ```dart
-  /// final original = DateTime(2023, 6, 15, 14, 30);
-  ///
-  /// // Change year and month, keep everything else
-  /// final updated = original.copyWith(year: 2024, month: 7);
-  /// // 2024-07-15 14:30:00.000
-  ///
-  /// // Copy with no changes
-  /// final identical = original.copyWith();
-  /// // Same as original
-  /// ```
-  DateTime copyWith({
-    int? year,
-    int? month,
-    int? day,
-    int? hour,
-    int? minute,
-    int? second,
-    int? millisecond,
-    int? microsecond,
-  }) =>
-      DateTime(
-        year ?? this.year,
-        month ?? this.month,
-        day ?? this.day,
-        hour ?? this.hour,
-        minute ?? this.minute,
-        second ?? this.second,
-        millisecond ?? this.millisecond,
-        microsecond ?? this.microsecond,
-      );
-
   /// copy with new [time]
   ///
   /// Example:
@@ -186,24 +151,18 @@ extension DateTimeHelper on DateTime {
   /// ```dart
   /// final date = DateTime(2023, 6, 15);
   /// final endMonth = date.endOfMonth;
-  /// // 2023-06-30 23:59:59.999
+  /// // 2023-06-30 23:59:59.999999
   ///
   /// // Works correctly for different month lengths
   /// final feb = DateTime(2023, 2, 15).endOfMonth;
-  /// // 2023-02-28 23:59:59.999 (non-leap year)
+  /// // 2023-02-28 23:59:59.999999 (non-leap year)
   ///
   /// final febLeap = DateTime(2024, 2, 15).endOfMonth;
-  /// // 2024-02-29 23:59:59.999 (leap year)
+  /// // 2024-02-29 23:59:59.999999 (leap year)
   /// ```
   DateTime get endOfMonth {
-    // Get the first day of the next month,
-    // then subtract 1 day to get the last day of current month
-    final nextMonth = month == DateTime.december
-        ? DateTimeHelper.named(year: year + 1, month: 1, day: 1)
-        : DateTimeHelper.named(year: year, month: month + 1, day: 1);
-    final lastDayOfMonth = nextMonth.subtract(const Duration(days: 1));
     return copyWith(
-      day: lastDayOfMonth.day,
+      day: daysInMonth,
       hour: Duration.hoursPerDay - 1,
       minute: Duration.minutesPerHour - 1,
       second: Duration.secondsPerMinute - 1,
@@ -242,21 +201,51 @@ extension DateTimeHelper on DateTime {
         microsecond: Duration.microsecondsPerMillisecond - 1,
       );
 
-  /// get the next day
-  DateTime get nextDay => addDays(1);
+  /// get the same time on the next calendar day
+  ///
+  /// {@template dart_time.date_time.calendar_day}
+  /// Moves by a calendar day, not by 24 hours: across a daylight saving
+  /// change a day lasts 23 or 25 hours, and the time of day is kept.
+  /// {@endtemplate}
+  /// For exactly 24 hours use `add(const Duration(days: 1))`.
+  ///
+  /// Example:
+  /// ```dart
+  /// // daylight saving change on March 31, 2024 in Europe
+  /// DateTime(2024, 3, 30, 12).nextDay; // 2024-03-31 12:00
+  /// ```
+  DateTime get nextDay => addDays(1, ignoreDaylightSavings: true);
 
-  /// get the previous day
-  DateTime get previousDay => addDays(-1);
+  /// get the same time on the previous calendar day
+  ///
+  /// {@macro dart_time.date_time.calendar_day}
+  /// For exactly 24 hours use `subtract(const Duration(days: 1))`.
+  ///
+  /// Example:
+  /// ```dart
+  /// // daylight saving change on March 31, 2024 in Europe
+  /// DateTime(2024, 4, 1, 12).previousDay; // 2024-03-31 12:00
+  /// ```
+  DateTime get previousDay => addDays(-1, ignoreDaylightSavings: true);
 
   /// check if [other] is the same as `this`
   ///
+  /// {@template dart_time.date_time.granularity}
   /// [granularity] is the granularity of the comparison,
   /// default is [TimeGranularity.microseconds]
+  /// {@endtemplate}
+  ///
+  /// When one date is UTC and the other is local, [other] is first
+  /// converted to the time zone of `this`, so both dates are truncated
+  /// in the same zone. The same applies to [isSameOrAfter], [isGranularAfter],
+  /// [isGranularBefore], [isSameOrBefore] and the `isSame*` shortcuts.
   bool isGranularSame(
     DateTime other, [
     TimeGranularity granularity = TimeGranularity.microseconds,
   ]) {
-    return granularity._apply(this).isAtSameMomentAs(granularity._apply(other));
+    return granularity
+        ._apply(this)
+        .isAtSameMomentAs(granularity._apply(_toSameZone(other)));
   }
 
   /// check if `this` is the same year as [other]
@@ -304,18 +293,18 @@ extension DateTimeHelper on DateTime {
   /// ```
   bool isSameWeek(DateTime other, [int firstDayOfWeek = DateTime.monday]) {
     final thisWeekStart = _getWeekStart(firstDayOfWeek);
-    final otherWeekStart = other._getWeekStart(firstDayOfWeek);
+    final otherWeekStart = _toSameZone(other)._getWeekStart(firstDayOfWeek);
     return thisWeekStart.isSameDay(otherWeekStart);
   }
 
   /// check if `this` is in the future.
   ///
-  /// This function internally use [DateTime.now] hence impure.
+  /// {@macro dart_time.impure_now}
   bool get isFuture => isAfter(DateTime.now());
 
   /// check if `this` is in the past
   ///
-  /// This function internally use [DateTime.now] hence impure.
+  /// {@macro dart_time.impure_now}
   bool get isPast => isBefore(DateTime.now());
 
   /// check if `this` is a Monday
@@ -353,35 +342,13 @@ extension DateTimeHelper on DateTime {
   /// Example:
   /// ```dart
   /// final date = DateTime(2023, 6, 15);
-  /// print(date.weekOfYear); // 24
+  /// print(date.isoWeekOfYear); // 24
   /// ```
   int get isoWeekOfYear {
-    // ISO 8601 week calculation
-    final jan4 = DateTime(year, DateTime.january, 4);
-    final yearStart = jan4._getWeekStart(DateTime.monday);
-    final daysDifference = difference(yearStart).inDays;
-    final weekNumber = (daysDifference / 7).floor() + 1;
-
-    // If week number is 0 or negative, it belongs to previous year
-    if (weekNumber <= 0) {
-      // Calculate week number for previous year's last week
-      final prevYear = year - 1;
-      final prevJan4 = DateTime(prevYear, DateTime.january, 4);
-      final prevYearStart = prevJan4._getWeekStart(DateTime.monday);
-      final dec31PrevYear = DateTime(prevYear, DateTime.december, 31);
-      return ((dec31PrevYear.difference(prevYearStart).inDays) / 7).floor() + 1;
-    }
-
-    // If week number is > 52/53, check if it belongs to next year
-    final dec28 = DateTime(year, DateTime.december, 28);
-    final dec28WeekNumber =
-        ((dec28.difference(yearStart).inDays) / 7).floor() + 1;
-
-    if (weekNumber > dec28WeekNumber) {
-      return 1; // Belongs to next year's week 1
-    }
-
-    return weekNumber;
+    final date = DateTime.utc(year, month, day);
+    // The ISO week belongs to the year of its Thursday.
+    final thursday = date.add(Duration(days: DateTime.thursday - date.weekday));
+    return thursday.difference(DateTime.utc(thursday.year)).inDays ~/ 7 + 1;
   }
 
   /// check if the year of `this` DateTime is a leap year
@@ -434,16 +401,16 @@ extension DateTimeHelper on DateTime {
 
   /// Get the end of the quarter for this date
   ///
-  /// Returns the last day of the quarter at 23:59:59.999
+  /// Returns the last day of the quarter at 23:59:59.999999
   ///
   /// Example:
   /// ```dart
-  /// DateTime(2023, 7, 15).endOfQuarter; // 2023-09-30 23:59:59.999
-  /// DateTime(2023, 11, 20).endOfQuarter; // 2023-12-31 23:59:59.999
+  /// DateTime(2023, 7, 15).endOfQuarter; // 2023-09-30 23:59:59.999999
+  /// DateTime(2023, 11, 20).endOfQuarter; // 2023-12-31 23:59:59.999999
   /// ```
   DateTime get endOfQuarter {
     final nextQuarterStart = startOfQuarter.addMonths(3);
-    return nextQuarterStart.subtract(const Duration(milliseconds: 1));
+    return nextQuarterStart.subtract(const Duration(microseconds: 1));
   }
 
   /// check if `this` is in the same quarter as [other]
@@ -487,19 +454,14 @@ extension DateTimeHelper on DateTime {
   /// DateTime(2023, 1, 15).daysInMonth; // 31 (January)
   /// ```
   int get daysInMonth {
-    // Get the first day of the next month,
-    // then subtract to get last day of current month
-    final nextMonth = month == DateTime.december
-        ? DateTimeHelper.named(year: year + 1)
-        : DateTimeHelper.named(year: year, month: month + 1);
-    final lastDayOfMonth = nextMonth.subtract(const Duration(days: 1));
-    return lastDayOfMonth.day;
+    // day 0 of the next month is the last day of this month.
+    // UTC has no daylight saving changes that could move the day.
+    return DateTime.utc(year, month + 1, 0).day;
   }
 
   /// check if [other] is the same or after `this`
   ///
-  /// [granularity] is the granularity of the comparison,
-  /// default is [TimeGranularity.microseconds]
+  /// {@macro dart_time.date_time.granularity}
   ///
   /// Example:
   /// ```dart
@@ -520,14 +482,13 @@ extension DateTimeHelper on DateTime {
     TimeGranularity granularity = TimeGranularity.microseconds,
   ]) {
     final self = granularity._apply(this);
-    return self.isAtSameMomentAs(granularity._apply(other)) ||
-        self.isAfter(granularity._apply(other));
+    final otherApplied = granularity._apply(_toSameZone(other));
+    return self.isAtSameMomentAs(otherApplied) || self.isAfter(otherApplied);
   }
 
   /// check if `this` is after [other]
   ///
-  /// [granularity] is the granularity of the comparison,
-  /// default is [TimeGranularity.microseconds]
+  /// {@macro dart_time.date_time.granularity}
   ///
   /// Example:
   /// ```dart
@@ -547,12 +508,11 @@ extension DateTimeHelper on DateTime {
     DateTime other, [
     TimeGranularity granularity = TimeGranularity.microseconds,
   ]) =>
-      granularity._apply(this).isAfter(granularity._apply(other));
+      granularity._apply(this).isAfter(granularity._apply(_toSameZone(other)));
 
   /// check if `this` is before [other]
   ///
-  /// [granularity] is the granularity of the comparison,
-  /// default is [TimeGranularity.microseconds]
+  /// {@macro dart_time.date_time.granularity}
   ///
   /// Example:
   /// ```dart
@@ -572,12 +532,11 @@ extension DateTimeHelper on DateTime {
     DateTime other, [
     TimeGranularity granularity = TimeGranularity.microseconds,
   ]) =>
-      granularity._apply(this).isBefore(granularity._apply(other));
+      granularity._apply(this).isBefore(granularity._apply(_toSameZone(other)));
 
   /// check if [other] is the same or before `this`
   ///
-  /// [granularity] is the granularity of the comparison,
-  /// default is [TimeGranularity.microseconds]
+  /// {@macro dart_time.date_time.granularity}
   ///
   /// Example:
   /// ```dart
@@ -598,8 +557,8 @@ extension DateTimeHelper on DateTime {
     TimeGranularity granularity = TimeGranularity.microseconds,
   ]) {
     final self = granularity._apply(this);
-    return self.isAtSameMomentAs(granularity._apply(other)) ||
-        self.isBefore(granularity._apply(other));
+    final otherApplied = granularity._apply(_toSameZone(other));
+    return self.isAtSameMomentAs(otherApplied) || self.isBefore(otherApplied);
   }
 
   /// check if `this` is before [other]
@@ -681,11 +640,13 @@ extension DateTimeHelper on DateTime {
 
   /// add [amount] hours to `this` DateTime.
   ///
+  /// {@template dart_time.date_time.ignore_daylight_savings}
   /// [ignoreDaylightSavings] is a flag to ignore daylight savings time
   /// default is `false`.
   ///
   /// More info about Daylight Saving Time
   /// (DST) and [ignoreDaylightSavings] in [addDays].
+  /// {@endtemplate}
   DateTime addHours(
     int amount, {
     bool ignoreDaylightSavings = false,
@@ -696,11 +657,7 @@ extension DateTimeHelper on DateTime {
 
   /// add [amount] minutes to `this` DateTime.
   ///
-  /// [ignoreDaylightSavings] is a flag to ignore daylight savings time
-  /// default is `false`.
-  ///
-  /// More info about Daylight Saving Time
-  /// (DST) and [ignoreDaylightSavings] in [addDays].
+  /// {@macro dart_time.date_time.ignore_daylight_savings}
   DateTime addMinutes(
     int amount, {
     bool ignoreDaylightSavings = false,
@@ -711,11 +668,7 @@ extension DateTimeHelper on DateTime {
 
   /// add [amount] seconds to `this` DateTime.
   ///
-  /// [ignoreDaylightSavings] is a flag to ignore daylight savings time
-  /// default is `false`.
-  ///
-  /// More info about Daylight Saving Time
-  /// (DST) and [ignoreDaylightSavings] in [addDays].
+  /// {@macro dart_time.date_time.ignore_daylight_savings}
   DateTime addSeconds(
     int amount, {
     bool ignoreDaylightSavings = false,
@@ -726,11 +679,7 @@ extension DateTimeHelper on DateTime {
 
   /// add [amount] milliseconds to `this` DateTime.
   ///
-  /// [ignoreDaylightSavings] is a flag to ignore daylight savings time
-  /// default is `false`.
-  ///
-  /// More info about Daylight Saving Time
-  /// (DST) and [ignoreDaylightSavings] in [addDays].
+  /// {@macro dart_time.date_time.ignore_daylight_savings}
   DateTime addMilliseconds(
     int amount, {
     bool ignoreDaylightSavings = false,
@@ -741,11 +690,7 @@ extension DateTimeHelper on DateTime {
 
   /// add [amount] microseconds to `this` DateTime.
   ///
-  /// [ignoreDaylightSavings] is a flag to ignore daylight savings time
-  /// default is `false`.
-  ///
-  /// More info about Daylight Saving Time
-  /// (DST) and [ignoreDaylightSavings] in [addDays].
+  /// {@macro dart_time.date_time.ignore_daylight_savings}
   DateTime addMicroseconds(
     int amount, {
     bool ignoreDaylightSavings = false,
@@ -765,11 +710,7 @@ extension DateTimeHelper on DateTime {
   /// subtract [amount] hours from `this` DateTime.
   /// (Same as [addHours] with negative amount)
   ///
-  /// [ignoreDaylightSavings] is a flag to ignore daylight savings time
-  /// default is `false`.
-  ///
-  /// More info about Daylight Saving Time
-  /// (DST) and [ignoreDaylightSavings] in [addDays].
+  /// {@macro dart_time.date_time.ignore_daylight_savings}
   DateTime subHours(
     int amount, {
     bool ignoreDaylightSavings = false,
@@ -779,11 +720,7 @@ extension DateTimeHelper on DateTime {
   /// subtract [amount] days from `this` DateTime.
   /// (Same as [addDays] with negative amount)
   ///
-  /// [ignoreDaylightSavings] is a flag to ignore daylight savings time
-  /// default is `false`.
-  ///
-  /// More info about Daylight Saving Time
-  /// (DST) and [ignoreDaylightSavings] in [addDays].
+  /// {@macro dart_time.date_time.ignore_daylight_savings}
   DateTime subDays(
     int amount, {
     bool ignoreDaylightSavings = false,
@@ -793,11 +730,7 @@ extension DateTimeHelper on DateTime {
   /// subtract [amount] minutes from `this` DateTime.
   /// (Same as [addMinutes] with negative amount)
   ///
-  /// [ignoreDaylightSavings] is a flag to ignore daylight savings time
-  /// default is `false`.
-  ///
-  /// More info about Daylight Saving Time
-  /// (DST) and [ignoreDaylightSavings] in [addDays].
+  /// {@macro dart_time.date_time.ignore_daylight_savings}
   DateTime subMinutes(
     int amount, {
     bool ignoreDaylightSavings = false,
@@ -807,11 +740,7 @@ extension DateTimeHelper on DateTime {
   /// subtract [amount] seconds from `this` DateTime.
   /// (Same as [addSeconds] with negative amount)
   ///
-  /// [ignoreDaylightSavings] is a flag to ignore daylight savings time
-  /// default is `false`.
-  ///
-  /// More info about Daylight Saving Time
-  /// (DST) and [ignoreDaylightSavings] in [addDays].
+  /// {@macro dart_time.date_time.ignore_daylight_savings}
   DateTime subSeconds(
     int amount, {
     bool ignoreDaylightSavings = false,
@@ -821,11 +750,7 @@ extension DateTimeHelper on DateTime {
   /// subtract [amount] milliseconds from `this` DateTime.
   /// (Same as [addMilliseconds] with negative amount)
   ///
-  /// [ignoreDaylightSavings] is a flag to ignore daylight savings time
-  /// default is `false`.
-  ///
-  /// More info about Daylight Saving Time
-  /// (DST) and [ignoreDaylightSavings] in [addDays].
+  /// {@macro dart_time.date_time.ignore_daylight_savings}
   DateTime subMilliseconds(
     int amount, {
     bool ignoreDaylightSavings = false,
@@ -835,11 +760,7 @@ extension DateTimeHelper on DateTime {
   /// subtract [amount] microseconds from `this` DateTime.
   /// (Same as [addMicroseconds] with negative amount)
   ///
-  /// [ignoreDaylightSavings] is a flag to ignore daylight savings time
-  /// default is `false`.
-  ///
-  /// More info about Daylight Saving Time
-  /// (DST) and [ignoreDaylightSavings] in [addDays].
+  /// {@macro dart_time.date_time.ignore_daylight_savings}
   DateTime subMicroseconds(
     int amount, {
     bool ignoreDaylightSavings = false,
@@ -855,10 +776,15 @@ extension DateTimeHelper on DateTime {
         microsecond: microsecond,
       );
 
+  /// [other] converted to the time zone (UTC or local) of `this`
+  DateTime _toSameZone(DateTime other) =>
+      isUtc ? other.toUtc() : other.toLocal();
+
   /// Get the start of the week for this date
   DateTime _getWeekStart(int firstDayOfWeek) {
     final daysSinceWeekStart = (weekday - firstDayOfWeek) % 7;
-    return subtract(Duration(days: daysSinceWeekStart)).startOfDay;
+    // calendar days, not 24 hours: a day may last 23 or 25 hours
+    return addDays(-daysSinceWeekStart, ignoreDaylightSavings: true).startOfDay;
   }
 }
 

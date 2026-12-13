@@ -13,8 +13,9 @@ extension DurationHelper on Duration {
   ///
   /// For a better precision use instead [ISODuration].
   ///
-  /// if [isoString] does not follow correct format,
-  /// an [ArgumentError] is thrown.
+  /// {@macro dart_time.iso_duration.invalid_format}
+  ///
+  /// {@macro dart_time.iso_duration.format}
   ///
   /// Example:
   /// ```dart
@@ -26,17 +27,12 @@ extension DurationHelper on Duration {
   ///
   /// final duration3 = DurationHelper.parseISO('PT1H30M45S');
   /// // Duration(hours: 1, minutes: 30, seconds: 45)
+  ///
+  /// final duration4 = DurationHelper.parseISO('PT0.5S');
+  /// // Duration(milliseconds: 500)
   /// ```
-  static Duration parseISO(String isoString) {
-    final isoDuration = ISODuration.parse(isoString);
-
-    return Duration(
-      days: isoDuration.days + (isoDuration.weeks * DateTime.daysPerWeek),
-      hours: isoDuration.hours,
-      minutes: isoDuration.minutes,
-      seconds: isoDuration.seconds,
-    );
-  }
+  static Duration parseISO(String isoString) =>
+      ISODuration.parse(isoString).toDuration();
 
   /// convert [Duration] to [ISODuration]
   ///
@@ -47,17 +43,23 @@ extension DurationHelper on Duration {
   /// // ISODuration(days: 3, hours: 4, minutes: 30, seconds: 0)
   /// ```
   ISODuration toIsoDuration() {
+    final sign = isNegative ? -1 : 1;
+    final abs = absDuration;
     return ISODuration(
-      days: inDays,
-      hours: inHours % Duration.hoursPerDay,
-      minutes: inMinutes % Duration.minutesPerHour,
-      seconds: inSeconds % Duration.secondsPerMinute,
+      days: sign * abs.inDays,
+      hours: sign * (abs.inHours % Duration.hoursPerDay),
+      minutes: sign * (abs.inMinutes % Duration.minutesPerHour),
+      seconds: sign * (abs.inSeconds % Duration.secondsPerMinute),
+      milliseconds:
+          sign * (abs.inMilliseconds % Duration.millisecondsPerSecond),
+      microseconds:
+          sign * (abs.inMicroseconds % Duration.microsecondsPerMillisecond),
     );
   }
 
   /// convert [Duration] to ISO 8601 string format
   ///
-  /// returns a string following [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601)
+  /// {@macro dart_time.iso_duration.to_iso}
   ///
   /// Example:
   /// ```dart
@@ -67,6 +69,9 @@ extension DurationHelper on Duration {
   ///
   /// final simple = Duration(hours: 2);
   /// print(simple.toIsoString()); // "PT2H"
+  ///
+  /// final precise = Duration(seconds: 1, milliseconds: 250);
+  /// print(precise.toIsoString()); // "PT1.25S"
   /// ```
   String toIsoString() {
     return toIsoDuration().toIso();

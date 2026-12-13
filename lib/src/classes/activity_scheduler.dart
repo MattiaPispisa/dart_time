@@ -14,29 +14,37 @@ class ActivityScheduler {
   /// Returns `null` if no slot is found
   /// within [searchLimitInDays].
   ///
+  /// {@template dart_time.activity_scheduler.local_working_hours}
+  /// [workingHours] are local clock times ("open at 9:00"), and
+  /// [workCalendar] works on local calendar days: a UTC input date is
+  /// converted to local time first, and the result is in the time zone
+  /// (UTC or local) of the input.
+  /// {@endtemplate}
+  ///
   /// Parameters:
   /// - [from]: The datetime from which to search for a slot
   /// - [slotDuration]: The required duration of the slot
+  /// - [searchLimitInDays]: Maximum days to search ahead
+  /// (default: [kDefaultSearchLimitInDays])
+  /// {@template dart_time.activity_scheduler.parameters}
   /// - [busySlots]: List of already booked time ranges to avoid
   /// - [workingHours]: A function that returns the working hours
   /// for a given date
   /// - [workCalendar]: Optional business calendar for holidays and working days
-  /// - [searchLimitInDays]: Maximum days to search ahead
-  /// (default: [kDefaultSearchLimitInDays])
   /// - [slotInterval]: Minimum time between slot start times
-  /// (default: [kDefaultSlotInterval])
+  /// {@endtemplate}
   ///
   /// Example:
   /// ```dart
-  /// final scheduler = ActivityScheduler();
   /// final workingHours = ClockTimeRange(
   ///   start: ClockTime(9),
   ///   end: ClockTime(17),
   /// );
   ///
-  /// final nextSlot = scheduler.findNextSlot(
+  /// final nextSlot = ActivityScheduler.findNextSlot(
   ///   from: DateTime.now(),
   ///   slotDuration: Duration(hours: 1),
+  ///   slotInterval: Duration(minutes: 15),
   ///   busySlots: [
   ///     DartDateRange(
   ///       start: DateTime(2024, 1, 15, 10),
@@ -63,8 +71,8 @@ class ActivityScheduler {
       throw _ActivitySchedulerError.slotIntervalNegativeError(slotInterval);
     }
 
-    // Start searching from the next minute (rounded up)
-    var searchDate = from.copyWith();
+    // working hours are local clock times
+    var searchDate = from.toLocal();
     final searchEnd = from.add(Duration(days: searchLimitInDays));
 
     // Remove busy slots that start after search end
@@ -75,7 +83,7 @@ class ActivityScheduler {
     while (searchDate.isBefore(searchEnd)) {
       // Skip non-working days if calendar is provided
       if (workCalendar != null && !workCalendar.isWorkingDay(searchDate)) {
-        searchDate = searchDate.addDays(1).startOfDay;
+        searchDate = _nextDay(searchDate);
         continue;
       }
 
@@ -102,7 +110,7 @@ class ActivityScheduler {
           final hasConflict = _hasConflict(potentialSlot, sortedBusySlots);
 
           if (!hasConflict) {
-            return currentTime;
+            return from.isUtc ? currentTime.toUtc() : currentTime;
           }
 
           // Move to next time slot
@@ -110,7 +118,7 @@ class ActivityScheduler {
         }
       }
       // Move to next day
-      searchDate = searchDate.addDays(1).startOfDay;
+      searchDate = _nextDay(searchDate);
     }
 
     return null; // No slot found within search limit
@@ -121,26 +129,23 @@ class ActivityScheduler {
   /// Returns a list of DateTime objects representing the start times
   /// of available slots.
   ///
+  /// {@macro dart_time.activity_scheduler.local_working_hours}
+  ///
   /// Parameters:
   /// - [period]: The time period to search within
   /// - [slotDuration]: The required duration of each slot
-  /// - [busySlots]: List of already booked time ranges to avoid
-  /// - [workingHours]: A function that returns the working hours
-  /// for a given date
-  /// - [workCalendar]: Optional business calendar for holidays and working days
   /// - [maxSlots]: Maximum number of slots to return (optional)
-  /// - [slotInterval]: Minimum time between slot start times
+  /// {@macro dart_time.activity_scheduler.parameters}
   /// (default: [kDefaultSlotInterval])
   ///
   /// Example:
   /// ```dart
-  /// final scheduler = ActivityScheduler();
   /// final workingHours = ClockTimeRange(
   ///   start: ClockTime(9),
   ///   end: ClockTime(17),
   /// );
   ///
-  /// final availableSlots = scheduler.findAvailableSlots(
+  /// final availableSlots = ActivityScheduler.findAvailableSlots(
   ///   period: DartDateRange(
   ///     start: DateTime(2024, 1, 15),
   ///     end: DateTime(2024, 1, 19),
@@ -169,16 +174,19 @@ class ActivityScheduler {
     }
 
     final availableSlots = <DateTime>[];
-    var searchDate = period.start.startOfDay;
+    // working hours are local clock times
+    final periodStart = period.start.toLocal();
+    final periodEnd = period.end.toLocal();
+    var searchDate = periodStart.startOfDay;
     final sortedBusySlots = List<DartDateRange>.from(busySlots)
-      ..removeWhere((slot) => slot.start.isAfter(period.end))
+      ..removeWhere((slot) => slot.start.isAfter(periodEnd))
       ..sort((a, b) => a.start.compareTo(b.start));
 
-    while (searchDate.isSameOrBefore(period.end) &&
+    while (searchDate.isSameOrBefore(periodEnd) &&
         (maxSlots == null || availableSlots.length < maxSlots)) {
       // Skip non-working days if calendar is provided
       if (workCalendar != null && !workCalendar.isWorkingDay(searchDate)) {
-        searchDate = searchDate.addDays(1);
+        searchDate = _nextDay(searchDate);
         continue;
       }
 
@@ -187,14 +195,14 @@ class ActivityScheduler {
         final effectiveRange = workingHour.effectiveRange(searchDate);
 
         // Start search from max of period start or day start
-        var currentTime = period.start.isAfter(effectiveRange.start)
-            ? period.start
+        var currentTime = periodStart.isAfter(effectiveRange.start)
+            ? periodStart
             : effectiveRange.start;
 
         // Search within this day's working hours
         while (
             currentTime.add(slotDuration).isSameOrBefore(effectiveRange.end) &&
-                currentTime.isSameOrBefore(period.end) &&
+                currentTime.isSameOrBefore(periodEnd) &&
                 (maxSlots == null || availableSlots.length < maxSlots)) {
           final potentialSlot = DartDateRange(
             start: currentTime,
@@ -202,13 +210,15 @@ class ActivityScheduler {
           );
 
           // Check if this slot is within our search period
-          if (potentialSlot.start.isSameOrAfter(period.start) &&
-              potentialSlot.end.isSameOrBefore(period.end)) {
+          if (potentialSlot.start.isSameOrAfter(periodStart) &&
+              potentialSlot.end.isSameOrBefore(periodEnd)) {
             // Check if this slot conflicts with any busy slots
             final hasConflict = _hasConflict(potentialSlot, sortedBusySlots);
 
             if (!hasConflict) {
-              availableSlots.add(currentTime);
+              availableSlots.add(
+                period.start.isUtc ? currentTime.toUtc() : currentTime,
+              );
             }
           }
 
@@ -217,11 +227,18 @@ class ActivityScheduler {
         }
       }
       // Move to next day
-      searchDate = searchDate.addDays(1);
+      searchDate = _nextDay(searchDate);
     }
 
     return availableSlots;
   }
+
+  /// start of the calendar day after [date].
+  ///
+  /// Moves by a calendar day, not by 24 hours: across a daylight saving
+  /// change a day lasts 23 or 25 hours.
+  static DateTime _nextDay(DateTime date) =>
+      date.addDays(1, ignoreDaylightSavings: true).startOfDay;
 
   /// check if [potentialSlot] cross any [sortedBusySlots].
   ///

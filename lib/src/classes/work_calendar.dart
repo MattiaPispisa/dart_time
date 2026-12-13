@@ -43,11 +43,12 @@ const Set<int> _defaultWorkingDays = {
 /// print('Next working day: $nextWorkDay');
 ///
 /// // Calculate business days between dates
-/// final businessDays = calendar.businessDaysBetween(
-///   DateTime(2024, 1, 1),
-///   DateTime(2024, 1, 31),
+/// final businessDays = calendar.workingDaysBetween(
+///   start: DateTime(2024, 1, 1),
+///   end: DateTime(2024, 1, 31),
+///   inclusive: true,
 /// );
-/// print('Business days in January: $businessDays');
+/// print('Business days in January: ${businessDays.length}');
 /// ```
 ///
 /// **Custom Working Schedule:**
@@ -89,8 +90,11 @@ class WorkCalendar {
   ///   If not provided, defaults to Monday through Friday.
   ///
   /// **Holiday Normalization:**
-  /// All holidays are automatically normalized to start-of-day (midnight)
-  /// to ensure consistent comparison regardless of the time provided.
+  /// All holidays are automatically normalized to local start-of-day
+  /// (midnight) of their calendar date (year, month, day), to ensure
+  /// consistent comparison regardless of the time provided and of whether
+  /// the date is UTC or local: `DateTime.utc(2024, 12, 25)` and
+  /// `DateTime(2024, 12, 25)` are the same holiday.
   ///
   /// **Example:**
   /// ```dart
@@ -126,9 +130,8 @@ class WorkCalendar {
     }
 
     return WorkCalendar._(
-      // set all holidays to start-of-day
-      holidays:
-          (holidays ?? <DateTime>{}).map((date) => date.startOfDay).toSet(),
+      // set all holidays to the local start of their calendar day
+      holidays: (holidays ?? <DateTime>{}).map(_calendarDay).toSet(),
       workingDays: workingDays ?? _defaultWorkingDays,
     );
   }
@@ -138,10 +141,11 @@ class WorkCalendar {
     required this.workingDays,
   });
 
-  /// Set of holidays (normalized to start-of-day).
+  /// Set of holidays (normalized to local start-of-day).
   ///
   /// All dates in this set represent full-day holidays and are normalized
-  /// to midnight (00:00:00.000) for consistent comparison.
+  /// to local midnight (00:00:00.000) of their calendar date
+  /// for consistent comparison.
   final Set<DateTime> holidays;
 
   /// Set of working weekday numbers (1-7).
@@ -186,7 +190,9 @@ class WorkCalendar {
   /// Gets the next working day after the given [date].
   ///
   /// Searches forward from [date] + 1 day until a working day is found.
+  /// {@template dart_time.work_calendar.start_of_day}
   /// The returned date will be at the start of the working day (midnight).
+  /// {@endtemplate}
   ///
   /// **Note:** This method can potentially search indefinitely if there are
   /// no working days defined. Use [nextWorkingDayWithLimit]
@@ -202,19 +208,22 @@ class WorkCalendar {
   /// // Returns: 2024-01-08 00:00:00.000 (Monday)
   /// ```
   DateTime nextWorkingDay(DateTime date) {
-    var nextDate = date.addDays(1).startOfDay;
+    var nextDate = _shiftDays(date, 1);
     while (!isWorkingDay(nextDate)) {
-      nextDate = nextDate.addDays(1);
+      nextDate = _shiftDays(nextDate, 1);
     }
     return nextDate;
   }
 
   /// Gets the next working day after [date] with a search limit.
   ///
-  /// Similar to [nextWorkingDay] but stops searching after [maxDays] days
-  /// to prevent infinite loops.
+  /// Similar to [nextWorkingDay] but
+  /// {@template dart_time.work_calendar.with_limit}
+  /// stops searching after [maxDays] days to prevent infinite loops.
   ///
   /// Returns `null` if no working day is found within the limit.
+  /// Throws an [ArgumentError] if [maxDays] is not positive.
+  /// {@endtemplate}
   ///
   /// **Example:**
   /// ```dart
@@ -232,14 +241,14 @@ class WorkCalendar {
       throw _WorkCalendarError.maxDaysNegativeError(maxDays);
     }
 
-    var nextDate = date.addDays(1).startOfDay;
+    var nextDate = _shiftDays(date, 1);
     var daysSearched = 0;
 
     while (daysSearched < maxDays) {
       if (isWorkingDay(nextDate)) {
         return nextDate;
       }
-      nextDate = nextDate.addDays(1);
+      nextDate = _shiftDays(nextDate, 1);
       daysSearched++;
     }
 
@@ -249,7 +258,7 @@ class WorkCalendar {
   /// Gets the previous working day before the given [date].
   ///
   /// Searches backward from [date] - 1 day until a working day is found.
-  /// The returned date will be at the start of the working day (midnight).
+  /// {@macro dart_time.work_calendar.start_of_day}
   ///
   /// **Example:**
   /// ```dart
@@ -261,19 +270,17 @@ class WorkCalendar {
   /// // Returns: 2024-01-05 00:00:00.000 (Friday)
   /// ```
   DateTime previousWorkingDay(DateTime date) {
-    var prevDate = date.addDays(-1).startOfDay;
+    var prevDate = _shiftDays(date, -1);
     while (!isWorkingDay(prevDate)) {
-      prevDate = prevDate.addDays(-1);
+      prevDate = _shiftDays(prevDate, -1);
     }
     return prevDate;
   }
 
   /// Gets the previous working day before [date] with a search limit.
   ///
-  /// Similar to [previousWorkingDay] but stops searching after [maxDays] days
-  /// to prevent infinite loops.
-  ///
-  /// Returns `null` if no working day is found within the limit.
+  /// Similar to [previousWorkingDay] but
+  /// {@macro dart_time.work_calendar.with_limit}
   DateTime? previousWorkingDayWithLimit(
     DateTime date, {
     int maxDays = 365,
@@ -282,14 +289,14 @@ class WorkCalendar {
       throw _WorkCalendarError.maxDaysNegativeError(maxDays);
     }
 
-    var prevDate = date.addDays(-1).startOfDay;
+    var prevDate = _shiftDays(date, -1);
     var daysSearched = 0;
 
     while (daysSearched < maxDays) {
       if (isWorkingDay(prevDate)) {
         return prevDate;
       }
-      prevDate = prevDate.addDays(-1);
+      prevDate = _shiftDays(prevDate, -1);
       daysSearched++;
     }
 
@@ -300,6 +307,8 @@ class WorkCalendar {
   ///
   /// Only considers the date part (year, month, day). Time components
   /// are ignored by normalizing to start-of-day before comparison.
+  /// The date part is read from [date] as is, whether it is UTC or local:
+  /// `DateTime.utc(2024, 12, 25, 23)` is on December 25th.
   ///
   /// **Example:**
   /// ```dart
@@ -313,8 +322,20 @@ class WorkCalendar {
   /// calendar.isHoliday(DateTime(2024, 12, 25, 23, 59, 59));
   /// ```
   bool isHoliday(DateTime date) {
-    return holidays.contains(date.startOfDay);
+    return holidays.contains(_calendarDay(date));
   }
+
+  /// start of the calendar day [days] days after [date].
+  ///
+  /// Moves by calendar days, not by 24 hours: across a daylight saving
+  /// change a day lasts 23 or 25 hours.
+  static DateTime _shiftDays(DateTime date, int days) =>
+      date.addDays(days, ignoreDaylightSavings: true).startOfDay;
+
+  /// local start of the calendar day (year, month, day) of [date],
+  /// whether [date] is UTC or local
+  static DateTime _calendarDay(DateTime date) =>
+      DateTime(date.year, date.month, date.day);
 
   /// Creates a copy of this calendar with modified properties.
   ///
@@ -340,7 +361,9 @@ class WorkCalendar {
   /// Returns a list of DateTime objects representing working days
   /// between [start] and [end].
   ///
+  /// {@template dart_time.work_calendar.start_after_end}
   /// throws an [ArgumentError] if [start] is after [end].
+  /// {@endtemplate}
   ///
   /// [inclusive] determines if the [start]
   /// and [end] dates are included in the result.
@@ -348,9 +371,10 @@ class WorkCalendar {
   /// **Example:**
   /// ```dart
   /// final calendar = WorkCalendar();
-  /// final workingDays = calendar.getWorkingDaysInRange(
-  ///   DateTime(2024, 1, 1),  // Monday
-  ///   DateTime(2024, 1, 7),  // Sunday
+  /// final workingDays = calendar.workingDaysBetween(
+  ///   start: DateTime(2024, 1, 1),  // Monday
+  ///   end: DateTime(2024, 1, 7),  // Sunday
+  ///   inclusive: true,
   /// );
   /// // Returns: [2024-01-01, 2024-01-02, 2024-01-03, 2024-01-04, 2024-01-05]
   /// ```
@@ -372,15 +396,16 @@ class WorkCalendar {
     inclusive ??= false;
 
     final workingDays = <DateTime>[];
-    var currentDate = inclusive ? normalizedStart : normalizedStart.addDays(1);
+    var currentDate =
+        inclusive ? normalizedStart : _shiftDays(normalizedStart, 1);
 
-    final endDate = inclusive ? normalizedEnd : normalizedEnd.addDays(-1);
+    final endDate = inclusive ? normalizedEnd : _shiftDays(normalizedEnd, -1);
 
     while (currentDate.isSameOrBefore(endDate)) {
       if (isWorkingDay(currentDate)) {
         workingDays.add(currentDate);
       }
-      currentDate = currentDate.addDays(1);
+      currentDate = _shiftDays(currentDate, 1);
     }
 
     return workingDays;
@@ -391,7 +416,7 @@ class WorkCalendar {
   /// Returns `true` if every date between [start] and [end] (inclusive)
   /// is a working day. Returns `false` if any date is a weekend or holiday.
   ///
-  /// throws an [ArgumentError] if [start] is after [end].
+  /// {@macro dart_time.work_calendar.start_after_end}
   ///
   /// **Example:**
   /// ```dart
@@ -428,7 +453,7 @@ class WorkCalendar {
       if (!isWorkingDay(currentDate)) {
         return false;
       }
-      currentDate = currentDate.addDays(1);
+      currentDate = _shiftDays(currentDate, 1);
     }
 
     return true;

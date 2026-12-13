@@ -1,0 +1,36 @@
+{
+  // The tests must run in a time zone with daylight saving time, other than
+  // UTC (see test/time_zone_test.dart): TZ sets it for the test process only.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Tests (Europe/Rome)",
+      "type": "dart",
+      "request": "launch",
+      "program": "test/",
+      "env": { "TZ": "Europe/Rome" }
+    },
+    {
+      "name": "Tests (America/New_York)",
+      "type": "dart",
+      "request": "launch",
+      "program": "test/",
+      "env": { "TZ": "America/New_York" }
+    },
+    {
+      "name": "Current test file (Europe/Rome)",
+      "type": "dart",
+      "request": "launch",
+      "program": "${file}",
+      "env": { "TZ": "Europe/Rome" }
+    },
+    {
+      // applied to the tests run from the Testing panel and the code lens
+      "name": "Test runs time zone (Europe/Rome)",
+      "type": "dart",
+      "request": "launch",
+      "templateFor": "test",
+      "env": { "TZ": "Europe/Rome" }
+    }
+  ]
+}

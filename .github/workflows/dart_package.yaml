@@ -14,6 +14,10 @@ on:
         required: false
         type: number
         default: 100
+      timezone:
+        required: false
+        type: string
+        default: "Europe/Rome"
 
     secrets:
       CODECOV_TOKEN:
@@ -26,6 +30,9 @@ jobs:
         working-directory: ${{inputs.working_directory}}
 
     runs-on: ubuntu-latest
+
+    env:
+      TZ: ${{inputs.timezone}}
 
     steps:
       - name: 📚 Git Checkout
@@ -50,6 +57,11 @@ jobs:
           dart pub global activate coverage 1.2.0
           dart test --coverage=coverage
           dart pub global run coverage:format_coverage --lcov --in=coverage --out=coverage/lcov.info --packages=.dart_tool/package_config.json --report-on=lib
+
+      - name: 🌐 Run Web Tests
+        run: |
+          dart test --platform chrome
+          dart test --platform chrome --compiler dart2wasm
 
       - name: 📊 Check Code Coverage
         uses: VeryGoodOpenSource/very_good_coverage@v3

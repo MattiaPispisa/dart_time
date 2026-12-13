@@ -39,7 +39,7 @@ class DartDateRange {
   /// Example:
   /// ```dart
   /// final today = DartDateRange.day(DateTime(2023, 6, 15));
-  /// // From 2023-06-15 00:00:00.000 to 2023-06-15 23:59:59.999
+  /// // From 2023-06-15 00:00:00.000 to 2023-06-15 23:59:59.999999
   ///
   /// final someDay = DartDateRange.day(DateTime.now());
   /// // Today from midnight to end of day
@@ -54,7 +54,7 @@ class DartDateRange {
   /// create a new [DartDateRange] instance for today
   /// (`startOfDay` to `endOfDay`)
   ///
-  /// This function internally use [DateTime.now] hence impure.
+  /// {@macro dart_time.impure_now}
   ///
   /// Example:
   /// ```dart
@@ -134,8 +134,15 @@ class DartDateRange {
   /// |---- DateRange B -----|
   /// ```
   /// Result: `A.cross(B) => true`
+  ///
+  /// ### Example 4: B contains A
+  /// ```md
+  ///        |---- DateRange A ------|
+  /// |---------------- DateRange B ----------------|
+  /// ```
+  /// Result: `A.cross(B) => true`
   bool cross(DartDateRange other) =>
-      includes(other.start) || includes(other.end);
+      !start.isAfter(other.end) && !end.isBefore(other.start);
 
   /// check if [range] is contained in the range
   ///
@@ -203,8 +210,12 @@ class DartDateRange {
     ).takeWhile((date) => date.isBefore(end) || date.isAtSameMomentAs(end));
   }
 
-  /// get the dates in the range
-  /// ([step] with `Duration(days: 1)`)
+  /// get the dates in the range, one per calendar day,
+  /// at the time of [start].
+  ///
+  /// Unlike [step] with `Duration(days: 1)`, it moves by calendar days,
+  /// so across a daylight saving change (a day of 23 or 25 hours) the time
+  /// does not drift and no day is repeated or skipped.
   ///
   /// Example:
   /// ```dart
@@ -218,7 +229,15 @@ class DartDateRange {
   ///
   /// print(allDates.length); // 2
   /// ```
-  Iterable<DateTime> get dates => step(const Duration(days: 1));
+  Iterable<DateTime> get dates sync* {
+    for (var days = 0;; days++) {
+      final date = start.addDays(days, ignoreDaylightSavings: true);
+      if (date.isAfter(end)) {
+        return;
+      }
+      yield date;
+    }
+  }
 
   /// merge the range with [other]
   ///
@@ -235,7 +254,7 @@ class DartDateRange {
   /// );
   ///
   /// final merged = range.merge(other);
-  /// // From 2023-06-01 00:00:00.000 to 2023-06-14 23:59:59.999
+  /// // From 2023-06-01 00:00:00.000 to 2023-06-14 00:00:00.000
   /// ```
   DartDateRange merge(DartDateRange other) {
     return DartDateRange(
@@ -289,7 +308,7 @@ abstract class _DartDateRangeError {
       ArgumentError.value(
         start,
         'start',
-        'Start date must be before end date',
+        'Start date must be before or equal to end date',
       );
 
   static ArgumentError stepNegativeError(Duration step) => ArgumentError.value(

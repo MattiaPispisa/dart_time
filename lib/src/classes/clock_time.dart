@@ -18,7 +18,13 @@ const int _microsecondsInMillisecond = Duration.microsecondsPerMillisecond;
 class ClockTime {
   /// Creates a new [ClockTime] instance.
   ///
-  /// If the time is invalid, an [ArgumentError] is thrown.
+  /// {@template dart_time.clock_time.ranges}
+  /// The values must be in these ranges, otherwise an [ArgumentError]
+  /// is thrown:
+  /// - hour between 0 and 23
+  /// - minute and second between 0 and 59
+  /// - millisecond and microsecond between 0 and 999
+  /// {@endtemplate}
   ///
   /// Example:
   /// ```dart
@@ -70,15 +76,18 @@ class ClockTime {
   /// Hours, minutes are REQUIRED
   /// Seconds and microseconds are OPTIONAL
   ///
-  /// If the time is invalid, an [ArgumentError] is thrown.
+  /// The fraction of the second has 1 to 6 digits. A string in another
+  /// format throws an [ArgumentError].
   ///
-  /// Hours must be <= 23
-  /// Minutes, seconds must be <= 59
-  /// Milliseconds, Microseconds must be <= 999
+  /// {@macro dart_time.clock_time.ranges}
+  ///
+  /// For example `'24:00'` and `'-1:00'` are rejected.
   ///
   /// Example:
-  ///     parseTime('22:09:08.007006');
-  ///     parseTime('22:09');
+  /// ```dart
+  /// ClockTime.parse('22:09:08.007006');
+  /// ClockTime.parse('22:09');
+  /// ```
   factory ClockTime.parse(String time) {
     final parts = time.split(':');
 
@@ -86,21 +95,50 @@ class ClockTime {
       throw _ClockTimeError.invalidTimeFormatError(time);
     }
 
-    final hoursMinutes = _parseHourMinutes(parts);
-    final secondsMillsMicro = _parseSecondsMillisecondsMicroseconds(parts);
+    int parseField(String field) {
+      final value = int.tryParse(field);
+      if (value == null) {
+        throw _ClockTimeError.invalidTimeFormatError(time);
+      }
+      return value;
+    }
 
+    final hour = parseField(parts[0]);
+    final minute = parseField(parts[1]);
+    var second = _zero;
+    // fraction of the second, in microseconds
+    var fraction = _zero;
+
+    if (parts.length == 3) {
+      final secondParts = parts[2].split('.');
+      if (secondParts.length > 2) {
+        throw _ClockTimeError.invalidTimeFormatError(time);
+      }
+      second = parseField(secondParts[0]);
+      if (secondParts.length == 2) {
+        final digits = secondParts[1];
+        if (digits.isEmpty) {
+          throw _ClockTimeError.invalidTimeFormatError(time);
+        }
+        fraction = parseField(digits.padRight(6, '0'));
+      }
+    }
+
+    // the factory validates the ranges
     return ClockTime(
-      hoursMinutes.hours,
-      minute: hoursMinutes.minutes,
-      second: secondsMillsMicro.seconds,
-      millisecond: secondsMillsMicro.milliseconds,
-      microsecond: secondsMillsMicro.microseconds,
+      hour,
+      minute: minute,
+      second: second,
+      millisecond: fraction ~/ _microsecondsInMillisecond,
+      microsecond: fraction % _microsecondsInMillisecond,
     );
   }
 
   /// Create ClockTime for now (current time)
   ///
-  /// This function internally use [DateTime.now] hence impure.
+  /// {@template dart_time.impure_now}
+  /// This function internally uses [DateTime.now], hence it is impure.
+  /// {@endtemplate}
   factory ClockTime.now() {
     final now = DateTime.now();
     return ClockTime(
@@ -194,57 +232,63 @@ class ClockTime {
     return duration.compareTo(otherDuration) == _zero;
   }
 
+  /// {@template dart_time.clock_time.is_after}
   /// check if `this` is after [other] clock time
+  /// {@endtemplate}
   bool isAfter(ClockTime other) {
     final duration = toDuration();
     final otherDuration = other.toDuration();
     return duration.compareTo(otherDuration) > _zero;
   }
 
+  /// {@template dart_time.clock_time.is_before}
   /// check if `this` is before [other] clock time
+  /// {@endtemplate}
   bool isBefore(ClockTime other) {
     final duration = toDuration();
     final otherDuration = other.toDuration();
     return duration.compareTo(otherDuration) < _zero;
   }
 
+  /// {@template dart_time.clock_time.is_same_or_after}
   /// check if `this` is the same or after [other] clock time
+  /// {@endtemplate}
   bool isSameOrAfter(ClockTime other) {
     return isAtSameTimeAs(other) || isAfter(other);
   }
 
+  /// {@template dart_time.clock_time.is_same_or_before}
   /// check if `this` is the same or before [other] clock time
+  /// {@endtemplate}
   bool isSameOrBefore(ClockTime other) {
     return isAtSameTimeAs(other) || isBefore(other);
   }
 
-  /// check if `this` is before [other] clock time
+  /// {@macro dart_time.clock_time.is_before}
   ///
   /// (operator for [isBefore])
   bool operator <(ClockTime other) => isBefore(other);
 
-  /// check if `this` is the same or before [other] clock time
+  /// {@macro dart_time.clock_time.is_same_or_before}
   ///
   /// (operator for [isSameOrBefore])
   bool operator <=(ClockTime other) => isSameOrBefore(other);
 
-  /// check if `this` is after [other] clock time
+  /// {@macro dart_time.clock_time.is_after}
   ///
   /// (operator for [isAfter])
   bool operator >(ClockTime other) => isAfter(other);
 
-  /// check if `this` is the same or after [other] clock time
+  /// {@macro dart_time.clock_time.is_same_or_after}
   ///
   /// (operator for [isSameOrAfter])
   bool operator >=(ClockTime other) => isSameOrAfter(other);
 
   /// subtract [other] clock time from `this`
-  Duration operator -(ClockTime other) =>
-      Duration(hours: hour - other.hour, minutes: minute - other.minute);
+  Duration operator -(ClockTime other) => toDuration() - other.toDuration();
 
   /// add [other] clock time to `this`
-  Duration operator +(ClockTime other) =>
-      Duration(hours: hour + other.hour, minutes: minute + other.minute);
+  Duration operator +(ClockTime other) => toDuration() + other.toDuration();
 
   /// convert [ClockTime] to [Duration]
   Duration toDuration() {
@@ -492,79 +536,11 @@ class ClockTime {
   @override
   String toString() {
     final micro = millisecond * _microsecondsInMillisecond + microsecond;
-    return '${hour.toString().padRight(2, '0')}'
-        ':${minute.toString().padRight(2, '0')}'
-        ':${second.toString().padRight(2, '0')}'
-        '.${micro.toString().padRight(6, '0')}';
+    return '${hour.toString().padLeft(2, '0')}'
+        ':${minute.toString().padLeft(2, '0')}'
+        ':${second.toString().padLeft(2, '0')}'
+        '.${micro.toString().padLeft(6, '0')}';
   }
-}
-
-// example parts:
-// - '245:09:08.007006';
-// - '245:09';
-// - '245:09:08';
-_DHM _parseHourMinutes(List<String> parts) {
-  final minutes = int.parse(parts[1]);
-  final p = int.parse(parts[0]);
-  final hours = p % _hoursInDay;
-  final days = p ~/ _hoursInDay;
-  return _DHM(
-    days: days,
-    hours: hours,
-    minutes: minutes,
-  );
-}
-
-// example parts:
-// - '245:09:08.007006';
-// - '245:09';
-// - '245:09:08';
-_SecMillsMicro _parseSecondsMillisecondsMicroseconds(List<String> parts) {
-  if (parts.length == 2) {
-    return _SecMillsMicro();
-  }
-
-  final p = parts[2].split('.');
-
-  final seconds = int.parse(p[0]);
-
-  if (p.length == 1) {
-    return _SecMillsMicro(seconds: seconds);
-  }
-
-  final p2 = int.parse(p[1].padRight(6, '0'));
-  final microseconds = p2 % _microsecondsInMillisecond;
-  final milliseconds = p2 ~/ _millisecondsInSecond;
-
-  return _SecMillsMicro(
-    seconds: seconds,
-    milliseconds: milliseconds,
-    microseconds: microseconds,
-  );
-}
-
-class _DHM {
-  _DHM({
-    required this.days,
-    required this.hours,
-    required this.minutes,
-  });
-
-  final int days;
-  final int hours;
-  final int minutes;
-}
-
-class _SecMillsMicro {
-  _SecMillsMicro({
-    this.seconds = _zero,
-    this.milliseconds = _zero,
-    this.microseconds = _zero,
-  });
-
-  final int seconds;
-  final int milliseconds;
-  final int microseconds;
 }
 
 abstract class _ClockTimeError {

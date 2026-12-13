@@ -1,7 +1,27 @@
 import 'package:meta/meta.dart';
 
+/// ISO 8601 duration `PnYnMnWnDTnHnMnS`.
+///
+/// - an optional leading sign (`+` or `-`), from the ISO 8601-2 extension
+/// - every component is an unsigned integer of one or more digits
+/// - the components are optional, but at least one must be present
+/// - `T` must be followed by at least one time component
+/// - weeks may be combined with the other components (ISO 8601-2)
+/// - hours, minutes and seconds may have a decimal fraction of 1 to 9 digits
+///   after `.` or `,`. Only the last component may have it, which
+///   [ISODuration.tryParse] checks (as in ECMAScript Temporal)
+///
+/// Groups: 1 sign, 2 years, 3 months, 4 weeks, 5 days,
+/// 6 hours, 7 hours fraction, 8 minutes, 9 minutes fraction,
+/// 10 seconds, 11 seconds fraction.
 final _kRegExpIsoDuration = RegExp(
-  r'^(-|\+)?P(?:([-+]?[0-9,.]*)Y)?(?:([-+]?[0-9,.]*)M)?(?:([-+]?[0-9,.]*)W)?(?:([-+]?[0-9,.]*)D)?(?:T(?:([-+]?[0-9,.]*)H)?(?:([-+]?[0-9,.]*)M)?(?:([-+]?[0-9,.]*)S)?)?$',
+  r'^([+-])?P(?!$)'
+  '(?:([0-9]+)Y)?(?:([0-9]+)M)?(?:([0-9]+)W)?(?:([0-9]+)D)?'
+  '(?:T(?=[0-9])'
+  '(?:([0-9]+)(?:[.,]([0-9]{1,9}))?H)?'
+  '(?:([0-9]+)(?:[.,]([0-9]{1,9}))?M)?'
+  '(?:([0-9]+)(?:[.,]([0-9]{1,9}))?S)?'
+  r')?$',
 );
 
 /// [ISODuration] is the [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) duration.
@@ -24,6 +44,8 @@ class ISODuration {
     int? minutes,
     int? hours,
     int? seconds,
+    int? milliseconds,
+    int? microseconds,
   }) {
     return ISODuration._(
       years: years ?? 0,
@@ -33,78 +55,45 @@ class ISODuration {
       minutes: minutes ?? 0,
       hours: hours ?? 0,
       seconds: seconds ?? 0,
+      milliseconds: milliseconds ?? 0,
+      microseconds: microseconds ?? 0,
     );
   }
 
   /// parse [isoString] following [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601)
   ///
-  /// Supports negative durations prefixed with '-' (e.g., '-P1Y2M3D').
+  /// {@template dart_time.iso_duration.invalid_format}
   /// if [isoString] does not follow correct format,
   /// an [ArgumentError] is thrown.
+  /// {@endtemplate}
+  ///
+  /// {@template dart_time.iso_duration.format}
+  /// Supports negative durations prefixed with '-' (e.g., '-P1Y2M3D').
+  ///
+  /// The last component may have a decimal fraction of 1 to 9 digits,
+  /// after `.` or `,`, if it is hours, minutes or seconds.
+  /// The fraction is spread over the smaller components, down to
+  /// [microseconds]; digits below the microsecond are dropped,
+  /// as [DateTime.parse] does:
+  /// ```dart
+  /// ISODuration.parse('PT0.5S');  // milliseconds: 500
+  /// ISODuration.parse('PT1,25M'); // minutes: 1, seconds: 15
+  /// ISODuration.parse('PT1.5H');  // hours: 1, minutes: 30
+  /// ```
+  ///
+  /// Not supported, and rejected:
+  /// - an empty duration (`P`, `PT`) or a designator without digits (`PY`)
+  /// - a fraction on years, months, weeks or days (`P1.5D`), whose length
+  ///   is not fixed, or on a component that is not the last (`PT1.5H30M`)
+  /// - signs on single components (`P-5D`)
+  /// - components too large for an [int]
+  /// {@endtemplate}
   factory ISODuration.parse(String isoString) {
-    _validateIsoString(isoString);
-
-    // Check if duration is negative
-    final isNegative = isoString.startsWith('-');
-
-    // Remove the sign for parsing
-    final cleanIsoString =
-        isoString.startsWith('-') || isoString.startsWith('+')
-            ? isoString.substring(1)
-            : isoString;
-
-    // split between period and time
-    final isoStringSplit = cleanIsoString.split('T');
-
-    var isoPeriodString = '';
-    var isoTimeString = '';
-
-    // no "T" found, just period
-    if (isoStringSplit.length == 1) {
-      isoPeriodString = cleanIsoString;
+    final duration = tryParse(isoString);
+    if (duration == null) {
+      throw _ISODurationError.invalidIsoStringError(isoString);
     }
-    // period and time
-    else {
-      isoPeriodString = isoStringSplit[0];
-      isoTimeString = isoStringSplit[1];
-    }
-
-    var year = 0;
-    var month = 0;
-    var weeks = 0;
-    var days = 0;
-    var hours = 0;
-    var minutes = 0;
-    var seconds = 0;
-
-    year = _parseTime(isoPeriodString, 'Y');
-    month = _parseTime(isoPeriodString, 'M');
-    weeks = _parseTime(isoPeriodString, 'W');
-    days = _parseTime(isoPeriodString, 'D');
-    hours = _parseTime(isoTimeString, 'H');
-    minutes = _parseTime(isoTimeString, 'M');
-    seconds = _parseTime(isoTimeString, 'S');
-
-    // Apply negative sign to all components if duration is negative
-    if (isNegative) {
-      year = -year;
-      month = -month;
-      weeks = -weeks;
-      days = -days;
-      hours = -hours;
-      minutes = -minutes;
-      seconds = -seconds;
-    }
-
-    return ISODuration(
-      years: year,
-      months: month,
-      weeks: weeks,
-      days: days,
-      hours: hours,
-      minutes: minutes,
-      seconds: seconds,
-    );
+    return duration;
   }
 
   /// parse [json] to [ISODuration]
@@ -123,6 +112,8 @@ class ISODuration {
   /// final duration = ISODuration.fromJson(json);
   /// // ISODuration(years: 1, months: 6, days: 15, hours: 4, minutes: 30)
   /// ```
+  ///
+  /// `milliseconds` and `microseconds` are optional, and default to `0`.
   factory ISODuration.fromJson(Map<String, dynamic> json) {
     return ISODuration(
       years: json['years'] as int,
@@ -132,6 +123,8 @@ class ISODuration {
       hours: json['hours'] as int,
       minutes: json['minutes'] as int,
       seconds: json['seconds'] as int,
+      milliseconds: json['milliseconds'] as int?,
+      microseconds: json['microseconds'] as int?,
     );
   }
 
@@ -143,17 +136,77 @@ class ISODuration {
     required this.minutes,
     required this.hours,
     required this.seconds,
+    required this.milliseconds,
+    required this.microseconds,
   });
 
   /// try to parse [isoString] following [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601)
   ///
-  /// returns null if [isoString] does not follow correct format
+  /// returns null if [isoString] does not follow correct format.
+  ///
+  /// {@macro dart_time.iso_duration.format}
   static ISODuration? tryParse(String isoString) {
-    if (!_canISOString(isoString)) {
+    final match = _kRegExpIsoDuration.firstMatch(isoString);
+    if (match == null) {
       return null;
     }
 
-    return ISODuration.parse(isoString);
+    final hoursFraction = match.group(7);
+    final minutesFraction = match.group(9);
+    final secondsFraction = match.group(11);
+
+    // only the last component may have a fraction
+    if (hoursFraction != null &&
+            (match.group(8) != null || match.group(10) != null) ||
+        minutesFraction != null && match.group(10) != null) {
+      return null;
+    }
+
+    final values = <int>[];
+    // years, months, weeks, days, hours, minutes, seconds
+    for (final group in const [2, 3, 4, 5, 6, 8, 10]) {
+      final digits = match.group(group);
+      final value = digits == null ? 0 : int.tryParse(digits);
+      // too large for an int
+      if (value == null) {
+        return null;
+      }
+      values.add(value);
+    }
+    var [years, months, weeks, days, hours, minutes, seconds] = values;
+
+    // spread the fraction of the last component over the smaller ones
+    final fractionMicroseconds =
+        switch ((hoursFraction, minutesFraction, secondsFraction)) {
+      (final String fraction, _, _) =>
+        _fractionToMicroseconds(fraction, Duration.secondsPerHour),
+      (_, final String fraction, _) =>
+        _fractionToMicroseconds(fraction, Duration.secondsPerMinute),
+      (_, _, final String fraction) => _fractionToMicroseconds(fraction, 1),
+      _ => 0,
+    };
+    minutes += fractionMicroseconds ~/ Duration.microsecondsPerMinute;
+    seconds += fractionMicroseconds %
+        Duration.microsecondsPerMinute ~/
+        Duration.microsecondsPerSecond;
+    final milliseconds = fractionMicroseconds %
+        Duration.microsecondsPerSecond ~/
+        Duration.microsecondsPerMillisecond;
+    final microseconds =
+        fractionMicroseconds % Duration.microsecondsPerMillisecond;
+
+    final sign = match.group(1) == '-' ? -1 : 1;
+    return ISODuration(
+      years: sign * years,
+      months: sign * months,
+      weeks: sign * weeks,
+      days: sign * days,
+      hours: sign * hours,
+      minutes: sign * minutes,
+      seconds: sign * seconds,
+      milliseconds: sign * milliseconds,
+      microseconds: sign * microseconds,
+    );
   }
 
   /// years
@@ -177,6 +230,12 @@ class ISODuration {
   /// seconds
   final int seconds;
 
+  /// milliseconds
+  final int milliseconds;
+
+  /// microseconds
+  final int microseconds;
+
   /// Returns true if this duration is negative.
   /// A duration is considered negative if any of its components is negative.
   bool get isNegative =>
@@ -186,7 +245,9 @@ class ISODuration {
       days < 0 ||
       hours < 0 ||
       minutes < 0 ||
-      seconds < 0;
+      seconds < 0 ||
+      milliseconds < 0 ||
+      microseconds < 0;
 
   /// Returns true if this duration is positive.
   /// A duration is considered positive if any of its components is positive.
@@ -197,7 +258,9 @@ class ISODuration {
       days > 0 ||
       hours > 0 ||
       minutes > 0 ||
-      seconds > 0;
+      seconds > 0 ||
+      milliseconds > 0 ||
+      microseconds > 0;
 
   /// Returns true if this duration is zero (all components are zero).
   bool get isZero =>
@@ -207,7 +270,9 @@ class ISODuration {
       days == 0 &&
       hours == 0 &&
       minutes == 0 &&
-      seconds == 0;
+      seconds == 0 &&
+      milliseconds == 0 &&
+      microseconds == 0;
 
   @override
   bool operator ==(Object other) =>
@@ -218,7 +283,9 @@ class ISODuration {
       days == other.days &&
       hours == other.hours &&
       minutes == other.minutes &&
-      seconds == other.seconds;
+      seconds == other.seconds &&
+      milliseconds == other.milliseconds &&
+      microseconds == other.microseconds;
 
   @override
   int get hashCode => Object.hashAll([
@@ -229,18 +296,26 @@ class ISODuration {
         hours,
         minutes,
         seconds,
+        milliseconds,
+        microseconds,
       ]);
 
   @override
   String toString() {
     return 'years: $years, months: $months, weeks: $weeks,'
-        ' days: $days, hours: $hours, minutes: $minutes, seconds:$seconds';
+        ' days: $days, hours: $hours, minutes: $minutes, seconds: $seconds,'
+        ' milliseconds: $milliseconds, microseconds: $microseconds';
   }
 
   /// convert [ISODuration] to ISO 8601 string format
   ///
+  /// {@template dart_time.iso_duration.to_iso}
   /// returns a string following [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601)
   /// Negative durations are prefixed with '-'.
+  ///
+  /// Milliseconds and microseconds are written as a decimal fraction
+  /// of the seconds, without trailing zeros (`PT1.5S`).
+  /// {@endtemplate}
   String toIso() {
     final buffer = StringBuffer();
 
@@ -258,7 +333,11 @@ class ISODuration {
     final absDays = days.abs();
     final absHours = hours.abs();
     final absMinutes = minutes.abs();
-    final absSeconds = seconds.abs();
+    // seconds with their fraction, in microseconds
+    final absSecondsMicroseconds = (seconds * Duration.microsecondsPerSecond +
+            milliseconds * Duration.microsecondsPerMillisecond +
+            microseconds)
+        .abs();
 
     if (absYears > 0) {
       buffer.write('${absYears}Y');
@@ -276,7 +355,7 @@ class ISODuration {
       buffer.write('${absDays}D');
     }
 
-    if (absHours > 0 || absMinutes > 0 || absSeconds > 0) {
+    if (absHours > 0 || absMinutes > 0 || absSecondsMicroseconds > 0) {
       buffer.write('T');
 
       if (absHours > 0) {
@@ -287,8 +366,15 @@ class ISODuration {
         buffer.write('${absMinutes}M');
       }
 
-      if (absSeconds > 0) {
-        buffer.write('${absSeconds}S');
+      if (absSecondsMicroseconds > 0) {
+        buffer
+          ..write(absSecondsMicroseconds ~/ Duration.microsecondsPerSecond)
+          ..write(
+            _fractionToString(
+              absSecondsMicroseconds % Duration.microsecondsPerSecond,
+            ),
+          )
+          ..write('S');
       }
     }
 
@@ -321,6 +407,8 @@ class ISODuration {
       hours: hours,
       minutes: minutes,
       seconds: seconds,
+      milliseconds: milliseconds,
+      microseconds: microseconds,
     );
   }
 
@@ -344,6 +432,8 @@ class ISODuration {
     int? minutes,
     int? hours,
     int? seconds,
+    int? milliseconds,
+    int? microseconds,
   }) {
     return ISODuration(
       years: years ?? this.years,
@@ -353,6 +443,8 @@ class ISODuration {
       minutes: minutes ?? this.minutes,
       hours: hours ?? this.hours,
       seconds: seconds ?? this.seconds,
+      milliseconds: milliseconds ?? this.milliseconds,
+      microseconds: microseconds ?? this.microseconds,
     );
   }
 
@@ -365,28 +457,28 @@ class ISODuration {
         'minutes': minutes,
         'hours': hours,
         'seconds': seconds,
+        'milliseconds': milliseconds,
+        'microseconds': microseconds,
       };
 }
 
-bool _canISOString(String isoString) {
-  return _kRegExpIsoDuration.hasMatch(isoString);
+/// [fraction] digits (1 to 9) of a unit of [unitSeconds] seconds,
+/// in microseconds. Digits below the microsecond are dropped.
+int _fractionToMicroseconds(String fraction, int unitSeconds) {
+  // billionths of the unit. At most 999999999 * 3600 / 1000:
+  // small enough to be exact on the web too
+  final billionths = int.parse(fraction.padRight(9, '0'));
+  return billionths * unitSeconds ~/ 1000;
 }
 
-void _validateIsoString(String isoString) {
-  if (!_canISOString(isoString)) {
-    throw _ISODurationError.invalidIsoStringError(isoString);
+/// [microseconds] (0 to 999999) as a decimal fraction of a second,
+/// without trailing zeros: `.5` for 500000, empty for 0.
+String _fractionToString(int microseconds) {
+  if (microseconds == 0) {
+    return '';
   }
-}
-
-///  helper method for extracting a time value from the ISO8601 string.
-int _parseTime(String duration, String timeUnit) {
-  final timeMatch = RegExp(r'\d+' + timeUnit).firstMatch(duration);
-
-  if (timeMatch == null) {
-    return 0;
-  }
-  final timeString = timeMatch.group(0)!;
-  return int.parse(timeString.substring(0, timeString.length - 1));
+  final digits = microseconds.toString().padLeft(6, '0');
+  return '.${digits.replaceFirst(RegExp(r'0+$'), '')}';
 }
 
 abstract class _ISODurationError {

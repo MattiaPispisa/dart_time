@@ -17,13 +17,24 @@ void main() {
         expect(values, contains(TimeGranularity.microseconds));
         expect(values.length, equals(8));
       });
+      test('should maintain correct enum ordering', () {
+        const values = TimeGranularity.values;
+
+        expect(values[0], equals(TimeGranularity.year));
+        expect(values[1], equals(TimeGranularity.month));
+        expect(values[2], equals(TimeGranularity.day));
+        expect(values[3], equals(TimeGranularity.hour));
+        expect(values[4], equals(TimeGranularity.minute));
+        expect(values[5], equals(TimeGranularity.second));
+        expect(values[6], equals(TimeGranularity.milliseconds));
+        expect(values[7], equals(TimeGranularity.microseconds));
+      });
     });
 
     group('isYear', () {
       test('should return true for year granularity', () {
         expect(TimeGranularity.year.isYear, isTrue);
       });
-
       test('should return false for non-year granularities', () {
         expect(TimeGranularity.month.isYear, isFalse);
         expect(TimeGranularity.day.isYear, isFalse);
@@ -39,7 +50,6 @@ void main() {
       test('should return true for month granularity', () {
         expect(TimeGranularity.month.isMonth, isTrue);
       });
-
       test('should return false for non-month granularities', () {
         expect(TimeGranularity.year.isMonth, isFalse);
         expect(TimeGranularity.day.isMonth, isFalse);
@@ -55,7 +65,6 @@ void main() {
       test('should return true for day granularity', () {
         expect(TimeGranularity.day.isDay, isTrue);
       });
-
       test('should return false for non-day granularities', () {
         expect(TimeGranularity.year.isDay, isFalse);
         expect(TimeGranularity.month.isDay, isFalse);
@@ -71,7 +80,6 @@ void main() {
       test('should return true for hour granularity', () {
         expect(TimeGranularity.hour.isHour, isTrue);
       });
-
       test('should return false for non-hour granularities', () {
         expect(TimeGranularity.year.isHour, isFalse);
         expect(TimeGranularity.month.isHour, isFalse);
@@ -87,7 +95,6 @@ void main() {
       test('should return true for minute granularity', () {
         expect(TimeGranularity.minute.isMinute, isTrue);
       });
-
       test('should return false for non-minute granularities', () {
         expect(TimeGranularity.year.isMinute, isFalse);
         expect(TimeGranularity.month.isMinute, isFalse);
@@ -103,7 +110,6 @@ void main() {
       test('should return true for second granularity', () {
         expect(TimeGranularity.second.isSecond, isTrue);
       });
-
       test('should return false for non-second granularities', () {
         expect(TimeGranularity.year.isSecond, isFalse);
         expect(TimeGranularity.month.isSecond, isFalse);
@@ -119,7 +125,6 @@ void main() {
       test('should return true for milliseconds granularity', () {
         expect(TimeGranularity.milliseconds.isMilliseconds, isTrue);
       });
-
       test('should return false for non-milliseconds granularities', () {
         expect(TimeGranularity.year.isMilliseconds, isFalse);
         expect(TimeGranularity.month.isMilliseconds, isFalse);
@@ -135,7 +140,6 @@ void main() {
       test('should return true for microseconds granularity', () {
         expect(TimeGranularity.microseconds.isMicroseconds, isTrue);
       });
-
       test('should return false for non-microseconds granularities', () {
         expect(TimeGranularity.year.isMicroseconds, isFalse);
         expect(TimeGranularity.month.isMicroseconds, isFalse);
@@ -162,7 +166,6 @@ void main() {
 
         expect(result, equals('year_result'));
       });
-
       test('should map month granularity correctly', () {
         final result = TimeGranularity.month.map<String>(
           year: () => 'year_result',
@@ -177,7 +180,6 @@ void main() {
 
         expect(result, equals('month_result'));
       });
-
       test('should map day granularity correctly', () {
         final result = TimeGranularity.day.map<String>(
           year: () => 'year_result',
@@ -192,7 +194,6 @@ void main() {
 
         expect(result, equals('day_result'));
       });
-
       test('should map hour granularity correctly', () {
         final result = TimeGranularity.hour.map<String>(
           year: () => 'year_result',
@@ -207,7 +208,6 @@ void main() {
 
         expect(result, equals('hour_result'));
       });
-
       test('should map minute granularity correctly', () {
         final result = TimeGranularity.minute.map<String>(
           year: () => 'year_result',
@@ -222,7 +222,6 @@ void main() {
 
         expect(result, equals('minute_result'));
       });
-
       test('should map second granularity correctly', () {
         final result = TimeGranularity.second.map<String>(
           year: () => 'year_result',
@@ -237,7 +236,6 @@ void main() {
 
         expect(result, equals('second_result'));
       });
-
       test('should map milliseconds granularity correctly', () {
         final result = TimeGranularity.milliseconds.map<String>(
           year: () => 'year_result',
@@ -252,7 +250,6 @@ void main() {
 
         expect(result, equals('milliseconds_result'));
       });
-
       test('should map microseconds granularity correctly', () {
         final result = TimeGranularity.microseconds.map<String>(
           year: () => 'year_result',
@@ -267,7 +264,6 @@ void main() {
 
         expect(result, equals('microseconds_result'));
       });
-
       test('should map with different return types', () {
         final intResult = TimeGranularity.day.map<int>(
           year: () => 1,
@@ -283,7 +279,6 @@ void main() {
         expect(intResult, equals(3));
         expect(intResult, isA<int>());
       });
-
       test('should map with complex return types', () {
         final listResult = TimeGranularity.hour.map<List<String>>(
           year: () => ['year'],
@@ -299,9 +294,6 @@ void main() {
         expect(listResult, equals(['hour', 'time']));
         expect(listResult, isA<List<String>>());
       });
-    });
-
-    group('comprehensive behavior', () {
       test('should handle all granularities in a loop', () {
         const granularities = TimeGranularity.values;
         final results = <String>[];
@@ -333,19 +325,6 @@ void main() {
             'microseconds',
           ]),
         );
-      });
-
-      test('should maintain correct enum ordering', () {
-        const values = TimeGranularity.values;
-
-        expect(values[0], equals(TimeGranularity.year));
-        expect(values[1], equals(TimeGranularity.month));
-        expect(values[2], equals(TimeGranularity.day));
-        expect(values[3], equals(TimeGranularity.hour));
-        expect(values[4], equals(TimeGranularity.minute));
-        expect(values[5], equals(TimeGranularity.second));
-        expect(values[6], equals(TimeGranularity.milliseconds));
-        expect(values[7], equals(TimeGranularity.microseconds));
       });
     });
   });
