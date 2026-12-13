@@ -36,6 +36,7 @@
   - `ClockTimeRange.effectiveRange` and `includes` end a night shift at its end time
   - `isSameWeek` finds the right first day of the week
 - `ActivityScheduler.findNextSlot` and `findAvailableSlots` read the working hours as local clock times also when `from` or `period` is UTC, and return the slots in the time zone of the input
+- `mode` counts the same instant in UTC and in local time as the same date, like `max`, `min`, `median` and the sort methods already compare instants
 
 ## 0.2.0
 

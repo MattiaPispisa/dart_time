@@ -189,6 +189,9 @@ extension IterableDateTimeHelper on Iterable<DateTime> {
 
   /// Get the mode (most frequently occurring date) in the iterable.
   ///
+  /// Dates are counted by instant: the same instant in UTC and in local
+  /// time counts as the same date, and the first occurrence is returned.
+  ///
   /// If multiple dates have the same highest frequency,
   /// returns the earliest one.
   ///
@@ -212,24 +215,25 @@ extension IterableDateTimeHelper on Iterable<DateTime> {
       throw StateError('Cannot find mode of empty iterable');
     }
 
-    // Count occurrences of each date
-    final counts = <DateTime, int>{};
+    // Count occurrences of each instant, keeping its first occurrence
+    final counts = <int, int>{};
+    final firstOccurrences = <int, DateTime>{};
     for (final date in this) {
-      counts[date] = (counts[date] ?? 0) + 1;
+      final instant = date.microsecondsSinceEpoch;
+      counts[instant] = (counts[instant] ?? 0) + 1;
+      firstOccurrences.putIfAbsent(instant, () => date);
     }
 
-    // Find the maximum count
-    final sortedCountsAscending = counts.entries.toList()
+    // Find the maximum count, then the earliest instant
+    final sortedCounts = counts.entries.toList()
       ..sort((a, b) {
-        if (a.value > b.value) {
-          return -1;
-        } else if (a.value < b.value) {
-          return 1;
+        if (a.value != b.value) {
+          return b.value.compareTo(a.value);
         }
         return a.key.compareTo(b.key);
       });
 
-    return sortedCountsAscending.first.key;
+    return firstOccurrences[sortedCounts.first.key]!;
   }
 
   /// Calculate the average gap (duration) between consecutive dates.
