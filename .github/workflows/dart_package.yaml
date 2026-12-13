@@ -15,9 +15,6 @@ on:
         type: number
         default: 100
       timezone:
-        description: >-
-          Local time zone of the tests. It must not be UTC, otherwise UTC and
-          local dates are the same and the tests that mix them prove nothing.
         required: false
         type: string
         default: "Europe/Rome"
