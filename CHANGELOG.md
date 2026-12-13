@@ -7,25 +7,25 @@
 
 ### Breaking changes
 
-- `ClockTime` `+` and `-` keep seconds, milliseconds and microseconds
-- Remove `DateTimeHelper.copyWith` in favor of `DateTime.copyWith` from `dart:core`, which has the same parameters plus `isUtc`. Calls like `date.copyWith(...)` keep compiling, but now keep a UTC date in UTC. The methods built on it (`startOf*`, `endOf*`, `copyTime`, `addMonths`, `addYears`, `ClockTime.inDate`, ...) now return a UTC date for a UTC input, instead of a local date built from the UTC fields
-- `endOfQuarter` ends at `23:59:59.999999`, like `endOfMonth` and `endOfYear`
-- `ISODuration.parse` throws an `ArgumentError` for signed components (`P-5D`) and for fractional years, months, weeks and days (`P1.5D`), and `tryParse` returns `null`, instead of reading a wrong value. Fractional hours, minutes and seconds are now supported, see below
+- `ClockTime` `+` and `-` keep seconds, milliseconds and microseconds (thx to @gabriarceus)
+- Remove `DateTimeHelper.copyWith` in favor of `DateTime.copyWith` from `dart:core`, which has the same parameters plus `isUtc`. Calls like `date.copyWith(...)` keep compiling, but now keep a UTC date in UTC. The methods built on it (`startOf*`, `endOf*`, `copyTime`, `addMonths`, `addYears`, `ClockTime.inDate`, ...) now return a UTC date for a UTC input, instead of a local date built from the UTC fields (thx to @gabriarceus)
+- `endOfQuarter` ends at `23:59:59.999999`, like `endOfMonth` and `endOfYear` (thx to @gabriarceus)
+- `ISODuration.parse` throws an `ArgumentError` for signed components (`P-5D`) and for fractional years, months, weeks and days (`P1.5D`), and `tryParse` returns `null`, instead of reading a wrong value. Fractional hours, minutes and seconds are now supported, see below (thx to @gabriarceus)
 - `ISODuration.parse` and `DurationHelper.parseISO` follow the ISO 8601 grammar and reject a duration without components (`P`, `PT`), designators without digits (`PY`, `PDT`), a `T` without a time component (`P1DT`) and components too large for an `int`, where `tryParse` used to throw
 - `ClockTime.parse` rejects values out of the ranges of the `ClockTime` factory with an `ArgumentError`: hours above 23 are no longer wrapped (`'24:00'`, `'25:00'`), negative values are rejected (`'-1:00'`), and fields that are not numbers throw an `ArgumentError` instead of a `FormatException`
 - `nextDay` and `previousDay` move by a calendar day and keep the time of day, instead of adding or subtracting 24 hours. Across a daylight saving change they no longer shift the time by an hour. For exactly 24 hours use `add(const Duration(days: 1))`
 - `spanInDays` counts the calendar days between the earliest and latest dates, instead of the periods of 24 hours: from `2023-06-15 23:00` to `2023-06-16 01:00` is 1 day, and across a daylight saving change no day is lost (in Europe, from March 30 to April 1, 2024 was 1 day)
-- `ISODuration.toString` has a space after `seconds:`, and ends with `milliseconds` and `microseconds`
+- `ISODuration.toString` has a space after `seconds:`, and ends with `milliseconds` and `microseconds` (thx to @gabriarceus)
 - `Duration.toIsoDuration` and `toIsoString` keep milliseconds and microseconds (`Duration(milliseconds: 500).toIsoString()` is `PT0.5S` instead of `P0D`)
-- Rename `actvity_scheduler.dart` to `activity_scheduler.dart`. Code that imports `package:dart_time/dart_time.dart` is not affected
-- The minimum Dart SDK is 3.5.0, the first version where `DateTime` keeps microseconds on the web. On older web SDKs, `endOfDay`, `endOfMonth`, `endOfYear` and the other `endOf*` getters rounded `.999999` up to the start of the next period
+- Rename `actvity_scheduler.dart` to `activity_scheduler.dart`. Code that imports `package:dart_time/dart_time.dart` is not affected (thx to @gabriarceus)
+- The minimum Dart SDK is 3.5.0, the first version where `DateTime` keeps microseconds on the web. On older web SDKs, `endOfDay`, `endOfMonth`, `endOfYear` and the other `endOf*` getters rounded `.999999` up to the start of the next period (thx to @gabriarceus)
 
 ### Fixes
 
-- `ClockTime.toString` pads the fields on the left (`09:05:00.000000` instead of `90:50:00.000000`)
-- `DartDateRange.cross` returns `true` when one range contains the other
-- `Duration.toIsoDuration` and `toIsoString` keep the sign of negative durations
-- `isoWeekOfYear` returns the right week across daylight saving changes and for the days before ISO week 1
+- `ClockTime.toString` pads the fields on the left (`09:05:00.000000` instead of `90:50:00.000000`) (thx to @gabriarceus)
+- `DartDateRange.cross` returns `true` when one range contains the other (thx to @gabriarceus)
+- `Duration.toIsoDuration` and `toIsoString` keep the sign of negative durations (thx to @gabriarceus)
+- `isoWeekOfYear` returns the right week across daylight saving changes and for the days before ISO week 1 (thx to @gabriarceus)
 - `isGranularSame`, `isSameDay`, `isSameWeek`, `isSameOrBefore`, `isSameOrAfter`, `isGranularBefore`, `isGranularAfter` and the other `isSame*` shortcuts convert the other date to the time zone of `this` when one date is UTC and the other is local, instead of truncating each date in its own zone
 - `WorkCalendar` matches holidays by calendar date (year, month, day), whether the holiday or the checked date is UTC or local
 - Across daylight saving changes, where a day lasts 23 or 25 hours, these methods move by calendar days instead of 24 hours:
