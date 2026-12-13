@@ -37,6 +37,21 @@ void main() {
         expect(() => DurationHelper.parseISO('PDT'), throwsArgumentError);
         expect(() => DurationHelper.parseISO('P'), throwsArgumentError);
       });
+
+      test('should parse a fraction', () {
+        expect(
+          DurationHelper.parseISO('PT0.5S'),
+          equals(const Duration(milliseconds: 500)),
+        );
+        expect(
+          DurationHelper.parseISO('PT1.5H'),
+          equals(const Duration(hours: 1, minutes: 30)),
+        );
+        expect(
+          DurationHelper.parseISO('-PT0.000001S'),
+          equals(const Duration(microseconds: -1)),
+        );
+      });
     });
 
     group('toIsoDuration', () {
@@ -61,6 +76,21 @@ void main() {
         expect(isoDuration.hours, equals(2));
         expect(isoDuration.minutes, equals(10));
       });
+
+      test('should keep milliseconds and microseconds', () {
+        const duration = Duration(seconds: 1, milliseconds: 2, microseconds: 3);
+        final isoDuration = duration.toIsoDuration();
+
+        expect(isoDuration.seconds, equals(1));
+        expect(isoDuration.milliseconds, equals(2));
+        expect(isoDuration.microseconds, equals(3));
+
+        final negative = (-duration).toIsoDuration();
+
+        expect(negative.seconds, equals(-1));
+        expect(negative.milliseconds, equals(-2));
+        expect(negative.microseconds, equals(-3));
+      });
     });
 
     group('toIsoString', () {
@@ -84,6 +114,22 @@ void main() {
         expect(
           const Duration(days: -1, hours: -5).toIsoString(),
           equals('-P1DT5H'),
+        );
+      });
+
+      test('should write a fraction of the seconds', () {
+        expect(
+          const Duration(milliseconds: 500).toIsoString(),
+          equals('PT0.5S'),
+        );
+        expect(
+          const Duration(minutes: 1, seconds: 1, milliseconds: 250)
+              .toIsoString(),
+          equals('PT1M1.25S'),
+        );
+        expect(
+          const Duration(microseconds: -1).toIsoString(),
+          equals('-PT0.000001S'),
         );
       });
     });
@@ -379,6 +425,26 @@ void main() {
       final parsedDuration = DurationHelper.parseISO(isoString);
 
       expect(parsedDuration, equals(originalDuration));
+    });
+
+    test('should roundtrip ISO conversions with microseconds', () {
+      const originalDuration = Duration(
+        days: 1,
+        hours: 2,
+        minutes: 3,
+        seconds: 4,
+        milliseconds: 5,
+        microseconds: 6,
+      );
+
+      expect(
+        DurationHelper.parseISO(originalDuration.toIsoString()),
+        equals(originalDuration),
+      );
+      expect(
+        DurationHelper.parseISO((-originalDuration).toIsoString()),
+        equals(-originalDuration),
+      );
     });
   });
 }

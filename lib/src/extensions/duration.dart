@@ -26,17 +26,12 @@ extension DurationHelper on Duration {
   ///
   /// final duration3 = DurationHelper.parseISO('PT1H30M45S');
   /// // Duration(hours: 1, minutes: 30, seconds: 45)
+  ///
+  /// final duration4 = DurationHelper.parseISO('PT0.5S');
+  /// // Duration(milliseconds: 500)
   /// ```
-  static Duration parseISO(String isoString) {
-    final isoDuration = ISODuration.parse(isoString);
-
-    return Duration(
-      days: isoDuration.days + (isoDuration.weeks * DateTime.daysPerWeek),
-      hours: isoDuration.hours,
-      minutes: isoDuration.minutes,
-      seconds: isoDuration.seconds,
-    );
-  }
+  static Duration parseISO(String isoString) =>
+      ISODuration.parse(isoString).toDuration();
 
   /// convert [Duration] to [ISODuration]
   ///
@@ -54,6 +49,10 @@ extension DurationHelper on Duration {
       hours: sign * (abs.inHours % Duration.hoursPerDay),
       minutes: sign * (abs.inMinutes % Duration.minutesPerHour),
       seconds: sign * (abs.inSeconds % Duration.secondsPerMinute),
+      milliseconds:
+          sign * (abs.inMilliseconds % Duration.millisecondsPerSecond),
+      microseconds:
+          sign * (abs.inMicroseconds % Duration.microsecondsPerMillisecond),
     );
   }
 
@@ -69,6 +68,9 @@ extension DurationHelper on Duration {
   ///
   /// final simple = Duration(hours: 2);
   /// print(simple.toIsoString()); // "PT2H"
+  ///
+  /// final precise = Duration(seconds: 1, milliseconds: 250);
+  /// print(precise.toIsoString()); // "PT1.25S"
   /// ```
   String toIsoString() {
     return toIsoDuration().toIso();

@@ -1,13 +1,19 @@
 ## 0.3.0
 
+### Features
+
+- `ISODuration` supports a decimal fraction on the last component, if it is hours, minutes or seconds, as in ISO 8601 and ECMAScript Temporal: 1 to 9 digits after `.` or `,` (`PT0.5S`, `PT1,25M`, `PT1.5H`). The fraction is spread over the smaller components, and digits below the microsecond are dropped, as `DateTime.parse` does
+- Add `ISODuration.milliseconds` and `ISODuration.microseconds`. `toIso` writes them as a fraction of the seconds (`PT1.25S`), and `toDuration`, `toJson`, `fromJson`, `copyWith` and `DurationHelper.parseISO` keep them. `fromJson` still reads JSON without them
+
 ### Breaking changes
 
 - `ClockTime` `+` and `-` keep seconds, milliseconds and microseconds
 - Remove `DateTimeHelper.copyWith` in favor of `DateTime.copyWith` from `dart:core`, which has the same parameters plus `isUtc`. Calls like `date.copyWith(...)` keep compiling, but now keep a UTC date in UTC. The methods built on it (`startOf*`, `endOf*`, `copyTime`, `addMonths`, `addYears`, `ClockTime.inDate`, ...) now return a UTC date for a UTC input, instead of a local date built from the UTC fields
 - `endOfQuarter` ends at `23:59:59.999999`, like `endOfMonth` and `endOfYear`
-- `ISODuration.parse` throws an `ArgumentError` for fractional or signed components (`PT1.5S`, `P-5D`), and `tryParse` returns `null`, instead of reading a wrong value
+- `ISODuration.parse` throws an `ArgumentError` for signed components (`P-5D`) and for fractional years, months, weeks and days (`P1.5D`), and `tryParse` returns `null`, instead of reading a wrong value. Fractional hours, minutes and seconds are now supported, see below
 - `ISODuration.parse` and `DurationHelper.parseISO` follow the ISO 8601 grammar and reject a duration without components (`P`, `PT`), designators without digits (`PY`, `PDT`), a `T` without a time component (`P1DT`) and components too large for an `int`, where `tryParse` used to throw
-- `ISODuration.toString` has a space after `seconds:`
+- `ISODuration.toString` has a space after `seconds:`, and ends with `milliseconds` and `microseconds`
+- `Duration.toIsoDuration` and `toIsoString` keep milliseconds and microseconds (`Duration(milliseconds: 500).toIsoString()` is `PT0.5S` instead of `P0D`)
 - Rename `actvity_scheduler.dart` to `activity_scheduler.dart`. Code that imports `package:dart_time/dart_time.dart` is not affected
 - The minimum Dart SDK is 3.5.0, the first version where `DateTime` keeps microseconds on the web. On older web SDKs, `endOfDay`, `endOfMonth`, `endOfYear` and the other `endOf*` getters rounded `.999999` up to the start of the next period
 

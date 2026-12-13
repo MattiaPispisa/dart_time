@@ -191,18 +191,115 @@ void main() {
         expect(() => ISODuration.parse(''), throwsArgumentError);
       });
 
-      test('should throw ArgumentError for fractional or signed components',
-          () {
-        for (final text in [
-          'PT1.5S',
-          'PT0.5H',
-          'P1.5D',
-          'PT1,5M',
-          'P-5D',
-          'PT-5M',
-        ]) {
+      test('should throw ArgumentError for signed components', () {
+        for (final text in ['P-5D', 'PT-5M', 'P+5D', 'PT-0.5S']) {
           expect(() => ISODuration.parse(text), throwsArgumentError);
           expect(ISODuration.tryParse(text), isNull);
+        }
+      });
+
+      test('should parse a fraction of seconds', () {
+        expect(
+          ISODuration.parse('PT0.5S'),
+          equals(ISODuration(milliseconds: 500)),
+        );
+        expect(
+          ISODuration.parse('PT1,25S'),
+          equals(ISODuration(seconds: 1, milliseconds: 250)),
+        );
+        expect(
+          ISODuration.parse('PT20.345678S'),
+          equals(
+            ISODuration(seconds: 20, milliseconds: 345, microseconds: 678),
+          ),
+        );
+        expect(
+          ISODuration.parse('PT0.000001S'),
+          equals(ISODuration(microseconds: 1)),
+        );
+      });
+
+      test('should spread a fraction of hours or minutes', () {
+        expect(
+          ISODuration.parse('PT1.5H'),
+          equals(ISODuration(hours: 1, minutes: 30)),
+        );
+        expect(
+          ISODuration.parse('PT0.0001H'),
+          equals(ISODuration(milliseconds: 360)),
+        );
+        expect(
+          ISODuration.parse('PT1,25M'),
+          equals(ISODuration(minutes: 1, seconds: 15)),
+        );
+        expect(
+          ISODuration.parse('PT2H0.5M'),
+          equals(ISODuration(hours: 2, seconds: 30)),
+        );
+        expect(
+          ISODuration.parse('P1DT1H1M1.5S'),
+          equals(
+            ISODuration(
+              days: 1,
+              hours: 1,
+              minutes: 1,
+              seconds: 1,
+              milliseconds: 500,
+            ),
+          ),
+        );
+      });
+
+      test('should apply the sign to the fraction', () {
+        expect(
+          ISODuration.parse('-PT1.5S'),
+          equals(ISODuration(seconds: -1, milliseconds: -500)),
+        );
+        expect(
+          ISODuration.parse('-PT1.5H'),
+          equals(ISODuration(hours: -1, minutes: -30)),
+        );
+        expect(ISODuration.parse('-PT0.5S').isNegative, isTrue);
+      });
+
+      test('should drop the digits below the microsecond', () {
+        expect(
+          ISODuration.parse('PT0.123456789S'),
+          equals(ISODuration(milliseconds: 123, microseconds: 456)),
+        );
+        expect(
+          ISODuration.parse('PT0.0000009S'),
+          equals(ISODuration()),
+        );
+      });
+
+      test('should reject a fraction that is not allowed', () {
+        for (final text in [
+          // not hours, minutes or seconds: their length is not fixed
+          'P1.5Y',
+          'P1.5M',
+          'P1.5W',
+          'P1.5D',
+          'P1,5D',
+          // not on the last component
+          'PT1.5H30M',
+          'PT1.5H1S',
+          'PT1.5M30S',
+          // malformed
+          'PT.5S',
+          'PT1.S',
+          'PT1..5S',
+          'PT1.5.5S',
+          'PT1 5S',
+          // more than 9 digits
+          'PT0.1234567890S',
+        ]) {
+          expect(
+            () => ISODuration.parse(text),
+            throwsArgumentError,
+            reason: text,
+          );
+          expect(ISODuration.tryParse(text), isNull, reason: text);
         }
       });
 
@@ -557,6 +654,135 @@ void main() {
         expect(result, contains('hours: 5'));
         expect(result, contains('minutes: 6'));
         expect(result, contains('seconds: 7'));
+      });
+    });
+
+    group('milliseconds and microseconds', () {
+      test('toIso writes them as a fraction of the seconds', () {
+        expect(ISODuration(milliseconds: 500).toIso(), equals('PT0.5S'));
+        expect(
+          ISODuration(seconds: 1, milliseconds: 250).toIso(),
+          equals('PT1.25S'),
+        );
+        expect(
+          ISODuration(seconds: 20, milliseconds: 345, microseconds: 678)
+              .toIso(),
+          equals('PT20.345678S'),
+        );
+        expect(ISODuration(microseconds: 1).toIso(), equals('PT0.000001S'));
+        expect(
+          ISODuration(hours: 1, microseconds: 10).toIso(),
+          equals('PT1H0.00001S'),
+        );
+        expect(
+          ISODuration(seconds: -1, milliseconds: -500).toIso(),
+          equals('-PT1.5S'),
+        );
+      });
+
+      test('toIso carries milliseconds above a second into the seconds', () {
+        expect(
+          ISODuration(seconds: 1, milliseconds: 1500).toIso(),
+          equals('PT2.5S'),
+        );
+      });
+
+      test('toIso and parse roundtrip', () {
+        for (final text in [
+          'PT0.5S',
+          'PT1.25S',
+          'PT0.000001S',
+          'P1DT2H3M4.567891S',
+          '-PT1.5S',
+        ]) {
+          expect(ISODuration.parse(text).toIso(), equals(text));
+        }
+      });
+
+      test('toDuration keeps them', () {
+        expect(
+          ISODuration(seconds: 1, milliseconds: 2, microseconds: 3)
+              .toDuration(),
+          equals(
+            const Duration(seconds: 1, milliseconds: 2, microseconds: 3),
+          ),
+        );
+        expect(
+          ISODuration.parse('-PT1.5H').toDuration(),
+          equals(const Duration(hours: -1, minutes: -30)),
+        );
+      });
+
+      test('isNegative, isPositive and isZero consider them', () {
+        expect(ISODuration(milliseconds: 1).isPositive, isTrue);
+        expect(ISODuration(microseconds: 1).isPositive, isTrue);
+        expect(ISODuration(milliseconds: -1).isNegative, isTrue);
+        expect(ISODuration(microseconds: -1).isNegative, isTrue);
+        expect(ISODuration(milliseconds: 1).isZero, isFalse);
+        expect(ISODuration(microseconds: 1).isZero, isFalse);
+      });
+
+      test('equality and hashCode consider them', () {
+        expect(
+          ISODuration(milliseconds: 1),
+          isNot(equals(ISODuration(microseconds: 1000))),
+        );
+        expect(
+          ISODuration(milliseconds: 1, microseconds: 2),
+          equals(ISODuration(milliseconds: 1, microseconds: 2)),
+        );
+        expect(
+          ISODuration(milliseconds: 1, microseconds: 2).hashCode,
+          equals(ISODuration(milliseconds: 1, microseconds: 2).hashCode),
+        );
+      });
+
+      test('copyWith changes and keeps them', () {
+        final original = ISODuration(milliseconds: 1, microseconds: 2);
+
+        expect(original.copyWith(), equals(original));
+        expect(
+          original.copyWith(milliseconds: 5),
+          equals(ISODuration(milliseconds: 5, microseconds: 2)),
+        );
+        expect(
+          original.copyWith(microseconds: 5),
+          equals(ISODuration(milliseconds: 1, microseconds: 5)),
+        );
+      });
+
+      test('toJson and fromJson roundtrip', () {
+        final duration = ISODuration(
+          seconds: 1,
+          milliseconds: 2,
+          microseconds: 3,
+        );
+        final json = duration.toJson();
+
+        expect(json['milliseconds'], equals(2));
+        expect(json['microseconds'], equals(3));
+        expect(ISODuration.fromJson(json), equals(duration));
+      });
+
+      test('fromJson reads JSON without them', () {
+        final duration = ISODuration.fromJson(const {
+          'years': 0,
+          'months': 0,
+          'weeks': 0,
+          'days': 0,
+          'hours': 0,
+          'minutes': 0,
+          'seconds': 7,
+        });
+
+        expect(duration, equals(ISODuration(seconds: 7)));
+      });
+
+      test('toString shows them', () {
+        final result = ISODuration(milliseconds: 2, microseconds: 3).toString();
+
+        expect(result, contains('milliseconds: 2'));
+        expect(result, contains('microseconds: 3'));
       });
     });
 

@@ -281,6 +281,8 @@ Full ISO 8601 duration support with negative durations:
 ```dart
 ISODuration.parse("P1Y2M3DT4H30M")   // 1 year, 2 months, 3 days, 4h 30m
 ISODuration.parse("-P6M")            // 6 months ago
+ISODuration.parse("PT1.5S")          // 1 second, 500 milliseconds
+ISODuration.parse("PT1,5H")          // 1 hour, 30 minutes
 duration.toIso()                     // Convert back to string
 duration.isNegative                  // Check if negative
 ```
