@@ -1,23 +1,23 @@
-/// [RangeBounds] tells whether the start and the end of a range are part of
-/// the range, in the math notation `[]`, `[)`, `(]` and `()`.
+/// [IntervalBounds] tells whether the start and the end of an interval are
+/// part of the interval, in the math notation `[]`, `[)`, `(]` and `()`.
 ///
-/// Used by `DartDateRange`.
+/// Used by `DateTimeInterval`.
 ///
 /// Example:
 /// ```dart
-/// final range = DartDateRange(
+/// final range = DateTimeInterval(
 ///   start: DateTime(2023, 6, 1),
 ///   end: DateTime(2023, 6, 7),
-///   bounds: RangeBounds.closedOpen,
+///   bounds: IntervalBounds.closedOpen,
 /// );
 ///
 /// range.includes(DateTime(2023, 6, 1)); // true
 /// range.includes(DateTime(2023, 6, 7)); // false
 ///
-/// RangeBounds.closedOpen.startInclusive; // true
-/// RangeBounds.closedOpen.endInclusive; // false
+/// IntervalBounds.closedOpen.startInclusive; // true
+/// IntervalBounds.closedOpen.endInclusive; // false
 /// ```
-enum RangeBounds {
+enum IntervalBounds {
   /// closed - `[start, end]`: both the start and the end are included
   closed,
 
@@ -30,21 +30,21 @@ enum RangeBounds {
   /// open - `(start, end)`: neither the start nor the end are included
   open;
 
-  /// whether the start is part of the range (`[`)
+  /// whether the start is part of the interval (`[`)
   ///
   /// Example:
   /// ```dart
-  /// RangeBounds.closedOpen.startInclusive; // true
-  /// RangeBounds.openClosed.startInclusive; // false
+  /// IntervalBounds.closedOpen.startInclusive; // true
+  /// IntervalBounds.openClosed.startInclusive; // false
   /// ```
   bool get startInclusive => this == closed || this == closedOpen;
 
-  /// whether the end is part of the range (`]`)
+  /// whether the end is part of the interval (`]`)
   ///
   /// Example:
   /// ```dart
-  /// RangeBounds.closedOpen.endInclusive; // false
-  /// RangeBounds.openClosed.endInclusive; // true
+  /// IntervalBounds.closedOpen.endInclusive; // false
+  /// IntervalBounds.openClosed.endInclusive; // true
   /// ```
   bool get endInclusive => this == closed || this == openClosed;
 }

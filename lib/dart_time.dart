@@ -3,11 +3,11 @@ library;
 
 export 'src/classes/activity_scheduler.dart';
 export 'src/classes/clock_time.dart';
-export 'src/classes/clock_time_range.dart';
-export 'src/classes/date_range.dart';
+export 'src/classes/clock_time_interval.dart';
+export 'src/classes/date_time_interval.dart';
 export 'src/classes/granularity.dart';
+export 'src/classes/interval_bounds.dart';
 export 'src/classes/iso_duration.dart';
-export 'src/classes/range_bounds.dart';
 export 'src/classes/time_rounding_mode.dart';
 export 'src/classes/work_calendar.dart';
 export 'src/extensions/date.dart';

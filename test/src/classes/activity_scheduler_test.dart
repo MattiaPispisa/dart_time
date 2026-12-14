@@ -7,27 +7,27 @@ void main() {
   group('ActivityScheduler', () {
     // Common test data
     final workingHours = [
-      ClockTimeRange(
+      ClockTimeInterval(
         start: ClockTime(9),
         end: ClockTime(17),
       ),
     ];
 
-    List<ClockTimeRange> workingHoursFunction(DateTime _) => workingHours;
+    List<ClockTimeInterval> workingHoursFunction(DateTime _) => workingHours;
 
     final nightShiftHours = [
-      ClockTimeRange(
+      ClockTimeInterval(
         start: ClockTime(22),
         end: ClockTime(6), // Crosses midnight
       ),
     ];
 
     final splitShiftHours = [
-      ClockTimeRange(
+      ClockTimeInterval(
         start: ClockTime(9),
         end: ClockTime(12),
       ),
-      ClockTimeRange(
+      ClockTimeInterval(
         start: ClockTime(14),
         end: ClockTime(17),
       ),
@@ -89,7 +89,7 @@ void main() {
         test('should skip busy slots', () {
           final from = monday.copyWith(hour: 9); // Monday 9:00
           const slotDuration = Duration(hours: 1);
-          final busySlot = DartDateRange(
+          final busySlot = DateTimeInterval(
             start: monday.copyWith(hour: 9, minute: 30),
             end: monday.copyWith(hour: 12),
           );
@@ -151,7 +151,7 @@ void main() {
           );
         });
         test('should handle overnight shifts - start before midnight', () {
-          List<ClockTimeRange> nightShiftFunction(DateTime date) =>
+          List<ClockTimeInterval> nightShiftFunction(DateTime date) =>
               nightShiftHours;
           final from = monday.copyWith(hour: 23); // Monday 23:00
           const slotDuration = Duration(hours: 2);
@@ -170,7 +170,7 @@ void main() {
           expect(nextSlot.isSameDay(monday), isTrue);
         });
         test('should handle overnight shifts - cross midnight boundary', () {
-          List<ClockTimeRange> nightShiftFunction(DateTime date) =>
+          List<ClockTimeInterval> nightShiftFunction(DateTime date) =>
               nightShiftHours;
           final from =
               tuesday.copyWith(hour: 23); // Tuesday 01:00 (early morning)
@@ -190,7 +190,7 @@ void main() {
           expect(nextSlot.isSameDay(tuesday), isTrue);
         });
         test('should handle overnight shifts - slot spans midnight', () {
-          List<ClockTimeRange> nightShiftFunction(DateTime date) =>
+          List<ClockTimeInterval> nightShiftFunction(DateTime date) =>
               nightShiftHours;
           final from = monday.copyWith(hour: 22, minute: 30); // Monday 22:30
           const slotDuration = Duration(hours: 3); // Spans midnight
@@ -213,7 +213,7 @@ void main() {
           expect(slotEnd.hour, lessThanOrEqualTo(6));
         });
         test('should handle split shift schedules', () {
-          List<ClockTimeRange> splitShiftFunction(DateTime date) =>
+          List<ClockTimeInterval> splitShiftFunction(DateTime date) =>
               splitShiftHours;
           final from = monday.copyWith(hour: 11, minute: 30); // Monday 11:30
           const slotDuration = Duration(hours: 1);
@@ -300,15 +300,15 @@ void main() {
           final from = monday.copyWith(hour: 9);
           const slotDuration = Duration(hours: 1);
           final busySlots = [
-            DartDateRange(
+            DateTimeInterval(
               start: monday.copyWith(hour: 10),
               end: monday.copyWith(hour: 11),
             ),
-            DartDateRange(
+            DateTimeInterval(
               start: monday.copyWith(hour: 14),
               end: monday.copyWith(hour: 15),
             ),
-            DartDateRange(
+            DateTimeInterval(
               start: monday.copyWith(hour: 16),
               end: monday.copyWith(hour: 17),
             ),
@@ -373,8 +373,8 @@ void main() {
           expect(nextSlot!.hour, equals(9));
         });
         test('should handle empty working hours', () {
-          List<ClockTimeRange> emptyWorkingHours(DateTime date) =>
-              <ClockTimeRange>[];
+          List<ClockTimeInterval> emptyWorkingHours(DateTime date) =>
+              <ClockTimeInterval>[];
           final from = monday.copyWith(hour: 9);
           const slotDuration = Duration(hours: 1);
 
@@ -390,7 +390,7 @@ void main() {
         });
         test('should handle midnight edge cases', () {
           final from = monday.copyWith(hour: 23, minute: 30);
-          List<ClockTimeRange> nightShiftFunction(DateTime date) =>
+          List<ClockTimeInterval> nightShiftFunction(DateTime date) =>
               nightShiftHours;
           const slotDuration = Duration(hours: 1);
 
@@ -425,10 +425,10 @@ void main() {
           const slotDuration = Duration(hours: 1);
 
           // Create many busy slots out of order
-          final busySlots = <DartDateRange>[];
+          final busySlots = <DateTimeInterval>[];
           for (var i = 20; i >= 10; i--) {
             busySlots.add(
-              DartDateRange(
+              DateTimeInterval(
                 start: monday.copyWith(hour: i),
                 end: monday.copyWith(hour: i + 1),
               ),
@@ -471,7 +471,7 @@ void main() {
             slotDuration: const Duration(hours: 1),
             slotInterval: const Duration(minutes: 15),
             busySlots: [
-              DartDateRange(
+              DateTimeInterval(
                 start: monday.copyWith(hour: 9),
                 end: monday.copyWith(hour: 10),
               ),
@@ -522,7 +522,7 @@ void main() {
             },
           );
           ActivityScheduler.findAvailableSlots(
-            period: DartDateRange(
+            period: DateTimeInterval(
               start: monday.toUtc(),
               end: monday.copyWith(day: 11).toUtc(),
             ),
@@ -586,7 +586,7 @@ void main() {
     group('findAvailableSlots', () {
       group('local dates', () {
         test('should find all available slots in period', () {
-          final period = DartDateRange(
+          final period = DateTimeInterval(
             start: monday.copyWith(hour: 9),
             end: monday.copyWith(hour: 17),
           );
@@ -613,7 +613,7 @@ void main() {
           }
         });
         test('should respect maxSlots parameter', () {
-          final period = DartDateRange(
+          final period = DateTimeInterval(
             start: monday.copyWith(hour: 9),
             end: monday.copyWith(hour: 17),
           );
@@ -631,12 +631,12 @@ void main() {
           expect(availableSlots.length, lessThanOrEqualTo(maxSlots));
         });
         test('should exclude busy slots from results', () {
-          final period = DartDateRange(
+          final period = DateTimeInterval(
             start: monday.copyWith(hour: 9),
             end: monday.copyWith(hour: 17),
           );
           const slotDuration = Duration(hours: 1);
-          final busySlot = DartDateRange(
+          final busySlot = DateTimeInterval(
             start: monday.copyWith(hour: 11),
             end: monday.copyWith(hour: 13),
           );
@@ -659,7 +659,7 @@ void main() {
           }
         });
         test('should work across multiple days', () {
-          final period = DartDateRange(
+          final period = DateTimeInterval(
             start: monday.copyWith(hour: 16),
             end: wednesday.copyWith(hour: 11),
           );
@@ -682,7 +682,7 @@ void main() {
           final calendar = WorkCalendar(
             holidays: {tuesday}, // Tuesday is a holiday
           );
-          final period = DartDateRange(
+          final period = DateTimeInterval(
             start: monday.copyWith(hour: 9),
             end: wednesday.copyWith(hour: 17),
           );
@@ -702,9 +702,9 @@ void main() {
           expect(tuesdaySlots, isEmpty);
         });
         test('should handle split shift schedules', () {
-          List<ClockTimeRange> splitShiftFunction(DateTime date) =>
+          List<ClockTimeInterval> splitShiftFunction(DateTime date) =>
               splitShiftHours;
-          final period = DartDateRange(
+          final period = DateTimeInterval(
             start: monday.copyWith(hour: 8),
             end: monday.copyWith(hour: 18),
           );
@@ -727,7 +727,7 @@ void main() {
           }
         });
         test('should handle custom slot intervals', () {
-          final period = DartDateRange(
+          final period = DateTimeInterval(
             start: monday.copyWith(hour: 9),
             end: monday.copyWith(hour: 11),
           );
@@ -750,9 +750,9 @@ void main() {
           }
         });
         test('should handle overnight shifts in findAvailableSlots', () {
-          List<ClockTimeRange> nightShiftFunction(DateTime date) =>
+          List<ClockTimeInterval> nightShiftFunction(DateTime date) =>
               nightShiftHours;
-          final period = DartDateRange(
+          final period = DateTimeInterval(
             start: monday.copyWith(hour: 22),
             end: tuesday.copyWith(hour: 7), // Cross midnight
           );
@@ -777,7 +777,7 @@ void main() {
           expect(slotsAfterMidnight, isNotEmpty);
         });
         test('should throw error for negative slot duration', () {
-          final period = DartDateRange(
+          final period = DateTimeInterval(
             start: monday.copyWith(hour: 9),
             end: monday.copyWith(hour: 17),
           );
@@ -794,7 +794,7 @@ void main() {
           );
         });
         test('should throw error for negative slot interval', () {
-          final period = DartDateRange(
+          final period = DateTimeInterval(
             start: monday.copyWith(hour: 9),
             end: monday.copyWith(hour: 17),
           );
@@ -813,7 +813,7 @@ void main() {
           );
         });
         test('should return empty list when no slots available', () {
-          final period = DartDateRange(
+          final period = DateTimeInterval(
             start: saturday.copyWith(hour: 9), // Saturday (weekend)
             end: saturday.copyWith(hour: 17),
           );
@@ -831,11 +831,11 @@ void main() {
           expect(availableSlots, isEmpty);
         });
         test('should handle period entirely within busy slots', () {
-          final period = DartDateRange(
+          final period = DateTimeInterval(
             start: monday.copyWith(hour: 10),
             end: monday.copyWith(hour: 12),
           );
-          final busySlot = DartDateRange(
+          final busySlot = DateTimeInterval(
             start: monday.copyWith(hour: 9),
             end: monday.copyWith(hour: 13),
           );
@@ -859,7 +859,7 @@ void main() {
 
         test('findAvailableSlots reads the working hours in local time', () {
           final slots = ActivityScheduler.findAvailableSlots(
-            period: DartDateRange(
+            period: DateTimeInterval(
               start: monday.toUtc(),
               end: monday.copyWith(day: 11).toUtc(),
             ),
@@ -883,7 +883,7 @@ void main() {
         for (final day in kDaylightSavingDays) {
           test('should return each calendar day once on ${dstName(day)}', () {
             final slots = ActivityScheduler.findAvailableSlots(
-              period: DartDateRange(
+              period: DateTimeInterval(
                 start: dstDate(day, days: -1),
                 end: dstDate(day, days: 2),
               ),

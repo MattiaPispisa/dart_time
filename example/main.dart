@@ -124,18 +124,18 @@ void main() {
   print('');
 
   // ═══════════════════════════════════════════════════════════════
-  // 📊 Time Ranges - Schedule management
+  // 📊 Intervals - Schedule management
   // ═══════════════════════════════════════════════════════════════
 
-  print('📊 Time Ranges:');
+  print('📊 Intervals:');
 
-  // Clock time ranges for daily schedules
-  final workHours = ClockTimeRange(
+  // Clock-time intervals for daily schedules
+  final workHours = ClockTimeInterval(
     start: ClockTime(9),
     end: ClockTime(17),
   );
 
-  final nightShift = ClockTimeRange(
+  final nightShift = ClockTimeInterval(
     start: ClockTime(22),
     end: ClockTime(6), // Crosses midnight
   );
@@ -144,13 +144,13 @@ void main() {
   print('  Currently in work hours? ${workHours.includes(now)}');
   print('  Currently in night shift? ${nightShift.includes(now)}');
 
-  // Date ranges for projects and events
-  final projectQ3 = DartDateRange(
+  // Date-time intervals for projects and events
+  final projectQ3 = DateTimeInterval(
     start: DateTime(2024, 7),
     end: DateTime(2024, 9, 30),
   );
 
-  final vacation = DartDateRange(
+  final vacation = DateTimeInterval(
     start: DateTime(2024, 8, 15),
     end: DateTime(2024, 8, 30),
   );
@@ -160,7 +160,7 @@ void main() {
   print('  Project contains vacation? ${projectQ3.contains(vacation)}');
 
   // Iterate through dates
-  final workingDays = DartDateRange(
+  final workingDays = DateTimeInterval(
     start: DateTime(2024),
     end: DateTime(2024, 1, 7),
   ).dates.where((date) => date.weekday <= 5).length;
@@ -223,8 +223,10 @@ void main() {
   // ═══════════════════════════════════════════════════════════════
   print('🌍 Activity Scheduler:');
   final availableSlots = ActivityScheduler.findAvailableSlots(
-    period:
-        DartDateRange(start: DateTime(2023, 6, 15), end: DateTime(2023, 6, 19)),
+    period: DateTimeInterval(
+      start: DateTime(2023, 6, 15),
+      end: DateTime(2023, 6, 19),
+    ),
     slotDuration: const Duration(hours: 1),
     busySlots: [],
     maxSlots: 2,
@@ -280,10 +282,10 @@ void main() {
   print('');
 
   // ═══════════════════════════════════════════════════════════════
-  // 📐 Calendar Durations and Range Bounds
+  // 📐 Calendar Durations and Interval Bounds
   // ═══════════════════════════════════════════════════════════════
 
-  print('📐 Calendar Durations and Range Bounds:');
+  print('📐 Calendar Durations and Interval Bounds:');
 
   final oneMonthOneDay = IsoDuration(months: 1, days: 1);
   print(
@@ -301,16 +303,16 @@ void main() {
   );
   print('  Between (across DST): ${between.toIso()}');
 
-  final halfOpenWeek = DartDateRange(
+  final halfOpenWeek = DateTimeInterval(
     start: DateTime(2023, 6),
     end: DateTime(2023, 6, 8),
-    bounds: RangeBounds.closedOpen,
+    bounds: IntervalBounds.closedOpen,
   );
   print('  Half-open week: $halfOpenWeek');
   print('  Includes the end? ${halfOpenWeek.includes(DateTime(2023, 6, 8))}');
   print('  Days: ${halfOpenWeek.dates.length}');
 
-  final monthly = DartDateRange(
+  final monthly = DateTimeInterval(
     start: DateTime(2023, 1, 31),
     end: DateTime(2023, 4, 30),
   ).calendarStep(IsoDuration(months: 1));

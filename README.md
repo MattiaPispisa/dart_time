@@ -24,8 +24,8 @@
       - [`IntDurationHelper` \& `NumDurationHelper`](#intdurationhelper--numdurationhelper)
     - [**Classes**](#classes)
       - [`ClockTime` - Time without Date](#clocktime---time-without-date)
-      - [`ClockTimeRange` - Time Ranges](#clocktimerange---time-ranges)
-      - [`DartDateRange` - Date Ranges](#dartdaterange---date-ranges)
+      - [`ClockTimeInterval` - Clock-Time Intervals](#clocktimeinterval---clock-time-intervals)
+      - [`DateTimeInterval` - Date-Time Intervals](#datetimeinterval---date-time-intervals)
       - [`IsoDuration` - ISO 8601 Durations](#isoduration---iso-8601-durations)
       - [`WorkCalendar` - Work Calendar](#workcalendar---work-calendar)
       - [`ActivityScheduler` - Activity Scheduler](#activityscheduler---activity-scheduler)
@@ -49,8 +49,8 @@ Enhance existing Dart types with additional functionality:
 New types for specific time-related operations:
 
 - **`ClockTime`** - Represents time-of-day (14:30:45) without date information, with 12/24-hour formatting and time-period detection
-- **`ClockTimeRange`** - Represents time ranges for schedule management and time-based filtering
-- **`DartDateRange`** - Powerful date range operations with closed, open and half-open bounds, iteration by exact or calendar steps, overlap detection, and boundary calculations
+- **`ClockTimeInterval`** - Represents clock-time intervals for schedule management and time-based filtering
+- **`DateTimeInterval`** - Powerful date-time interval operations with closed, open and half-open bounds, iteration by exact or calendar steps, overlap detection, and boundary calculations
 - **`IsoDuration`** - Full ISO 8601 duration support with positive/negative durations, component-based operations and calendar-aware application to dates
 - **`WorkCalendar`** - Provides utilities for working days and holidays
 - **`ActivityScheduler`** - Provides utilities for finding available time slots for scheduling
@@ -59,11 +59,11 @@ New types for specific time-related operations:
 
 - **DST-Aware Operations**: Handle Daylight Saving Time transitions correctly, choosing between exact time and wall-clock (`wallClock: true`) arithmetic
 - **Calendar Arithmetic**: Month-end clamping for `addMonths`/`addYears` (Jan 31 + 1 month = Feb 28), `startOfWeek`/`endOfWeek` and `roundTo` to a time grid
-- **Testable Current Time**: `isFuture`, `isPast`, `ClockTime.now` and `DartDateRange.today` read the time from [`package:clock`][clock_link], so tests can fix it with `withClock` (add `clock` to your own pubspec, e.g. `dart pub add dev:clock`)
+- **Testable Current Time**: `isFuture`, `isPast`, `ClockTime.now` and `DateTimeInterval.today` read the time from [`package:clock`][clock_link], so tests can fix it with `withClock` (add `clock` to your own pubspec, e.g. `dart pub add dev:clock`)
 - **Granular Time Comparisons**: Compare dates/times at different precision levels (year, month, day, hour, etc.)
 - **ISO 8601 Compliance**: Full standard support for durations and week numbering, and calendar-aware application of an `IsoDuration` to a date (`P1D` keeps the clock time, `PT24H` adds 24 real hours)
 - **Flexible Formatting**: Multiple output formats for different use cases
-- **Comprehensive Range Operations**: Closed, open and half-open ranges, overlap detection, intersection, iteration through time periods by exact or calendar steps
+- **Comprehensive Interval Operations**: Closed, open and half-open intervals, overlap detection, intersection, iteration through time periods by exact or calendar steps
 - **Type Safety**: Immutable objects with clear APIs and extensive validation
 
 ## Installation
@@ -117,17 +117,17 @@ void main() {
   print(meetingTime.isAfternoon);                  // true
   print(meetingTime.minutesSinceMidnight);         // 870
   
-  final lunchBreak = ClockTimeRange(
+  final lunchBreak = ClockTimeInterval(
     start: ClockTime(12),
     end: ClockTime(13),
   );
-  final workHours = ClockTimeRange(
+  final workHours = ClockTimeInterval(
     start: ClockTime(9),
     end: ClockTime(17),
   );
   
-  // 📅 Date Ranges - Powerful range operations
-  final quarter = DartDateRange(
+  // 📅 Date-Time Intervals - Powerful interval operations
+  final quarter = DateTimeInterval(
     start: DateTime(2023, 7, 1),   // Q3 start
     end: DateTime(2023, 9, 30),    // Q3 end
   );
@@ -140,18 +140,18 @@ void main() {
     .where((date) => date.weekday == DateTime.monday)
     .toList();
 
-  // Half-open ranges: [start, end)
-  final week = DartDateRange(
+  // Half-open intervals: [start, end)
+  final week = DateTimeInterval(
     start: DateTime(2023, 6, 1),
     end: DateTime(2023, 6, 8),
-    bounds: RangeBounds.closedOpen,
+    bounds: IntervalBounds.closedOpen,
   );
   print(week);                               // [2023-06-01T00:00:00.000, 2023-06-08T00:00:00.000)
   print(week.includes(DateTime(2023, 6, 8))); // false
   print(week.dates.length);                  // 7
 
   // Calendar steps: monthly from January 31
-  final months = DartDateRange(
+  final months = DateTimeInterval(
     start: DateTime(2023, 1, 31),
     end: DateTime(2023, 4, 30),
   ).calendarStep(IsoDuration(months: 1));
@@ -196,7 +196,7 @@ void main() {
 
   // 📅 Activity Scheduler - Find available time slots
   final availableSlots = ActivityScheduler.findAvailableSlots(
-    period: DartDateRange(start: DateTime(2023, 6, 15), end: DateTime(2023, 6, 19)),
+    period: DateTimeInterval(start: DateTime(2023, 6, 15), end: DateTime(2023, 6, 19)),
     slotDuration: Duration(hours: 1),
     busySlots: [],
     maxSlots: 2,
@@ -266,7 +266,7 @@ DateTime(2023, 3, 31).subIsoDuration(IsoDuration(months: 1))          // 2023-02
 ```
 
 **Current Time**
-`isFuture`, `isPast`, `ClockTime.now()` and `DartDateRange.today()` read the current time from [`package:clock`][clock_link], so tests can fix it with `withClock`. `dart_time` does not re-export `package:clock`, so add it to your own pubspec to use `withClock` and `Clock.fixed` in your tests:
+`isFuture`, `isPast`, `ClockTime.now()` and `DateTimeInterval.today()` read the current time from [`package:clock`][clock_link], so tests can fix it with `withClock`. `dart_time` does not re-export `package:clock`, so add it to your own pubspec to use `withClock` and `Clock.fixed` in your tests:
 
 ```sh
 dart pub add dev:clock
@@ -278,7 +278,7 @@ import 'package:clock/clock.dart';
 withClock(Clock.fixed(DateTime(2023, 6, 15, 12)), () {
   DateTime(2023, 6, 16).isFuture  // true
   ClockTime.now()                 // 12:00
-  DartDateRange.today()           // [2023-06-15T00:00:00.000, 2023-06-15T23:59:59.999999]
+  DateTimeInterval.today()        // [2023-06-15T00:00:00.000, 2023-06-15T23:59:59.999999]
 });
 ```
 
@@ -334,38 +334,38 @@ time.isAfternoon                  // true
 time.addHours(2)                  // 4:30 PM
 ```
 
-#### `ClockTimeRange` - Time Ranges
+#### `ClockTimeInterval` - Clock-Time Intervals
 ```dart
-final workHours = ClockTimeRange(
+final workHours = ClockTimeInterval(
   start: ClockTime(9),   // 9:00 AM
   end: ClockTime(17),    // 5:00 PM
 );
 workHours.includes(DateTime.now());
 ```
 
-#### `DartDateRange` - Date Ranges
-Powerful date range operations:
+#### `DateTimeInterval` - Date-Time Intervals
+Powerful date-time interval operations:
 
 ```dart
-final quarter = DartDateRange(
+final quarter = DateTimeInterval(
   start: DateTime(2023, 7, 1),
   end: DateTime(2023, 9, 30),
 );
 
 quarter.duration.inDays         // 91
 quarter.includes(someDate)      // true/false
-quarter.dates.toList()          // All dates in range
-quarter.cross(otherRange)       // Check overlap
+quarter.dates.toList()          // All dates in the interval
+quarter.cross(otherInterval)    // Check overlap
 quarter.toString()              // [2023-07-01T00:00:00.000, 2023-09-30T00:00:00.000]
 ```
 
-Ranges are closed `[]` by default; `bounds` makes them `[)`, `(]` or `()`:
+Intervals are closed `[]` by default; `bounds` makes them `[)`, `(]` or `()`:
 
 ```dart
-final week = DartDateRange(
+final week = DateTimeInterval(
   start: DateTime(2023, 6, 1),
   end: DateTime(2023, 6, 8),
-  bounds: RangeBounds.closedOpen,  // [start, end)
+  bounds: IntervalBounds.closedOpen,  // [start, end)
 );
 week.includes(DateTime(2023, 6, 8))  // false
 week.startInclusive                  // true
@@ -373,14 +373,14 @@ week.endInclusive                    // false
 week.isEmpty                         // false
 week.dates.length                    // 7
 
-final nextWeek = DartDateRange(start: DateTime(2023, 6, 8), end: DateTime(2023, 6, 15));
+final nextWeek = DateTimeInterval(start: DateTime(2023, 6, 8), end: DateTime(2023, 6, 15));
 week.cross(nextWeek)                 // false: [a, b) and [b, c] do not overlap
 ```
 
 `step` moves by an exact `Duration`, `calendarStep` by an `IsoDuration` with calendar arithmetic, without accumulating the month-end clamp:
 
 ```dart
-DartDateRange(start: DateTime(2023, 1, 31), end: DateTime(2023, 5, 31))
+DateTimeInterval(start: DateTime(2023, 1, 31), end: DateTime(2023, 5, 31))
     .calendarStep(IsoDuration(months: 1))
 // 2023-01-31, 2023-02-28, 2023-03-31, 2023-04-30, 2023-05-31
 ```
@@ -428,7 +428,7 @@ Provides utilities for finding available time slots for scheduling activities, m
 
 ```dart
 final availableSlots = ActivityScheduler.findAvailableSlots(
-  period: DartDateRange(start: DateTime(2023, 6, 15), end: DateTime(2023, 6, 19)),
+  period: DateTimeInterval(start: DateTime(2023, 6, 15), end: DateTime(2023, 6, 19)),
   slotDuration: Duration(hours: 1),
   busySlots: [],
   workingHours: (date) => [workHours],

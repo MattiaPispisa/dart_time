@@ -4,22 +4,23 @@ import 'package:test/test.dart';
 import '../daylight_saving_days.dart';
 
 void main() {
-  group('ClockTimeRange', () {
+  group('ClockTimeInterval', () {
     final startTime = ClockTime(9, minute: 0);
     final endTime = ClockTime(17, minute: 30);
-    final dayShift = ClockTimeRange(start: ClockTime(9), end: ClockTime(17));
-    final nightShift = ClockTimeRange(start: ClockTime(22), end: ClockTime(6));
+    final dayShift = ClockTimeInterval(start: ClockTime(9), end: ClockTime(17));
+    final nightShift =
+        ClockTimeInterval(start: ClockTime(22), end: ClockTime(6));
 
     group('constructor', () {
-      test('should create valid ClockTimeRange', () {
-        final range = ClockTimeRange(start: startTime, end: endTime);
+      test('should create valid ClockTimeInterval', () {
+        final range = ClockTimeInterval(start: startTime, end: endTime);
 
         expect(range.start, equals(startTime));
         expect(range.end, equals(endTime));
       });
 
       test('should allow start time after end time (overnight range)', () {
-        final range = ClockTimeRange(
+        final range = ClockTimeInterval(
           start: ClockTime(22),
           end: ClockTime(6),
         );
@@ -50,7 +51,7 @@ void main() {
         });
 
         test('should handle edge case: midnight start and end', () {
-          final range = ClockTimeRange(
+          final range = ClockTimeInterval(
             start: ClockTime(0),
             end: ClockTime(23, minute: 59),
           );
@@ -63,7 +64,7 @@ void main() {
         });
 
         test('should handle equal start and end times', () {
-          final range = ClockTimeRange(
+          final range = ClockTimeInterval(
             start: ClockTime(12),
             end: ClockTime(12),
           );
@@ -117,7 +118,7 @@ void main() {
       });
 
       test('should end a night shift at 02:30 after 2023-03-26', () {
-        final range = ClockTimeRange(
+        final range = ClockTimeInterval(
           start: ClockTime(22),
           end: ClockTime(2, minute: 30),
         ).effectiveRange(DateTime(2023, 3, 26));
@@ -152,7 +153,7 @@ void main() {
         });
 
         test('should handle same start and end time', () {
-          final range = ClockTimeRange(
+          final range = ClockTimeInterval(
             start: ClockTime(12),
             end: ClockTime(12),
           );
@@ -161,7 +162,7 @@ void main() {
         });
 
         test('should handle minute precision', () {
-          final range = ClockTimeRange(
+          final range = ClockTimeInterval(
             start: ClockTime(9, minute: 30),
             end: ClockTime(17, minute: 45),
           );
@@ -203,7 +204,7 @@ void main() {
         });
 
         test('should handle overnight range crossing multiple days logic', () {
-          final range = ClockTimeRange(
+          final range = ClockTimeInterval(
             start: ClockTime(23),
             end: ClockTime(1),
           );
@@ -249,7 +250,7 @@ void main() {
         }
 
         test('should end a night shift at 02:30 after 2023-03-26', () {
-          final range = ClockTimeRange(
+          final range = ClockTimeInterval(
             start: ClockTime(22),
             end: ClockTime(2, minute: 30),
           );
@@ -258,7 +259,7 @@ void main() {
           expect(range.includes(DateTime(2023, 3, 27, 3)), isFalse);
         });
         test('should start a night shift at 02:30 before 2023-03-27', () {
-          final range = ClockTimeRange(
+          final range = ClockTimeInterval(
             start: ClockTime(2, minute: 30),
             end: ClockTime(1),
           );
@@ -272,7 +273,7 @@ void main() {
 
     group('toString', () {
       test('should format toString correctly', () {
-        final range = ClockTimeRange(start: startTime, end: endTime);
+        final range = ClockTimeInterval(start: startTime, end: endTime);
         final result = range.toString();
 
         expect(result, contains('start:'));
@@ -284,23 +285,23 @@ void main() {
 
     group('equality and hashCode', () {
       test('should be equal when start and end match', () {
-        final range1 = ClockTimeRange(start: startTime, end: endTime);
-        final range2 = ClockTimeRange(start: startTime, end: endTime);
+        final range1 = ClockTimeInterval(start: startTime, end: endTime);
+        final range2 = ClockTimeInterval(start: startTime, end: endTime);
 
         expect(range1, equals(range2));
         expect(range1.hashCode, equals(range2.hashCode));
       });
 
       test('should not be equal when start differs', () {
-        final range1 = ClockTimeRange(start: startTime, end: endTime);
-        final range2 = ClockTimeRange(start: ClockTime(10), end: endTime);
+        final range1 = ClockTimeInterval(start: startTime, end: endTime);
+        final range2 = ClockTimeInterval(start: ClockTime(10), end: endTime);
 
         expect(range1, isNot(equals(range2)));
       });
 
       test('should not be equal when end differs', () {
-        final range1 = ClockTimeRange(start: startTime, end: endTime);
-        final range2 = ClockTimeRange(start: startTime, end: ClockTime(18));
+        final range1 = ClockTimeInterval(start: startTime, end: endTime);
+        final range2 = ClockTimeInterval(start: startTime, end: ClockTime(18));
 
         expect(range1, isNot(equals(range2)));
       });
