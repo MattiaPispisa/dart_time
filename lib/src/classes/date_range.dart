@@ -87,8 +87,8 @@ class DartDateRange {
   /// parse [json] to [DartDateRange]
   ///
   /// `bounds` is the name of a [RangeBounds] value; when it is missing the
-  /// range is [RangeBounds.closed], so JSON written before the bounds
-  /// existed is still read. An unknown `bounds` throws the [ArgumentError]
+  /// range is [RangeBounds.closed].
+  /// An unknown `bounds` throws the [ArgumentError]
   /// of [EnumByName.byName].
   ///
   /// Example:
@@ -402,8 +402,6 @@ class DartDateRange {
 
   /// get the dates in the range, one per calendar day,
   /// at the time of [start].
-  ///
-  /// The same as [calendarStep] with `ISODuration(days: 1)`.
   ///
   /// Unlike [step] with `Duration(days: 1)`, it moves by calendar days,
   /// so across a daylight saving change (a day of 23 or 25 hours) the time
