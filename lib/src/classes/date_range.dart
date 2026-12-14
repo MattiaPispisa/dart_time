@@ -548,11 +548,64 @@ class DartDateRange {
     );
   }
 
-  /// check if the range is multiple days
-  bool get isMultiDay => !start.isSameDay(end);
+  /// Whether the range includes dates of more than one day.
+  ///
+  /// It is the opposite of [isSingleDay], which describes how the [bounds]
+  /// are read.
+  ///
+  /// **Example:**
+  /// ```dart
+  /// final range = DartDateRange(
+  ///   start: DateTime(2023, 6, 1),
+  ///   end: DateTime(2023, 6, 2),
+  /// );
+  ///
+  /// range.isMultiDay; // true: [2023-06-01 00:00, 2023-06-02 00:00]
+  /// range.copyWith(bounds: RangeBounds.closedOpen).isMultiDay; // false
+  /// ```
+  bool get isMultiDay => !isSingleDay;
 
-  /// check if the range is single day
-  bool get isSingleDay => start.isSameDay(end);
+  /// Whether all the dates included in the range are on the same day.
+  ///
+  /// The [bounds] are respected: the first included date is [start], or
+  /// [start] plus one microsecond if it is excluded, and the last included
+  /// date is [end], or [end] minus one microsecond if it is excluded. The
+  /// range is single-day when these two dates are on the same day (see
+  /// [DateTimeHelper.isSameDay]). For a closed range they are [start]
+  /// and [end].
+  ///
+  /// An empty range (see [isEmpty]) includes no date: it is single-day,
+  /// because its [start] and [end] are the same instant. The same holds
+  /// when the first included date is after the last, that is for a range
+  /// with no date at microsecond resolution, such as the open range
+  /// `(2023-05-31 23:59:59.999999, 2023-06-01 00:00)`.
+  ///
+  /// **Example:**
+  /// ```dart
+  /// final range = DartDateRange(
+  ///   start: DateTime(2023, 6, 1),
+  ///   end: DateTime(2023, 6, 2),
+  ///   bounds: RangeBounds.closedOpen,
+  /// );
+  ///
+  /// range.isSingleDay; // true: [2023-06-01 00:00, 2023-06-02 00:00)
+  /// range.copyWith(bounds: RangeBounds.closed).isSingleDay; // false
+  /// ```
+  bool get isSingleDay {
+    if (isEmpty) {
+      return start.isSameDay(end);
+    }
+
+    const microsecond = Duration(microseconds: 1);
+    final first = startInclusive ? start : start.add(microsecond);
+    final last = endInclusive ? end : end.subtract(microsecond);
+
+    if (first.isAfter(last)) {
+      return true;
+    }
+
+    return first.isSameDay(last);
+  }
 
   /// extend the range by [before] and [after], keeping the [bounds]
   DartDateRange extend({

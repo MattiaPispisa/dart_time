@@ -1101,6 +1101,114 @@ void main() {
           });
         }
       });
+
+      group('bounds', () {
+        final midnight = DateTime(2023, 6);
+        final nextMidnight = DateTime(2023, 6, 2);
+
+        test('should be single day for [00:00, next 00:00)', () {
+          final range = DartDateRange(
+            start: midnight,
+            end: nextMidnight,
+            bounds: RangeBounds.closedOpen,
+          );
+
+          expect(range.isSingleDay, isTrue);
+          expect(range.isMultiDay, isFalse);
+        });
+
+        test('should be multi-day for [00:00, next 00:00]', () {
+          final range = DartDateRange(start: midnight, end: nextMidnight);
+
+          expect(range.isSingleDay, isFalse);
+          expect(range.isMultiDay, isTrue);
+        });
+
+        test('should be single day for (previous 23:59:59.999999, 23:00]', () {
+          final range = DartDateRange(
+            start: DateTime(2023, 5, 31, 23, 59, 59, 999, 999),
+            end: DateTime(2023, 6, 1, 23),
+            bounds: RangeBounds.openClosed,
+          );
+
+          expect(range.isSingleDay, isTrue);
+          expect(range.isMultiDay, isFalse);
+          expect(
+            range.copyWith(bounds: RangeBounds.closed).isMultiDay,
+            isTrue,
+          );
+        });
+
+        test('should exclude both ends of an open range', () {
+          final range = DartDateRange(
+            start: DateTime(2023, 5, 31, 23, 59, 59, 999, 999),
+            end: nextMidnight,
+            bounds: RangeBounds.open,
+          );
+
+          expect(range.isSingleDay, isTrue);
+          expect(range.isMultiDay, isFalse);
+          expect(
+            range.copyWith(bounds: RangeBounds.closedOpen).isMultiDay,
+            isTrue,
+          );
+          expect(
+            range.copyWith(bounds: RangeBounds.openClosed).isMultiDay,
+            isTrue,
+          );
+        });
+
+        test('should be single day for an empty range', () {
+          final range = DartDateRange(
+            start: midnight,
+            end: midnight,
+            bounds: RangeBounds.open,
+          );
+
+          expect(range.isEmpty, isTrue);
+          expect(range.isSingleDay, isTrue);
+          expect(range.isMultiDay, isFalse);
+        });
+
+        test('should respect the bounds with UTC dates', () {
+          final range = DartDateRange(
+            start: DateTime.utc(2023, 6),
+            end: DateTime.utc(2023, 6, 2),
+            bounds: RangeBounds.closedOpen,
+          );
+
+          expect(range.isSingleDay, isTrue);
+          expect(range.isMultiDay, isFalse);
+          expect(
+            range.copyWith(bounds: RangeBounds.closed).isMultiDay,
+            isTrue,
+          );
+        });
+
+        test('should be multi-day for an open range over several days', () {
+          final range = DartDateRange(
+            start: midnight,
+            end: DateTime(2023, 6, 5),
+            bounds: RangeBounds.open,
+          );
+
+          expect(range.isMultiDay, isTrue);
+          expect(range.isSingleDay, isFalse);
+        });
+
+        test('should be single day for a range with no microsecond', () {
+          // (23:59:59.999999, 00:00) includes no date at µs resolution
+          final range = DartDateRange(
+            start: DateTime(2023, 5, 31, 23, 59, 59, 999, 999),
+            end: midnight,
+            bounds: RangeBounds.open,
+          );
+
+          expect(range.isEmpty, isFalse);
+          expect(range.isSingleDay, isTrue);
+          expect(range.isMultiDay, isFalse);
+        });
+      });
     });
 
     group('extend', () {
@@ -1929,12 +2037,10 @@ void main() {
       });
 
       group('duration and days', () {
-        test('should not depend on the bounds', () {
+        test('duration should not depend on the bounds', () {
           final open = range(a, b, RangeBounds.open);
 
           expect(open.duration, range(a, b).duration);
-          expect(open.isMultiDay, isTrue);
-          expect(range(a, a, RangeBounds.open).isSingleDay, isTrue);
           expect(range(a, a, RangeBounds.open).duration, Duration.zero);
         });
       });
