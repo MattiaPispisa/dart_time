@@ -13,8 +13,8 @@ void main() {
         expect(values, contains(TimeGranularity.hour));
         expect(values, contains(TimeGranularity.minute));
         expect(values, contains(TimeGranularity.second));
-        expect(values, contains(TimeGranularity.milliseconds));
-        expect(values, contains(TimeGranularity.microseconds));
+        expect(values, contains(TimeGranularity.millisecond));
+        expect(values, contains(TimeGranularity.microsecond));
         expect(values.length, equals(8));
       });
       test('should maintain correct enum ordering', () {
@@ -26,8 +26,8 @@ void main() {
         expect(values[3], equals(TimeGranularity.hour));
         expect(values[4], equals(TimeGranularity.minute));
         expect(values[5], equals(TimeGranularity.second));
-        expect(values[6], equals(TimeGranularity.milliseconds));
-        expect(values[7], equals(TimeGranularity.microseconds));
+        expect(values[6], equals(TimeGranularity.millisecond));
+        expect(values[7], equals(TimeGranularity.microsecond));
       });
     });
 
@@ -41,8 +41,8 @@ void main() {
         expect(TimeGranularity.hour.isYear, isFalse);
         expect(TimeGranularity.minute.isYear, isFalse);
         expect(TimeGranularity.second.isYear, isFalse);
-        expect(TimeGranularity.milliseconds.isYear, isFalse);
-        expect(TimeGranularity.microseconds.isYear, isFalse);
+        expect(TimeGranularity.millisecond.isYear, isFalse);
+        expect(TimeGranularity.microsecond.isYear, isFalse);
       });
     });
 
@@ -56,8 +56,8 @@ void main() {
         expect(TimeGranularity.hour.isMonth, isFalse);
         expect(TimeGranularity.minute.isMonth, isFalse);
         expect(TimeGranularity.second.isMonth, isFalse);
-        expect(TimeGranularity.milliseconds.isMonth, isFalse);
-        expect(TimeGranularity.microseconds.isMonth, isFalse);
+        expect(TimeGranularity.millisecond.isMonth, isFalse);
+        expect(TimeGranularity.microsecond.isMonth, isFalse);
       });
     });
 
@@ -71,8 +71,8 @@ void main() {
         expect(TimeGranularity.hour.isDay, isFalse);
         expect(TimeGranularity.minute.isDay, isFalse);
         expect(TimeGranularity.second.isDay, isFalse);
-        expect(TimeGranularity.milliseconds.isDay, isFalse);
-        expect(TimeGranularity.microseconds.isDay, isFalse);
+        expect(TimeGranularity.millisecond.isDay, isFalse);
+        expect(TimeGranularity.microsecond.isDay, isFalse);
       });
     });
 
@@ -86,8 +86,8 @@ void main() {
         expect(TimeGranularity.day.isHour, isFalse);
         expect(TimeGranularity.minute.isHour, isFalse);
         expect(TimeGranularity.second.isHour, isFalse);
-        expect(TimeGranularity.milliseconds.isHour, isFalse);
-        expect(TimeGranularity.microseconds.isHour, isFalse);
+        expect(TimeGranularity.millisecond.isHour, isFalse);
+        expect(TimeGranularity.microsecond.isHour, isFalse);
       });
     });
 
@@ -101,8 +101,8 @@ void main() {
         expect(TimeGranularity.day.isMinute, isFalse);
         expect(TimeGranularity.hour.isMinute, isFalse);
         expect(TimeGranularity.second.isMinute, isFalse);
-        expect(TimeGranularity.milliseconds.isMinute, isFalse);
-        expect(TimeGranularity.microseconds.isMinute, isFalse);
+        expect(TimeGranularity.millisecond.isMinute, isFalse);
+        expect(TimeGranularity.microsecond.isMinute, isFalse);
       });
     });
 
@@ -116,38 +116,38 @@ void main() {
         expect(TimeGranularity.day.isSecond, isFalse);
         expect(TimeGranularity.hour.isSecond, isFalse);
         expect(TimeGranularity.minute.isSecond, isFalse);
-        expect(TimeGranularity.milliseconds.isSecond, isFalse);
-        expect(TimeGranularity.microseconds.isSecond, isFalse);
+        expect(TimeGranularity.millisecond.isSecond, isFalse);
+        expect(TimeGranularity.microsecond.isSecond, isFalse);
       });
     });
 
-    group('isMilliseconds', () {
-      test('should return true for milliseconds granularity', () {
-        expect(TimeGranularity.milliseconds.isMilliseconds, isTrue);
+    group('isMillisecond', () {
+      test('should return true for millisecond granularity', () {
+        expect(TimeGranularity.millisecond.isMillisecond, isTrue);
       });
-      test('should return false for non-milliseconds granularities', () {
-        expect(TimeGranularity.year.isMilliseconds, isFalse);
-        expect(TimeGranularity.month.isMilliseconds, isFalse);
-        expect(TimeGranularity.day.isMilliseconds, isFalse);
-        expect(TimeGranularity.hour.isMilliseconds, isFalse);
-        expect(TimeGranularity.minute.isMilliseconds, isFalse);
-        expect(TimeGranularity.second.isMilliseconds, isFalse);
-        expect(TimeGranularity.microseconds.isMilliseconds, isFalse);
+      test('should return false for non-millisecond granularities', () {
+        expect(TimeGranularity.year.isMillisecond, isFalse);
+        expect(TimeGranularity.month.isMillisecond, isFalse);
+        expect(TimeGranularity.day.isMillisecond, isFalse);
+        expect(TimeGranularity.hour.isMillisecond, isFalse);
+        expect(TimeGranularity.minute.isMillisecond, isFalse);
+        expect(TimeGranularity.second.isMillisecond, isFalse);
+        expect(TimeGranularity.microsecond.isMillisecond, isFalse);
       });
     });
 
-    group('isMicroseconds', () {
-      test('should return true for microseconds granularity', () {
-        expect(TimeGranularity.microseconds.isMicroseconds, isTrue);
+    group('isMicrosecond', () {
+      test('should return true for microsecond granularity', () {
+        expect(TimeGranularity.microsecond.isMicrosecond, isTrue);
       });
-      test('should return false for non-microseconds granularities', () {
-        expect(TimeGranularity.year.isMicroseconds, isFalse);
-        expect(TimeGranularity.month.isMicroseconds, isFalse);
-        expect(TimeGranularity.day.isMicroseconds, isFalse);
-        expect(TimeGranularity.hour.isMicroseconds, isFalse);
-        expect(TimeGranularity.minute.isMicroseconds, isFalse);
-        expect(TimeGranularity.second.isMicroseconds, isFalse);
-        expect(TimeGranularity.milliseconds.isMicroseconds, isFalse);
+      test('should return false for non-microsecond granularities', () {
+        expect(TimeGranularity.year.isMicrosecond, isFalse);
+        expect(TimeGranularity.month.isMicrosecond, isFalse);
+        expect(TimeGranularity.day.isMicrosecond, isFalse);
+        expect(TimeGranularity.hour.isMicrosecond, isFalse);
+        expect(TimeGranularity.minute.isMicrosecond, isFalse);
+        expect(TimeGranularity.second.isMicrosecond, isFalse);
+        expect(TimeGranularity.millisecond.isMicrosecond, isFalse);
       });
     });
 
@@ -160,8 +160,8 @@ void main() {
           hour: () => 'hour_result',
           minute: () => 'minute_result',
           second: () => 'second_result',
-          milliseconds: () => 'milliseconds_result',
-          microseconds: () => 'microseconds_result',
+          millisecond: () => 'millisecond_result',
+          microsecond: () => 'microsecond_result',
         );
 
         expect(result, equals('year_result'));
@@ -174,8 +174,8 @@ void main() {
           hour: () => 'hour_result',
           minute: () => 'minute_result',
           second: () => 'second_result',
-          milliseconds: () => 'milliseconds_result',
-          microseconds: () => 'microseconds_result',
+          millisecond: () => 'millisecond_result',
+          microsecond: () => 'microsecond_result',
         );
 
         expect(result, equals('month_result'));
@@ -188,8 +188,8 @@ void main() {
           hour: () => 'hour_result',
           minute: () => 'minute_result',
           second: () => 'second_result',
-          milliseconds: () => 'milliseconds_result',
-          microseconds: () => 'microseconds_result',
+          millisecond: () => 'millisecond_result',
+          microsecond: () => 'microsecond_result',
         );
 
         expect(result, equals('day_result'));
@@ -202,8 +202,8 @@ void main() {
           hour: () => 'hour_result',
           minute: () => 'minute_result',
           second: () => 'second_result',
-          milliseconds: () => 'milliseconds_result',
-          microseconds: () => 'microseconds_result',
+          millisecond: () => 'millisecond_result',
+          microsecond: () => 'microsecond_result',
         );
 
         expect(result, equals('hour_result'));
@@ -216,8 +216,8 @@ void main() {
           hour: () => 'hour_result',
           minute: () => 'minute_result',
           second: () => 'second_result',
-          milliseconds: () => 'milliseconds_result',
-          microseconds: () => 'microseconds_result',
+          millisecond: () => 'millisecond_result',
+          microsecond: () => 'microsecond_result',
         );
 
         expect(result, equals('minute_result'));
@@ -230,39 +230,39 @@ void main() {
           hour: () => 'hour_result',
           minute: () => 'minute_result',
           second: () => 'second_result',
-          milliseconds: () => 'milliseconds_result',
-          microseconds: () => 'microseconds_result',
+          millisecond: () => 'millisecond_result',
+          microsecond: () => 'microsecond_result',
         );
 
         expect(result, equals('second_result'));
       });
-      test('should map milliseconds granularity correctly', () {
-        final result = TimeGranularity.milliseconds.map<String>(
+      test('should map millisecond granularity correctly', () {
+        final result = TimeGranularity.millisecond.map<String>(
           year: () => 'year_result',
           month: () => 'month_result',
           day: () => 'day_result',
           hour: () => 'hour_result',
           minute: () => 'minute_result',
           second: () => 'second_result',
-          milliseconds: () => 'milliseconds_result',
-          microseconds: () => 'microseconds_result',
+          millisecond: () => 'millisecond_result',
+          microsecond: () => 'microsecond_result',
         );
 
-        expect(result, equals('milliseconds_result'));
+        expect(result, equals('millisecond_result'));
       });
-      test('should map microseconds granularity correctly', () {
-        final result = TimeGranularity.microseconds.map<String>(
+      test('should map microsecond granularity correctly', () {
+        final result = TimeGranularity.microsecond.map<String>(
           year: () => 'year_result',
           month: () => 'month_result',
           day: () => 'day_result',
           hour: () => 'hour_result',
           minute: () => 'minute_result',
           second: () => 'second_result',
-          milliseconds: () => 'milliseconds_result',
-          microseconds: () => 'microseconds_result',
+          millisecond: () => 'millisecond_result',
+          microsecond: () => 'microsecond_result',
         );
 
-        expect(result, equals('microseconds_result'));
+        expect(result, equals('microsecond_result'));
       });
       test('should map with different return types', () {
         final intResult = TimeGranularity.day.map<int>(
@@ -272,8 +272,8 @@ void main() {
           hour: () => 4,
           minute: () => 5,
           second: () => 6,
-          milliseconds: () => 7,
-          microseconds: () => 8,
+          millisecond: () => 7,
+          microsecond: () => 8,
         );
 
         expect(intResult, equals(3));
@@ -287,8 +287,8 @@ void main() {
           hour: () => ['hour', 'time'],
           minute: () => ['minute'],
           second: () => ['second'],
-          milliseconds: () => ['milliseconds'],
-          microseconds: () => ['microseconds'],
+          millisecond: () => ['millisecond'],
+          microsecond: () => ['microsecond'],
         );
 
         expect(listResult, equals(['hour', 'time']));
@@ -306,8 +306,8 @@ void main() {
             hour: () => 'hour',
             minute: () => 'minute',
             second: () => 'second',
-            milliseconds: () => 'milliseconds',
-            microseconds: () => 'microseconds',
+            millisecond: () => 'millisecond',
+            microsecond: () => 'microsecond',
           );
           results.add(result);
         }
@@ -321,8 +321,8 @@ void main() {
             'hour',
             'minute',
             'second',
-            'milliseconds',
-            'microseconds',
+            'millisecond',
+            'microsecond',
           ]),
         );
       });

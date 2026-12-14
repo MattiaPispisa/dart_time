@@ -3,9 +3,9 @@ import 'package:test/test.dart';
 
 void main() {
   group('DurationHelper', () {
-    group('parseISO', () {
+    group('parseIso', () {
       test('should parse basic ISO duration', () {
-        final duration = DurationHelper.parseISO('P1DT2H3M4S');
+        final duration = DurationHelper.parseIso('P1DT2H3M4S');
 
         expect(duration.inDays, equals(1));
         expect(duration.inHours % 24, equals(2));
@@ -13,44 +13,44 @@ void main() {
         expect(duration.inSeconds % 60, equals(4));
       });
       test('should parse duration with weeks', () {
-        final duration = DurationHelper.parseISO('P2W');
+        final duration = DurationHelper.parseIso('P2W');
 
         expect(duration.inDays, equals(14)); // 2 weeks = 14 days
       });
       test('should parse duration with weeks and days', () {
-        final duration = DurationHelper.parseISO('P1W3D');
+        final duration = DurationHelper.parseIso('P1W3D');
 
         expect(duration.inDays, equals(10)); // 1 week + 3 days = 10 days
       });
       test('should ignore years and months', () {
-        final duration = DurationHelper.parseISO('P1Y2M3DT4H');
+        final duration = DurationHelper.parseIso('P1Y2M3DT4H');
 
         expect(duration.inDays, equals(3)); // Years and months ignored
         expect(duration.inHours % 24, equals(4));
       });
       test('should throw ArgumentError for invalid format', () {
-        expect(() => DurationHelper.parseISO('invalid'), throwsArgumentError);
-        expect(() => DurationHelper.parseISO('PDT'), throwsArgumentError);
-        expect(() => DurationHelper.parseISO('P'), throwsArgumentError);
+        expect(() => DurationHelper.parseIso('invalid'), throwsArgumentError);
+        expect(() => DurationHelper.parseIso('PDT'), throwsArgumentError);
+        expect(() => DurationHelper.parseIso('P'), throwsArgumentError);
       });
       test('should parse a fraction', () {
         expect(
-          DurationHelper.parseISO('PT0.5S'),
+          DurationHelper.parseIso('PT0.5S'),
           equals(const Duration(milliseconds: 500)),
         );
         expect(
-          DurationHelper.parseISO('PT1.5H'),
+          DurationHelper.parseIso('PT1.5H'),
           equals(const Duration(hours: 1, minutes: 30)),
         );
         expect(
-          DurationHelper.parseISO('-PT0.000001S'),
+          DurationHelper.parseIso('-PT0.000001S'),
           equals(const Duration(microseconds: -1)),
         );
       });
     });
 
     group('toIsoDuration', () {
-      test('should convert Duration to ISODuration', () {
+      test('should convert Duration to IsoDuration', () {
         const duration = Duration(days: 5, hours: 3, minutes: 30, seconds: 45);
         final isoDuration = duration.toIsoDuration();
 
@@ -126,7 +126,7 @@ void main() {
         const originalDuration =
             Duration(days: 5, hours: 3, minutes: 30, seconds: 45);
         final isoString = originalDuration.toIsoString();
-        final parsedDuration = DurationHelper.parseISO(isoString);
+        final parsedDuration = DurationHelper.parseIso(isoString);
 
         expect(parsedDuration, equals(originalDuration));
       });
@@ -141,11 +141,11 @@ void main() {
         );
 
         expect(
-          DurationHelper.parseISO(originalDuration.toIsoString()),
+          DurationHelper.parseIso(originalDuration.toIsoString()),
           equals(originalDuration),
         );
         expect(
-          DurationHelper.parseISO((-originalDuration).toIsoString()),
+          DurationHelper.parseIso((-originalDuration).toIsoString()),
           equals(-originalDuration),
         );
       });

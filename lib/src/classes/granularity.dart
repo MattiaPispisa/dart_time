@@ -35,12 +35,12 @@ enum TimeGranularity {
   /// second - compare by year, month, day, hour, minute, and second
   second,
 
-  /// milliseconds - compare by year, month, day, hour, minute,
+  /// millisecond - compare by year, month, day, hour, minute,
   /// second, and millisecond
-  milliseconds,
+  millisecond,
 
-  /// microseconds - finest granularity, compare all components
-  microseconds,
+  /// microsecond - finest granularity, compare all components
+  microsecond,
 }
 
 /// Helper methods for [TimeGranularity]
@@ -63,11 +63,11 @@ extension TimeGranularityHelper on TimeGranularity {
   /// check if the granularity is second
   bool get isSecond => this == TimeGranularity.second;
 
-  /// check if the granularity is milliseconds
-  bool get isMilliseconds => this == TimeGranularity.milliseconds;
+  /// check if the granularity is millisecond
+  bool get isMillisecond => this == TimeGranularity.millisecond;
 
-  /// check if the granularity is microseconds
-  bool get isMicroseconds => this == TimeGranularity.microseconds;
+  /// check if the granularity is microsecond
+  bool get isMicrosecond => this == TimeGranularity.microsecond;
 
   /// map the granularity
   ///
@@ -82,8 +82,8 @@ extension TimeGranularityHelper on TimeGranularity {
   ///   hour: () => 'Hourly precision',
   ///   minute: () => 'Minute precision',
   ///   second: () => 'Second precision',
-  ///   milliseconds: () => 'Millisecond precision',
-  ///   microseconds: () => 'Microsecond precision',
+  ///   millisecond: () => 'Millisecond precision',
+  ///   microsecond: () => 'Microsecond precision',
   /// );
   /// // Returns: "Daily precision"
   /// ```
@@ -94,8 +94,8 @@ extension TimeGranularityHelper on TimeGranularity {
     required T Function() hour,
     required T Function() minute,
     required T Function() second,
-    required T Function() milliseconds,
-    required T Function() microseconds,
+    required T Function() millisecond,
+    required T Function() microsecond,
   }) {
     switch (this) {
       case TimeGranularity.year:
@@ -110,10 +110,10 @@ extension TimeGranularityHelper on TimeGranularity {
         return minute();
       case TimeGranularity.second:
         return second();
-      case TimeGranularity.milliseconds:
-        return milliseconds();
-      case TimeGranularity.microseconds:
-        return microseconds();
+      case TimeGranularity.millisecond:
+        return millisecond();
+      case TimeGranularity.microsecond:
+        return microsecond();
     }
   }
 }

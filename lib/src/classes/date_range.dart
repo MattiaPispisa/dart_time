@@ -426,13 +426,13 @@ class DartDateRange {
   /// weekend.copyWith(bounds: RangeBounds.closedOpen).dates.toList();
   /// // [2023-06-03 00:00:00.000]
   /// ```
-  Iterable<DateTime> get dates => calendarStep(ISODuration(days: 1));
+  Iterable<DateTime> get dates => calendarStep(IsoDuration(days: 1));
 
   /// Generate DateTime instances within the range, moving from [start] by
   /// the calendar [step].
   ///
   /// Unlike [step], which adds an exact [Duration], the [step] is applied
-  /// with the calendar arithmetic of [ISODuration.addTo]: months are
+  /// with the calendar arithmetic of [IsoDuration.addTo]: months are
   /// clamped to the end of the month, and weeks and days are calendar days
   /// that keep the clock time across a daylight saving change. Hours,
   /// minutes, seconds, milliseconds and microseconds are exact time.
@@ -457,17 +457,17 @@ class DartDateRange {
   ///   end: DateTime(2023, 12, 31),
   /// );
   ///
-  /// year.calendarStep(ISODuration(months: 1)).take(4).toList();
+  /// year.calendarStep(IsoDuration(months: 1)).take(4).toList();
   /// // [2023-01-31, 2023-02-28, 2023-03-31, 2023-04-30]
   ///
   /// // Europe/Rome, across the change to summer time (2023-03-26)
   /// DartDateRange(
   ///   start: DateTime(2023, 3, 20, 14, 30),
   ///   end: DateTime(2023, 4, 3, 14, 30),
-  /// ).calendarStep(ISODuration(weeks: 1)).toList();
+  /// ).calendarStep(IsoDuration(weeks: 1)).toList();
   /// // [2023-03-20 14:30, 2023-03-27 14:30, 2023-04-03 14:30]
   /// ```
-  Iterable<DateTime> calendarStep(ISODuration step) {
+  Iterable<DateTime> calendarStep(IsoDuration step) {
     if (step.isZero || step.isNegative) {
       throw _DartDateRangeError.calendarStepNotPositiveError(step);
     }
@@ -475,7 +475,7 @@ class DartDateRange {
     return _calendarStep(step);
   }
 
-  Iterable<DateTime> _calendarStep(ISODuration step) sync* {
+  Iterable<DateTime> _calendarStep(IsoDuration step) sync* {
     for (var i = startInclusive ? 0 : 1;; i++) {
       final date = start.addIsoDuration(step * i);
       if (endInclusive ? date.isAfter(end) : !date.isBefore(end)) {
@@ -697,7 +697,7 @@ abstract class _DartDateRangeError {
         'Step duration must be positive',
       );
 
-  static ArgumentError calendarStepNotPositiveError(ISODuration step) =>
+  static ArgumentError calendarStepNotPositiveError(IsoDuration step) =>
       ArgumentError.value(
         step,
         'step',

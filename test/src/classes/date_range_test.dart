@@ -775,7 +775,7 @@ void main() {
           );
 
           expect(
-            range.calendarStep(ISODuration(months: 1)).toList(),
+            range.calendarStep(IsoDuration(months: 1)).toList(),
             equals([
               DateTime(2023, 1, 31),
               DateTime(2023, 2, 28),
@@ -798,7 +798,7 @@ void main() {
             start: DateTime(2023, 6, 1, 10),
             end: DateTime(2023, 6, 5, 15, 30),
           );
-          final dates = range.calendarStep(ISODuration(days: 1)).toList();
+          final dates = range.calendarStep(IsoDuration(days: 1)).toList();
 
           expect(dates, equals(range.dates.toList()));
           expect(dates.length, equals(5));
@@ -811,7 +811,7 @@ void main() {
           );
 
           expect(
-            range.calendarStep(ISODuration(days: 1, hours: 12)).toList(),
+            range.calendarStep(IsoDuration(days: 1, hours: 12)).toList(),
             equals([
               DateTime(2023, 6),
               DateTime(2023, 6, 2, 12),
@@ -828,7 +828,7 @@ void main() {
           );
 
           expect(
-            range.calendarStep(ISODuration(weeks: 1)).toList(),
+            range.calendarStep(IsoDuration(weeks: 1)).toList(),
             equals([
               DateTime(2023, 6),
               DateTime(2023, 6, 8),
@@ -844,7 +844,7 @@ void main() {
           );
 
           expect(
-            range.calendarStep(ISODuration(days: 1)).take(2).toList(),
+            range.calendarStep(IsoDuration(days: 1)).take(2).toList(),
             equals([DateTime(2023, 6), DateTime(2023, 6, 2)]),
           );
         });
@@ -852,7 +852,7 @@ void main() {
         group('bounds', () {
           final from = DateTime(2023, 6);
           final to = DateTime(2023, 6, 3);
-          final step = ISODuration(days: 1);
+          final step = IsoDuration(days: 1);
 
           test('[) skips end', () {
             final range = DartDateRange(
@@ -935,32 +935,32 @@ void main() {
 
           test('zero throws ArgumentError', () {
             expect(
-              () => range.calendarStep(ISODuration()),
+              () => range.calendarStep(IsoDuration()),
               throwsArgumentError,
             );
           });
 
           test('negative throws ArgumentError', () {
             expect(
-              () => range.calendarStep(ISODuration(days: -1)),
+              () => range.calendarStep(IsoDuration(days: -1)),
               throwsArgumentError,
             );
             expect(
-              () => range.calendarStep(ISODuration.parse('-P1M')),
+              () => range.calendarStep(IsoDuration.parse('-P1M')),
               throwsArgumentError,
             );
           });
 
           test('mixed signs throw ArgumentError', () {
             expect(
-              () => range.calendarStep(ISODuration(months: 1, days: -1)),
+              () => range.calendarStep(IsoDuration(months: 1, days: -1)),
               throwsArgumentError,
             );
           });
 
           test('throws before the iteration', () {
             expect(
-              () => range.calendarStep(ISODuration()),
+              () => range.calendarStep(IsoDuration()),
               throwsA(
                 isA<ArgumentError>().having((e) => e.name, 'name', 'step'),
               ),
@@ -975,7 +975,7 @@ void main() {
             start: DateTime.utc(2023, 1, 31, 10),
             end: DateTime.utc(2023, 4, 30, 10).toLocal(),
           );
-          final dates = range.calendarStep(ISODuration(months: 1)).toList();
+          final dates = range.calendarStep(IsoDuration(months: 1)).toList();
 
           expect(
             dates,
@@ -997,7 +997,7 @@ void main() {
           );
 
           expect(
-            range.calendarStep(ISODuration(days: 1)).toList(),
+            range.calendarStep(IsoDuration(days: 1)).toList(),
             equals([DateTime(2023, 6, 1, 12), DateTime(2023, 6, 2, 12)]),
           );
         });
@@ -1009,7 +1009,7 @@ void main() {
             start: DateTime(2023, 3, 20, 14, 30),
             end: DateTime(2023, 11, 6, 14, 30),
           );
-          final dates = range.calendarStep(ISODuration(weeks: 1)).toList();
+          final dates = range.calendarStep(IsoDuration(weeks: 1)).toList();
 
           expect(dates.first, equals(DateTime(2023, 3, 20, 14, 30)));
           expect(dates.last, equals(DateTime(2023, 11, 6, 14, 30)));
@@ -1032,7 +1032,7 @@ void main() {
             );
 
             expect(
-              range.calendarStep(ISODuration(days: 1)).toList(),
+              range.calendarStep(IsoDuration(days: 1)).toList(),
               equals([
                 for (var days = -1; days <= 1; days++)
                   dstDate(day, days: days, hour: 10),

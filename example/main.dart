@@ -87,7 +87,7 @@ void main() {
   print('  Is negative? ${negativeDuration.isNegative}');
 
   // ISO 8601 parsing and formatting
-  final isoDuration = DurationHelper.parseISO('P3DT4H30M');
+  final isoDuration = DurationHelper.parseIso('P3DT4H30M');
   print('  Parsed ISO duration: ${isoDuration.hhmmss}');
   print('  Back to ISO: ${isoDuration.toIsoString()}');
 
@@ -176,9 +176,9 @@ void main() {
   print('🌍 ISO 8601 Durations:');
 
   // Create and parse ISO durations
-  final projectDuration = ISODuration(years: 1, months: 6, days: 15);
-  final maintenanceWindow = ISODuration.parse('PT4H30M');
-  final retroactive = ISODuration.parse('-P6M15DT2H'); // Negative duration
+  final projectDuration = IsoDuration(years: 1, months: 6, days: 15);
+  final maintenanceWindow = IsoDuration.parse('PT4H30M');
+  final retroactive = IsoDuration.parse('-P6M15DT2H'); // Negative duration
 
   print('  Project duration: ${projectDuration.toIso()}');
   print('  Maintenance window: ${maintenanceWindow.toIso()}');
@@ -285,7 +285,7 @@ void main() {
 
   print('📐 Calendar Durations and Range Bounds:');
 
-  final oneMonthOneDay = ISODuration(months: 1, days: 1);
+  final oneMonthOneDay = IsoDuration(months: 1, days: 1);
   print(
     '  Jan 31 + P1M1D: '
     '${DateTime(2023, 1, 31).addIsoDuration(oneMonthOneDay)}',
@@ -295,7 +295,7 @@ void main() {
   );
   print('  Negated: ${(-oneMonthOneDay).toIso()}');
   print('  Times 3: ${(oneMonthOneDay * 3).toIso()}');
-  final between = ISODuration.between(
+  final between = IsoDuration.between(
     DateTime(2023, 3, 25, 14, 30),
     DateTime(2023, 3, 26, 14, 30),
   );
@@ -313,7 +313,7 @@ void main() {
   final monthly = DartDateRange(
     start: DateTime(2023, 1, 31),
     end: DateTime(2023, 4, 30),
-  ).calendarStep(ISODuration(months: 1));
+  ).calendarStep(IsoDuration(months: 1));
   print('  Monthly from Jan 31: ${monthly.map((d) => d.day).toList()}');
 
   print('');

@@ -234,7 +234,7 @@ extension DateTimeHelper on DateTime {
   ///
   /// {@template dart_time.date_time.granularity}
   /// [granularity] is the granularity of the comparison,
-  /// default is [TimeGranularity.microseconds]
+  /// default is [TimeGranularity.microsecond]
   /// {@endtemplate}
   ///
   /// When one date is UTC and the other is local, [other] is first
@@ -243,7 +243,7 @@ extension DateTimeHelper on DateTime {
   /// [isGranularBefore], [isSameOrBefore] and the `isSame*` shortcuts.
   bool isGranularSame(
     DateTime other, [
-    TimeGranularity granularity = TimeGranularity.microseconds,
+    TimeGranularity granularity = TimeGranularity.microsecond,
   ]) {
     return granularity
         ._apply(this)
@@ -619,7 +619,7 @@ extension DateTimeHelper on DateTime {
   /// ```
   bool isSameOrAfter(
     DateTime other, [
-    TimeGranularity granularity = TimeGranularity.microseconds,
+    TimeGranularity granularity = TimeGranularity.microsecond,
   ]) {
     final self = granularity._apply(this);
     final otherApplied = granularity._apply(_toSameZone(other));
@@ -646,7 +646,7 @@ extension DateTimeHelper on DateTime {
   /// ```
   bool isGranularAfter(
     DateTime other, [
-    TimeGranularity granularity = TimeGranularity.microseconds,
+    TimeGranularity granularity = TimeGranularity.microsecond,
   ]) =>
       granularity._apply(this).isAfter(granularity._apply(_toSameZone(other)));
 
@@ -670,7 +670,7 @@ extension DateTimeHelper on DateTime {
   /// ```
   bool isGranularBefore(
     DateTime other, [
-    TimeGranularity granularity = TimeGranularity.microseconds,
+    TimeGranularity granularity = TimeGranularity.microsecond,
   ]) =>
       granularity._apply(this).isBefore(granularity._apply(_toSameZone(other)));
 
@@ -694,7 +694,7 @@ extension DateTimeHelper on DateTime {
   /// ```
   bool isSameOrBefore(
     DateTime other, [
-    TimeGranularity granularity = TimeGranularity.microseconds,
+    TimeGranularity granularity = TimeGranularity.microsecond,
   ]) {
     final self = granularity._apply(this);
     final otherApplied = granularity._apply(_toSameZone(other));
@@ -726,15 +726,15 @@ extension DateTimeHelper on DateTime {
   ///
   /// Example:
   /// ```dart
-  /// DateTime(2023, 1, 31).addIsoDuration(ISODuration.parse('P1M'));
+  /// DateTime(2023, 1, 31).addIsoDuration(IsoDuration.parse('P1M'));
   /// // 2023-02-28 (clamped)
   ///
   /// // Europe/Rome, the day of the change to summer time (23 hours)
   /// final date = DateTime(2023, 3, 25, 14, 30);
-  /// date.addIsoDuration(ISODuration.parse('P1D'));  // 2023-03-26 14:30
-  /// date.addIsoDuration(ISODuration.parse('PT24H')); // 2023-03-26 15:30
+  /// date.addIsoDuration(IsoDuration.parse('P1D'));  // 2023-03-26 14:30
+  /// date.addIsoDuration(IsoDuration.parse('PT24H')); // 2023-03-26 15:30
   /// ```
-  DateTime addIsoDuration(ISODuration duration) => duration.addTo(this);
+  DateTime addIsoDuration(IsoDuration duration) => duration.addTo(this);
 
   /// Returns `this` moved back by [duration], with calendar arithmetic.
   /// The same as `duration.subtractFrom(this)`.
@@ -743,10 +743,10 @@ extension DateTimeHelper on DateTime {
   ///
   /// Example:
   /// ```dart
-  /// DateTime(2023, 3, 31).subIsoDuration(ISODuration.parse('P1M'));
+  /// DateTime(2023, 3, 31).subIsoDuration(IsoDuration.parse('P1M'));
   /// // 2023-02-28 (clamped)
   /// ```
-  DateTime subIsoDuration(ISODuration duration) => duration.subtractFrom(this);
+  DateTime subIsoDuration(IsoDuration duration) => duration.subtractFrom(this);
 
   /// add [amount] years to `this`
   ///
@@ -1041,10 +1041,10 @@ extension _GranularityExt on TimeGranularity {
         millisecond: 0,
         microsecond: 0,
       ),
-      milliseconds: () => time.copyWith(
+      millisecond: () => time.copyWith(
         microsecond: 0,
       ),
-      microseconds: () => time,
+      microsecond: () => time,
     );
   }
 }
