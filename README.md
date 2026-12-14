@@ -50,18 +50,20 @@ New types for specific time-related operations:
 
 - **`ClockTime`** - Represents time-of-day (14:30:45) without date information, with 12/24-hour formatting and time-period detection
 - **`ClockTimeRange`** - Represents time ranges for schedule management and time-based filtering
-- **`DartDateRange`** - Powerful date range operations with iteration, overlap detection, and boundary calculations
-- **`ISODuration`** - Full ISO 8601 duration support with positive/negative durations and component-based operations
+- **`DartDateRange`** - Powerful date range operations with closed, open and half-open bounds, iteration by exact or calendar steps, overlap detection, and boundary calculations
+- **`ISODuration`** - Full ISO 8601 duration support with positive/negative durations, component-based operations and calendar-aware application to dates
 - **`WorkCalendar`** - Provides utilities for working days and holidays
 - **`ActivityScheduler`** - Provides utilities for finding available time slots for scheduling
 
 ### **Key Features**
 
-- **DST-Aware Operations**: Handle Daylight Saving Time transitions correctly
+- **DST-Aware Operations**: Handle Daylight Saving Time transitions correctly, choosing between exact time and wall-clock (`wallClock: true`) arithmetic
+- **Calendar Arithmetic**: Month-end clamping for `addMonths`/`addYears` (Jan 31 + 1 month = Feb 28), `startOfWeek`/`endOfWeek` and `roundTo` to a time grid
+- **Testable Current Time**: `isFuture`, `isPast`, `ClockTime.now` and `DartDateRange.today` read the time from [`package:clock`][clock_link], so tests can fix it with `withClock` (add `clock` to your own pubspec, e.g. `dart pub add dev:clock`)
 - **Granular Time Comparisons**: Compare dates/times at different precision levels (year, month, day, hour, etc.)
-- **ISO 8601 Compliance**: Full standard support for durations and week numbering
+- **ISO 8601 Compliance**: Full standard support for durations and week numbering, and calendar-aware application of an `ISODuration` to a date (`P1D` keeps the clock time, `PT24H` adds 24 real hours)
 - **Flexible Formatting**: Multiple output formats for different use cases
-- **Comprehensive Range Operations**: Overlap detection, intersection, iteration through time periods
+- **Comprehensive Range Operations**: Closed, open and half-open ranges, overlap detection, intersection, iteration through time periods by exact or calendar steps
 - **Type Safety**: Immutable objects with clear APIs and extensive validation
 
 ## Installation
@@ -89,6 +91,19 @@ void main() {
   print(date.quarter);           // 2 (second quarter)
   print(date.isLeapYear);        // false
   print(date.daysInMonth);       // 30
+  print(date.startOfWeek());     // 2023-06-12 00:00:00.000 (Monday)
+  print(date.endOfWeek());       // 2023-06-18 23:59:59.999999 (Sunday)
+  print(DateTime(2023, 6, 15, 10, 52).roundTo(Duration(minutes: 15)));
+  // 2023-06-15 10:45:00.000
+
+  // Month-end clamping
+  print(DateTime(2023, 1, 31).addMonths(1)); // 2023-02-28 00:00:00.000
+  print(DateTime(2024, 2, 29).addYears(1));  // 2025-02-28 00:00:00.000
+
+  // Daylight saving (Europe/Rome, March 26, 2023 lasts 23 hours)
+  final beforeDst = DateTime(2023, 3, 25, 12);
+  print(beforeDst.addDays(1));                  // 2023-03-26 13:00:00.000
+  print(beforeDst.addDays(1, wallClock: true)); // 2023-03-26 12:00:00.000
   
   // 🔧 Duration Extensions - Easy duration creation and formatting
   final duration = 2.5.fractionalHours;  // 2 hours 30 minutes
@@ -124,6 +139,25 @@ void main() {
   final mondays = quarter.dates
     .where((date) => date.weekday == DateTime.monday)
     .toList();
+
+  // Half-open ranges: [start, end)
+  final week = DartDateRange(
+    start: DateTime(2023, 6, 1),
+    end: DateTime(2023, 6, 8),
+    bounds: RangeBounds.closedOpen,
+  );
+  print(week);                               // [2023-06-01T00:00:00.000, 2023-06-08T00:00:00.000)
+  print(week.includes(DateTime(2023, 6, 8))); // false
+  print(week.dates.length);                  // 7
+
+  // Calendar steps: monthly from January 31
+  final months = DartDateRange(
+    start: DateTime(2023, 1, 31),
+    end: DateTime(2023, 4, 30),
+  ).calendarStep(ISODuration(months: 1));
+  print(months.toList());
+  // [2023-01-31 00:00:00.000, 2023-02-28 00:00:00.000,
+  //  2023-03-31 00:00:00.000, 2023-04-30 00:00:00.000]
   
   // 📅 ISO Duration - Standards-compliant duration handling
   final projectDuration = ISODuration.parse('P1Y2M15DT5H30M');
@@ -135,6 +169,14 @@ void main() {
   // Negative durations supported
   final timeAgo = ISODuration.parse('-P6M');  // 6 months ago
   print(timeAgo.isNegative);                  // true
+
+  // Apply an ISO duration to a date, with calendar arithmetic
+  final oneMonthOneDay = ISODuration(months: 1, days: 1);
+  print(DateTime(2023, 1, 31).addIsoDuration(oneMonthOneDay)); // 2023-03-01 00:00:00.000
+  print(oneMonthOneDay.subtractFrom(DateTime(2023, 3, 1)));    // 2023-01-31 00:00:00.000
+  print(ISODuration.between(DateTime(2023, 1, 31), DateTime(2023, 3, 1)).toIso()); // "P1M1D"
+  print((-oneMonthOneDay).toIso());                            // "-P1M1D"
+  print((oneMonthOneDay * 3).toIso());                         // "P3M3D"
 
   // 📅 Work Calendar - Working days and holidays
   final calendar = WorkCalendar(
@@ -162,7 +204,7 @@ void main() {
   );
   print(availableSlots); // [2023-06-15 09:00:00.000, 2023-06-15 09:15:00.000]
   final nextSlot = ActivityScheduler.findNextSlot(
-    from: DateTime.now(),
+    from: DateTime(2023, 6, 15),
     slotDuration: Duration(hours: 1),
     slotInterval: Duration(minutes: 15),
     busySlots: [],
@@ -185,6 +227,16 @@ Extends `DateTime` with 50+ additional methods:
 ```dart
 date.startOfDay, date.endOfMonth, date.nextDay, date.previousDay
 date.startOfQuarter, date.endOfYear, date.quarter
+date.startOfWeek(), date.endOfWeek()   // Monday 00:00 / Sunday 23:59:59.999999
+date.startOfWeek(DateTime.sunday)      // weeks starting on Sunday
+```
+
+**Rounding**
+```dart
+final time = DateTime(2023, 6, 15, 10, 52);
+time.roundTo(Duration(minutes: 15))                              // 10:45 (nearest, the default)
+time.roundTo(Duration(minutes: 15), mode: TimeRoundingMode.floor) // 10:45
+time.roundTo(Duration(minutes: 15), mode: TimeRoundingMode.ceil)  // 11:00
 ```
 
 **Calendar Information**  
@@ -197,6 +249,37 @@ date.isoWeekOfYear, date.isSameWeek(other)
 ```dart
 date.addMonths(2), date.addDays(5, wallClock: true)
 date.subYears(1), date.addHours(3)
+
+// By default add*/sub* add exact time; wallClock: true moves the calendar
+// fields and keeps the clock time (Europe/Rome, March 26, 2023 lasts 23 hours)
+DateTime(2023, 3, 25, 12).addDays(1)                  // 2023-03-26 13:00
+DateTime(2023, 3, 25, 12).addDays(1, wallClock: true) // 2023-03-26 12:00
+
+// Months and years clamp to the last day of the target month
+DateTime(2023, 1, 31).addMonths(1)   // 2023-02-28
+DateTime(2023, 3, 31).subMonths(1)   // 2023-02-28
+DateTime(2024, 2, 29).addYears(1)    // 2025-02-28
+
+// Apply an ISODuration with calendar arithmetic
+DateTime(2023, 1, 31).addIsoDuration(ISODuration(months: 1, days: 1)) // 2023-03-01
+DateTime(2023, 3, 31).subIsoDuration(ISODuration(months: 1))          // 2023-02-28
+```
+
+**Current Time**
+`isFuture`, `isPast`, `ClockTime.now()` and `DartDateRange.today()` read the current time from [`package:clock`][clock_link], so tests can fix it with `withClock`. `dart_time` does not re-export `package:clock`, so add it to your own pubspec to use `withClock` and `Clock.fixed` in your tests:
+
+```sh
+dart pub add dev:clock
+```
+
+```dart
+import 'package:clock/clock.dart';
+
+withClock(Clock.fixed(DateTime(2023, 6, 15, 12)), () {
+  DateTime(2023, 6, 16).isFuture  // true
+  ClockTime.now()                 // 12:00
+  DartDateRange.today()           // [2023-06-15T00:00:00.000, 2023-06-15T23:59:59.999999]
+});
 ```
 
 **Granular Comparisons**
@@ -273,6 +356,33 @@ quarter.duration.inDays         // 91
 quarter.includes(someDate)      // true/false
 quarter.dates.toList()          // All dates in range
 quarter.cross(otherRange)       // Check overlap
+quarter.toString()              // [2023-07-01T00:00:00.000, 2023-09-30T00:00:00.000]
+```
+
+Ranges are closed `[]` by default; `bounds` makes them `[)`, `(]` or `()`:
+
+```dart
+final week = DartDateRange(
+  start: DateTime(2023, 6, 1),
+  end: DateTime(2023, 6, 8),
+  bounds: RangeBounds.closedOpen,  // [start, end)
+);
+week.includes(DateTime(2023, 6, 8))  // false
+week.startInclusive                  // true
+week.endInclusive                    // false
+week.isEmpty                         // false
+week.dates.length                    // 7
+
+final nextWeek = DartDateRange(start: DateTime(2023, 6, 8), end: DateTime(2023, 6, 15));
+week.cross(nextWeek)                 // false: [a, b) and [b, c] do not overlap
+```
+
+`step` moves by an exact `Duration`, `calendarStep` by an `ISODuration` with calendar arithmetic, without accumulating the month-end clamp:
+
+```dart
+DartDateRange(start: DateTime(2023, 1, 31), end: DateTime(2023, 5, 31))
+    .calendarStep(ISODuration(months: 1))
+// 2023-01-31, 2023-02-28, 2023-03-31, 2023-04-30, 2023-05-31
 ```
 
 #### `ISODuration` - ISO 8601 Durations
@@ -285,6 +395,24 @@ ISODuration.parse("PT1.5S")          // 1 second, 500 milliseconds
 ISODuration.parse("PT1,5H")          // 1 hour, 30 minutes
 duration.toIso()                     // Convert back to string
 duration.isNegative                  // Check if negative
+```
+
+Negate, multiply, measure and apply to dates (years and months first with a month-end clamp, then weeks and days as calendar days, then hours and smaller units as exact time):
+
+```dart
+final iso = ISODuration.parse("P1M2D");
+iso.negate().toIso()                 // "-P1M2D"
+(-iso).toIso()                       // "-P1M2D"
+(iso * 3).toIso()                    // "P3M6D"
+
+ISODuration.parse("P1M").addTo(DateTime(2023, 1, 31))         // 2023-02-28
+ISODuration.parse("P1M").subtractFrom(DateTime(2023, 3, 31))  // 2023-02-28
+ISODuration.between(DateTime(2023, 1, 31), DateTime(2023, 3, 1)).toIso() // "P1M1D"
+
+// Across a daylight saving change (Europe/Rome, March 26, 2023)
+final start = DateTime(2023, 3, 25, 14, 30);
+start.addIsoDuration(ISODuration.parse("P1D"))   // 2023-03-26 14:30
+start.addIsoDuration(ISODuration.parse("PT24H")) // 2023-03-26 15:30
 ```
 
 #### `WorkCalendar` - Work Calendar
@@ -346,3 +474,4 @@ TimeGranularity.hour      // Compare by hour
 [badge_very_good_analysis]: https://img.shields.io/badge/style-very_good_analysis-B22C89.svg
 [badge_very_good_analysis_link]: https://pub.dev/packages/very_good_analysis
 [dart_install_link]: https://dart.dev/get-dart
+[clock_link]: https://pub.dev/packages/clock
