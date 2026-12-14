@@ -7,6 +7,8 @@ export 'src/classes/clock_time_range.dart';
 export 'src/classes/date_range.dart';
 export 'src/classes/granularity.dart';
 export 'src/classes/iso_duration.dart';
+export 'src/classes/range_bounds.dart';
+export 'src/classes/time_rounding_mode.dart';
 export 'src/classes/work_calendar.dart';
 export 'src/extensions/date.dart';
 export 'src/extensions/duration.dart';

@@ -10,3 +10,5 @@ coverage/
 
 # FVM Version Cache
 .fvm/
+# Local plans
+.claude/plans/

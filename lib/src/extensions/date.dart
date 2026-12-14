@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:dart_time/dart_time.dart';
 
 /// [DateTimeHelper] contains the helper methods for [DateTime].
@@ -205,7 +206,8 @@ extension DateTimeHelper on DateTime {
   ///
   /// {@template dart_time.date_time.calendar_day}
   /// Moves by a calendar day, not by 24 hours: across a daylight saving
-  /// change a day lasts 23 or 25 hours, and the time of day is kept.
+  /// change a day lasts 23 or 25 hours, and the time of day is kept. Same as
+  /// `addDays(n, wallClock: true)` with `n` equal to 1 or -1.
   /// {@endtemplate}
   /// For exactly 24 hours use `add(const Duration(days: 1))`.
   ///
@@ -214,7 +216,7 @@ extension DateTimeHelper on DateTime {
   /// // daylight saving change on March 31, 2024 in Europe
   /// DateTime(2024, 3, 30, 12).nextDay; // 2024-03-31 12:00
   /// ```
-  DateTime get nextDay => addDays(1, ignoreDaylightSavings: true);
+  DateTime get nextDay => addDays(1, wallClock: true);
 
   /// get the same time on the previous calendar day
   ///
@@ -226,7 +228,7 @@ extension DateTimeHelper on DateTime {
   /// // daylight saving change on March 31, 2024 in Europe
   /// DateTime(2024, 4, 1, 12).previousDay; // 2024-03-31 12:00
   /// ```
-  DateTime get previousDay => addDays(-1, ignoreDaylightSavings: true);
+  DateTime get previousDay => addDays(-1, wallClock: true);
 
   /// check if [other] is the same as `this`
   ///
@@ -297,15 +299,153 @@ extension DateTimeHelper on DateTime {
     return thisWeekStart.isSameDay(otherWeekStart);
   }
 
+  /// get the start (midnight) of the first day of the week that contains
+  /// `this`
+  ///
+  /// [firstDayOfWeek] determines which day starts the week, from
+  /// [DateTime.monday] to [DateTime.sunday].
+  /// Default is [DateTime.monday] (ISO 8601 standard).
+  ///
+  /// Moves by calendar days, so it is not affected by daylight saving
+  /// changes. A UTC date returns a UTC date.
+  ///
+  /// Throws an [ArgumentError] if [firstDayOfWeek] is not between
+  /// [DateTime.monday] and [DateTime.sunday].
+  ///
+  /// Example:
+  /// ```dart
+  /// final thursday = DateTime(2023, 6, 15, 14, 30);
+  ///
+  /// thursday.startOfWeek();
+  /// // 2023-06-12 00:00:00.000 (Monday)
+  ///
+  /// thursday.startOfWeek(DateTime.sunday);
+  /// // 2023-06-11 00:00:00.000 (Sunday)
+  /// ```
+  DateTime startOfWeek([int firstDayOfWeek = DateTime.monday]) {
+    if (firstDayOfWeek < DateTime.monday || firstDayOfWeek > DateTime.sunday) {
+      throw _DateTimeHelperError.firstDayOfWeekOutOfRangeError(firstDayOfWeek);
+    }
+    return _getWeekStart(firstDayOfWeek);
+  }
+
+  /// get the end (23:59:59.999999) of the last day of the week that
+  /// contains `this`
+  ///
+  /// [firstDayOfWeek] determines which day starts the week, from
+  /// [DateTime.monday] to [DateTime.sunday].
+  /// Default is [DateTime.monday] (ISO 8601 standard).
+  ///
+  /// Moves by calendar days, so it is not affected by daylight saving
+  /// changes. A UTC date returns a UTC date.
+  ///
+  /// Throws an [ArgumentError] if [firstDayOfWeek] is not between
+  /// [DateTime.monday] and [DateTime.sunday].
+  ///
+  /// Example:
+  /// ```dart
+  /// final thursday = DateTime(2023, 6, 15, 14, 30);
+  ///
+  /// thursday.endOfWeek();
+  /// // 2023-06-18 23:59:59.999999 (Sunday)
+  ///
+  /// thursday.endOfWeek(DateTime.sunday);
+  /// // 2023-06-17 23:59:59.999999 (Saturday)
+  /// ```
+  DateTime endOfWeek([int firstDayOfWeek = DateTime.monday]) =>
+      startOfWeek(firstDayOfWeek)
+          .addDays(DateTime.daysPerWeek - 1, wallClock: true)
+          .endOfDay;
+
+  /// round `this` to a multiple of [step], counted from the midnight of
+  /// the same day
+  ///
+  /// The grid follows the wall clock: it is anchored at `00:00` of the
+  /// date and the time of day is read from [hour], [minute], [second],
+  /// [millisecond] and [microsecond], not from the time elapsed since
+  /// midnight. On a daylight saving day, `04:07` rounded down to 2 hours
+  /// is `04:00`.
+  ///
+  /// [mode] chooses the direction, see [TimeRoundingMode]. Default is
+  /// [TimeRoundingMode.nearest], where a time exactly halfway between two
+  /// points of the grid is rounded up.
+  ///
+  /// A result past `24:00` moves to the next day at `00:00`. A UTC date
+  /// returns a UTC date.
+  ///
+  /// A result that falls in the gap of a daylight saving change is
+  /// normalized by [DateTime]. In the hour repeated when clocks go back
+  /// (for example 2023-10-29 02:00–03:00 in Europe/Rome), [DateTime]
+  /// picks one of the two occurrences: [TimeRoundingMode.floor] and
+  /// [TimeRoundingMode.ceil] guarantee the wall clock fields of the
+  /// result, not that it is before or after `this` as an instant.
+  ///
+  /// Throws an [ArgumentError] if [step] is not positive or does not
+  /// divide a day exactly (for example 7 minutes or 25 hours).
+  ///
+  /// Example:
+  /// ```dart
+  /// final date = DateTime(2023, 6, 15, 10, 52);
+  /// const step = Duration(minutes: 15);
+  ///
+  /// date.roundTo(step, mode: TimeRoundingMode.floor);
+  /// // 2023-06-15 10:45:00.000
+  ///
+  /// date.roundTo(step, mode: TimeRoundingMode.ceil);
+  /// // 2023-06-15 11:00:00.000
+  ///
+  /// date.roundTo(step);
+  /// // 2023-06-15 10:45:00.000
+  ///
+  /// DateTime(2023, 6, 15, 23, 50).roundTo(
+  ///   step,
+  ///   mode: TimeRoundingMode.ceil,
+  /// );
+  /// // 2023-06-16 00:00:00.000
+  /// ```
+  DateTime roundTo(
+    Duration step, {
+    TimeRoundingMode mode = TimeRoundingMode.nearest,
+  }) {
+    final stepMicroseconds = step.inMicroseconds;
+    if (stepMicroseconds <= 0 ||
+        Duration.microsecondsPerDay % stepMicroseconds != 0) {
+      throw _DateTimeHelperError.invalidRoundingStepError(step);
+    }
+
+    final time = hour * Duration.microsecondsPerHour +
+        minute * Duration.microsecondsPerMinute +
+        second * Duration.microsecondsPerSecond +
+        millisecond * Duration.microsecondsPerMillisecond +
+        microsecond;
+    final remainder = time % stepMicroseconds;
+    final floor = time - remainder;
+    final rounded = switch (mode) {
+      TimeRoundingMode.floor => floor,
+      TimeRoundingMode.ceil =>
+        remainder == 0 ? floor : floor + stepMicroseconds,
+      TimeRoundingMode.nearest =>
+        remainder * 2 >= stepMicroseconds ? floor + stepMicroseconds : floor,
+    };
+
+    return copyWith(
+      hour: 0,
+      minute: 0,
+      second: 0,
+      millisecond: 0,
+      microsecond: rounded,
+    );
+  }
+
   /// check if `this` is in the future.
   ///
   /// {@macro dart_time.impure_now}
-  bool get isFuture => isAfter(DateTime.now());
+  bool get isFuture => isAfter(clock.now());
 
   /// check if `this` is in the past
   ///
   /// {@macro dart_time.impure_now}
-  bool get isPast => isBefore(DateTime.now());
+  bool get isPast => isBefore(clock.now());
 
   /// check if `this` is a Monday
   bool get isMonday => weekday == DateTime.monday;
@@ -579,10 +719,56 @@ extension DateTimeHelper on DateTime {
   /// add [other] to `this`
   DateTime operator +(Duration other) => add(other);
 
+  /// Returns `this` moved forward by [duration], with calendar arithmetic.
+  /// The same as `duration.addTo(this)`.
+  ///
+  /// {@macro dart_time.iso_duration.add_to}
+  ///
+  /// Example:
+  /// ```dart
+  /// DateTime(2023, 1, 31).addIsoDuration(ISODuration.parse('P1M'));
+  /// // 2023-02-28 (clamped)
+  ///
+  /// // Europe/Rome, the day of the change to summer time (23 hours)
+  /// final date = DateTime(2023, 3, 25, 14, 30);
+  /// date.addIsoDuration(ISODuration.parse('P1D'));  // 2023-03-26 14:30
+  /// date.addIsoDuration(ISODuration.parse('PT24H')); // 2023-03-26 15:30
+  /// ```
+  DateTime addIsoDuration(ISODuration duration) => duration.addTo(this);
+
+  /// Returns `this` moved back by [duration], with calendar arithmetic.
+  /// The same as `duration.subtractFrom(this)`.
+  ///
+  /// {@macro dart_time.iso_duration.add_to}
+  ///
+  /// Example:
+  /// ```dart
+  /// DateTime(2023, 3, 31).subIsoDuration(ISODuration.parse('P1M'));
+  /// // 2023-02-28 (clamped)
+  /// ```
+  DateTime subIsoDuration(ISODuration duration) => duration.subtractFrom(this);
+
   /// add [amount] years to `this`
-  DateTime addYears(int amount) => copyWith(year: year + amount);
+  ///
+  /// Same as [addMonths] with `amount * 12` months: if the day does not
+  /// exist in the target year (February 29), it is clamped to the last day
+  /// of the month. The time of day is kept, and a UTC date stays in UTC.
+  ///
+  /// Example:
+  /// ```dart
+  /// DateTime(2023, 6, 15).addYears(2); // 2025-06-15
+  ///
+  /// // clamped to the last day of February
+  /// DateTime(2024, 2, 29).addYears(1); // 2025-02-28
+  /// DateTime(2024, 2, 29).addYears(4); // 2028-02-29
+  /// ```
+  DateTime addYears(int amount) => addMonths(amount * 12);
 
   /// add [amount] months to `this`
+  ///
+  /// If the day does not exist in the target month, it is clamped to the
+  /// last day of that month, as in Java, ECMAScript Temporal and date-fns.
+  /// The time of day is kept, and a UTC date stays in UTC.
   ///
   /// Example:
   /// ```dart
@@ -593,179 +779,202 @@ extension DateTimeHelper on DateTime {
   ///
   /// final past = date.addMonths(-3);
   /// // 2023-03-15
+  ///
+  /// // clamped to the last day of the month
+  /// DateTime(2023, 1, 31).addMonths(1); // 2023-02-28
+  /// DateTime(2024, 1, 31).addMonths(1); // 2024-02-29
+  /// DateTime(2023, 5, 31).addMonths(1); // 2023-06-30
   /// ```
-  DateTime addMonths(int amount) => copyWith(month: month + amount);
+  DateTime addMonths(int amount) {
+    final monthIndex = year * 12 + (month - 1) + amount;
+    // `%` is never negative in Dart, so this also works before year 0
+    final targetMonth = monthIndex % 12 + 1;
+    final targetYear = (monthIndex - (targetMonth - 1)) ~/ 12;
+    // day 0 of the next month is the last day of the target month
+    final daysInTargetMonth = DateTime.utc(targetYear, targetMonth + 1, 0).day;
+    return copyWith(
+      year: targetYear,
+      month: targetMonth,
+      day: day < daysInTargetMonth ? day : daysInTargetMonth,
+    );
+  }
 
   /// Add [amount] days to `this` DateTime.
   ///
-  /// The [ignoreDaylightSavings] parameter controls how Daylight Saving Time
-  /// (DST) transitions are handled.
+  /// {@template dart_time.date_time.wall_clock}
+  /// [wallClock] chooses how the time moves across a daylight saving change.
   /// Default is `false`.
   ///
-  /// **When `false` (default):**
-  /// - Uses `add(Duration(days: amount))` which maintains real time intervals
-  /// - The local time may shift during DST transitions
-  /// - Example: Adding 1 day during spring DST transition (2am becomes 3am)
-  ///   will result in the time being 1 hour later than expected
+  /// - `wallClock: false` (default): adds exact elapsed time, like
+  ///   `add(Duration(...))`. Across a daylight saving change the time shown
+  ///   by the clock can shift.
+  /// - `wallClock: true`: moves the calendar or clock field with `copyWith`
+  ///   and keeps the time shown by the clock. For days, it is the same clock
+  ///   time N days later. For hours, minutes and smaller units, the amount
+  ///   is added to the clock field (`hour`, `minute`, ...) as if there were
+  ///   no daylight saving change: the hands of the clock move, so the hours
+  ///   added are not necessarily real hours.
   ///
-  /// **When `true`:**
-  /// - Uses `copyWith(day: day + amount)` which maintains local time
-  /// - Ignores DST transitions and keeps the same hour/minute/second
-  /// - Example: Adding 1 day during DST transition will keep the
-  /// exact same time
+  /// Use `false` for real durations (timeouts, deadlines in N hours) and
+  /// `true` for calendar recurrences (same time tomorrow). [nextDay] and
+  /// [previousDay] already move by a calendar day.
   ///
-  /// **Use cases:**
-  /// - `ignoreDaylightSavings: false` for precise time calculations
-  /// (events, deadlines)
-  /// - `ignoreDaylightSavings: true` for calendar operations
-  /// (recurring appointments)
-  ///
+  /// Examples in `Europe/Rome`:
   /// ```dart
-  /// // During DST transition (March 26, 2023 in Europe)
-  /// final date = DateTime(2023, 3, 25, 14, 30);
+  /// // 2023-03-26: at 02:00 clocks jump to 03:00 (a 23 hour day)
+  /// DateTime(2023, 3, 25, 14, 30).addDays(1); // 2023-03-26 15:30
+  /// DateTime(2023, 3, 25, 14, 30).addDays(1, wallClock: true);
+  /// // 2023-03-26 14:30
+  /// DateTime(2023, 3, 26, 1, 30).addHours(2); // 2023-03-26 04:30
+  /// DateTime(2023, 3, 26, 1, 30).addHours(2, wallClock: true);
+  /// // 2023-03-26 03:30 (1 real hour)
+  /// DateTime(2023, 3, 26, 1, 30).addHours(1, wallClock: true);
+  /// // 2023-03-26 03:30 (02:30 does not exist)
   ///
-  /// // With DST consideration - time may shift
-  /// final withDST = date.addDays(1); // March 26, 15:30 (1 hour lost)
-  ///
-  /// // Ignoring DST - maintains local time
-  /// final ignoreDST = date.addDays(1, ignoreDaylightSavings: true); // March 26, 14:30
+  /// // 2023-10-29: at 03:00 clocks go back to 02:00 (a 25 hour day)
+  /// DateTime(2023, 10, 28, 14, 30).addDays(1); // 2023-10-29 13:30
+  /// DateTime(2023, 10, 28, 14, 30).addDays(1, wallClock: true);
+  /// // 2023-10-29 14:30
   /// ```
+  ///
+  /// Caveats:
+  /// - with `wallClock: true`, a time that does not exist (in the gap of a
+  ///   daylight saving change) is moved forward by `DateTime`
+  ///   (02:30 becomes 03:30), and a time that occurs twice (on 2023-10-29,
+  ///   02:00 to 03:00) resolves to one of the two occurrences;
+  /// - for UTC dates the two modes give the same result, because UTC has no
+  ///   daylight saving changes;
+  /// - the examples depend on the local time zone.
+  /// {@endtemplate}
   DateTime addDays(
     int amount, {
-    bool ignoreDaylightSavings = false,
+    bool wallClock = false,
   }) =>
-      ignoreDaylightSavings
-          ? copyWith(day: day + amount)
-          : add(Duration(days: amount));
+      wallClock ? copyWith(day: day + amount) : add(Duration(days: amount));
 
   /// add [amount] hours to `this` DateTime.
   ///
-  /// {@template dart_time.date_time.ignore_daylight_savings}
-  /// [ignoreDaylightSavings] is a flag to ignore daylight savings time
-  /// default is `false`.
-  ///
-  /// More info about Daylight Saving Time
-  /// (DST) and [ignoreDaylightSavings] in [addDays].
-  /// {@endtemplate}
+  /// {@macro dart_time.date_time.wall_clock}
   DateTime addHours(
     int amount, {
-    bool ignoreDaylightSavings = false,
+    bool wallClock = false,
   }) =>
-      ignoreDaylightSavings
-          ? copyWith(hour: hour + amount)
-          : add(Duration(hours: amount));
+      wallClock ? copyWith(hour: hour + amount) : add(Duration(hours: amount));
 
   /// add [amount] minutes to `this` DateTime.
   ///
-  /// {@macro dart_time.date_time.ignore_daylight_savings}
+  /// {@macro dart_time.date_time.wall_clock}
   DateTime addMinutes(
     int amount, {
-    bool ignoreDaylightSavings = false,
+    bool wallClock = false,
   }) =>
-      ignoreDaylightSavings
+      wallClock
           ? copyWith(minute: minute + amount)
           : add(Duration(minutes: amount));
 
   /// add [amount] seconds to `this` DateTime.
   ///
-  /// {@macro dart_time.date_time.ignore_daylight_savings}
+  /// {@macro dart_time.date_time.wall_clock}
   DateTime addSeconds(
     int amount, {
-    bool ignoreDaylightSavings = false,
+    bool wallClock = false,
   }) =>
-      ignoreDaylightSavings
+      wallClock
           ? copyWith(second: second + amount)
           : add(Duration(seconds: amount));
 
   /// add [amount] milliseconds to `this` DateTime.
   ///
-  /// {@macro dart_time.date_time.ignore_daylight_savings}
+  /// {@macro dart_time.date_time.wall_clock}
   DateTime addMilliseconds(
     int amount, {
-    bool ignoreDaylightSavings = false,
+    bool wallClock = false,
   }) =>
-      ignoreDaylightSavings
+      wallClock
           ? copyWith(millisecond: millisecond + amount)
           : add(Duration(milliseconds: amount));
 
   /// add [amount] microseconds to `this` DateTime.
   ///
-  /// {@macro dart_time.date_time.ignore_daylight_savings}
+  /// {@macro dart_time.date_time.wall_clock}
   DateTime addMicroseconds(
     int amount, {
-    bool ignoreDaylightSavings = false,
+    bool wallClock = false,
   }) =>
-      ignoreDaylightSavings
+      wallClock
           ? copyWith(microsecond: microsecond + amount)
           : add(Duration(microseconds: amount));
 
   /// subtract [amount] years from `this` DateTime.
-  /// (Same as [addYears] with negative amount)
+  /// (Same as [addYears] with negative amount, so February 29 is clamped
+  /// to February 28 in a non-leap year)
   DateTime subYears(int amount) => addYears(-amount);
 
   /// subtract [amount] months from `this` DateTime.
-  /// (Same as [addMonths] with negative amount)
+  /// (Same as [addMonths] with negative amount, so the day is clamped to
+  /// the last day of the target month:
+  /// `DateTime(2023, 3, 31).subMonths(1)` is `2023-02-28`)
   DateTime subMonths(int amount) => addMonths(-amount);
 
   /// subtract [amount] hours from `this` DateTime.
   /// (Same as [addHours] with negative amount)
   ///
-  /// {@macro dart_time.date_time.ignore_daylight_savings}
+  /// {@macro dart_time.date_time.wall_clock}
   DateTime subHours(
     int amount, {
-    bool ignoreDaylightSavings = false,
+    bool wallClock = false,
   }) =>
-      addHours(-amount, ignoreDaylightSavings: ignoreDaylightSavings);
+      addHours(-amount, wallClock: wallClock);
 
   /// subtract [amount] days from `this` DateTime.
   /// (Same as [addDays] with negative amount)
   ///
-  /// {@macro dart_time.date_time.ignore_daylight_savings}
+  /// {@macro dart_time.date_time.wall_clock}
   DateTime subDays(
     int amount, {
-    bool ignoreDaylightSavings = false,
+    bool wallClock = false,
   }) =>
-      addDays(-amount, ignoreDaylightSavings: ignoreDaylightSavings);
+      addDays(-amount, wallClock: wallClock);
 
   /// subtract [amount] minutes from `this` DateTime.
   /// (Same as [addMinutes] with negative amount)
   ///
-  /// {@macro dart_time.date_time.ignore_daylight_savings}
+  /// {@macro dart_time.date_time.wall_clock}
   DateTime subMinutes(
     int amount, {
-    bool ignoreDaylightSavings = false,
+    bool wallClock = false,
   }) =>
-      addMinutes(-amount, ignoreDaylightSavings: ignoreDaylightSavings);
+      addMinutes(-amount, wallClock: wallClock);
 
   /// subtract [amount] seconds from `this` DateTime.
   /// (Same as [addSeconds] with negative amount)
   ///
-  /// {@macro dart_time.date_time.ignore_daylight_savings}
+  /// {@macro dart_time.date_time.wall_clock}
   DateTime subSeconds(
     int amount, {
-    bool ignoreDaylightSavings = false,
+    bool wallClock = false,
   }) =>
-      addSeconds(-amount, ignoreDaylightSavings: ignoreDaylightSavings);
+      addSeconds(-amount, wallClock: wallClock);
 
   /// subtract [amount] milliseconds from `this` DateTime.
   /// (Same as [addMilliseconds] with negative amount)
   ///
-  /// {@macro dart_time.date_time.ignore_daylight_savings}
+  /// {@macro dart_time.date_time.wall_clock}
   DateTime subMilliseconds(
     int amount, {
-    bool ignoreDaylightSavings = false,
+    bool wallClock = false,
   }) =>
-      addMilliseconds(-amount, ignoreDaylightSavings: ignoreDaylightSavings);
+      addMilliseconds(-amount, wallClock: wallClock);
 
   /// subtract [amount] microseconds from `this` DateTime.
   /// (Same as [addMicroseconds] with negative amount)
   ///
-  /// {@macro dart_time.date_time.ignore_daylight_savings}
+  /// {@macro dart_time.date_time.wall_clock}
   DateTime subMicroseconds(
     int amount, {
-    bool ignoreDaylightSavings = false,
+    bool wallClock = false,
   }) =>
-      addMicroseconds(-amount, ignoreDaylightSavings: ignoreDaylightSavings);
+      addMicroseconds(-amount, wallClock: wallClock);
 
   /// get the [ClockTime] of `this` DateTime.
   ClockTime get clockTime => ClockTime(
@@ -784,7 +993,7 @@ extension DateTimeHelper on DateTime {
   DateTime _getWeekStart(int firstDayOfWeek) {
     final daysSinceWeekStart = (weekday - firstDayOfWeek) % 7;
     // calendar days, not 24 hours: a day may last 23 or 25 hours
-    return addDays(-daysSinceWeekStart, ignoreDaylightSavings: true).startOfDay;
+    return addDays(-daysSinceWeekStart, wallClock: true).startOfDay;
   }
 }
 
@@ -838,4 +1047,21 @@ extension _GranularityExt on TimeGranularity {
       microseconds: () => time,
     );
   }
+}
+
+abstract class _DateTimeHelperError {
+  static ArgumentError firstDayOfWeekOutOfRangeError(int firstDayOfWeek) =>
+      ArgumentError.value(
+        firstDayOfWeek,
+        'firstDayOfWeek',
+        'First day of week must be between ${DateTime.monday}'
+            ' and ${DateTime.sunday}',
+      );
+
+  static ArgumentError invalidRoundingStepError(Duration step) =>
+      ArgumentError.value(
+        step,
+        'step',
+        'Step must be positive and divide a day exactly',
+      );
 }

@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:dart_time/dart_time.dart';
 import 'package:test/test.dart';
 
@@ -113,7 +114,7 @@ void main() {
             equals(DateTime.utc(2026, 12, 10, 1)),
           );
           expect(
-            utc.addDays(1, ignoreDaylightSavings: true),
+            utc.addDays(1, wallClock: true),
             equals(DateTime.utc(2026, 12, 11, 23, 30)),
           );
         });
@@ -1094,6 +1095,420 @@ void main() {
       });
     });
 
+    group('startOfWeek and endOfWeek', () {
+      group('local dates', () {
+        test('use Monday as the default first day', () {
+          // Thursday
+          final date = DateTime(2023, 6, 15, 14, 30, 15, 500, 250);
+
+          expect(date.startOfWeek(), equals(DateTime(2023, 6, 12)));
+          expect(
+            date.endOfWeek(),
+            equals(DateTime(2023, 6, 18, 23, 59, 59, 999, 999)),
+          );
+        });
+
+        test('use Sunday as the first day', () {
+          // Thursday
+          final date = DateTime(2023, 6, 15, 14, 30);
+
+          expect(
+            date.startOfWeek(DateTime.sunday),
+            equals(DateTime(2023, 6, 11)),
+          );
+          expect(
+            date.endOfWeek(DateTime.sunday),
+            equals(DateTime(2023, 6, 17, 23, 59, 59, 999, 999)),
+          );
+        });
+
+        test('return the same day when it is already the first day', () {
+          final monday = DateTime(2023, 6, 12, 8);
+          final sunday = DateTime(2023, 6, 11, 8);
+          final saturday = DateTime(2023, 6, 17, 8);
+
+          expect(monday.startOfWeek(), equals(DateTime(2023, 6, 12)));
+          expect(
+            sunday.startOfWeek(DateTime.sunday),
+            equals(DateTime(2023, 6, 11)),
+          );
+          expect(
+            saturday.startOfWeek(DateTime.saturday),
+            equals(DateTime(2023, 6, 17)),
+          );
+          expect(
+            saturday.endOfWeek(DateTime.saturday),
+            equals(DateTime(2023, 6, 23, 23, 59, 59, 999, 999)),
+          );
+        });
+
+        test('return the last day when it is already the last day', () {
+          final sunday = DateTime(2023, 6, 18, 23, 59, 59, 999, 999);
+
+          expect(sunday.endOfWeek(), equals(sunday));
+          expect(sunday.startOfWeek(), equals(DateTime(2023, 6, 12)));
+        });
+
+        test('cross a month boundary', () {
+          // Thursday, the week starts in May
+          final date = DateTime(2023, 6, 1, 10);
+
+          expect(date.startOfWeek(), equals(DateTime(2023, 5, 29)));
+          expect(
+            date.endOfWeek(),
+            equals(DateTime(2023, 6, 4, 23, 59, 59, 999, 999)),
+          );
+        });
+
+        test('cross a year boundary', () {
+          // Tuesday, the week ends in 2025
+          final date = DateTime(2024, 12, 31, 10);
+
+          expect(date.startOfWeek(), equals(DateTime(2024, 12, 30)));
+          expect(
+            date.endOfWeek(),
+            equals(DateTime(2025, 1, 5, 23, 59, 59, 999, 999)),
+          );
+
+          // Wednesday, the week starts in 2024
+          final newYear = DateTime(2025, 1, 1, 10);
+          expect(
+            newYear.startOfWeek(DateTime.sunday),
+            equals(DateTime(2024, 12, 29)),
+          );
+          expect(
+            newYear.endOfWeek(DateTime.sunday),
+            equals(DateTime(2025, 1, 4, 23, 59, 59, 999, 999)),
+          );
+        });
+
+        test('work with every first day of the week', () {
+          // Thursday
+          final date = DateTime(2023, 6, 15, 14, 30);
+
+          for (var firstDay = 1; firstDay <= 7; firstDay++) {
+            final start = date.startOfWeek(firstDay);
+            final end = date.endOfWeek(firstDay);
+
+            expect(start.weekday, equals(firstDay));
+            expect(start.isSameOrBefore(date), isTrue);
+            expect(end.isAfter(date), isTrue);
+            expect(end.weekday, equals((firstDay + 5) % 7 + 1));
+            expect(
+              end.difference(start),
+              equals(
+                const Duration(days: 7) - const Duration(microseconds: 1),
+              ),
+            );
+          }
+        });
+      });
+
+      group('UTC and local dates', () {
+        test('keep a UTC date in UTC', () {
+          // Thursday
+          final date = DateTime.utc(2023, 6, 15, 23, 30);
+
+          final start = date.startOfWeek();
+          final end = date.endOfWeek();
+
+          expect(start.isUtc, isTrue);
+          expect(end.isUtc, isTrue);
+          expect(start, equals(DateTime.utc(2023, 6, 12)));
+          expect(end, equals(DateTime.utc(2023, 6, 18, 23, 59, 59, 999, 999)));
+          expect(
+            date.startOfWeek(DateTime.sunday),
+            equals(DateTime.utc(2023, 6, 11)),
+          );
+          expect(
+            date.endOfWeek(DateTime.sunday),
+            equals(DateTime.utc(2023, 6, 17, 23, 59, 59, 999, 999)),
+          );
+        });
+
+        test('use the calendar date of the UTC date', () {
+          // Sunday 23:30 UTC is Monday 01:30 in Europe/Rome
+          final date = DateTime.utc(2023, 6, 18, 23, 30);
+
+          expect(date.startOfWeek(), equals(DateTime.utc(2023, 6, 12)));
+          expect(
+            date.endOfWeek(),
+            equals(DateTime.utc(2023, 6, 18, 23, 59, 59, 999, 999)),
+          );
+        });
+      });
+
+      group('daylight saving changes', () {
+        test('the week of 2023-03-26 (23 hours) in Europe/Rome', () {
+          // Sunday, clocks go forward at 02:00
+          final dstDay = DateTime(2023, 3, 26, 12);
+          final monday = DateTime(2023, 3, 20, 12);
+
+          for (final date in [dstDay, monday]) {
+            expect(date.startOfWeek(), equals(DateTime(2023, 3, 20)));
+            expect(
+              date.endOfWeek(),
+              equals(DateTime(2023, 3, 26, 23, 59, 59, 999, 999)),
+            );
+          }
+
+          expect(
+            dstDay.startOfWeek(DateTime.sunday),
+            equals(DateTime(2023, 3, 26)),
+          );
+          expect(
+            dstDay.endOfWeek(DateTime.sunday),
+            equals(DateTime(2023, 4, 1, 23, 59, 59, 999, 999)),
+          );
+          expect(
+            DateTime(2023, 3, 30, 12).startOfWeek(DateTime.sunday),
+            equals(DateTime(2023, 3, 26)),
+          );
+        });
+
+        test('the week of 2023-10-29 (25 hours) in Europe/Rome', () {
+          // Sunday, clocks go back at 03:00
+          final dstDay = DateTime(2023, 10, 29, 12);
+          final monday = DateTime(2023, 10, 23, 12);
+
+          for (final date in [dstDay, monday]) {
+            expect(date.startOfWeek(), equals(DateTime(2023, 10, 23)));
+            expect(
+              date.endOfWeek(),
+              equals(DateTime(2023, 10, 29, 23, 59, 59, 999, 999)),
+            );
+          }
+
+          expect(
+            dstDay.startOfWeek(DateTime.sunday),
+            equals(DateTime(2023, 10, 29)),
+          );
+          expect(
+            dstDay.endOfWeek(DateTime.sunday),
+            equals(DateTime(2023, 11, 4, 23, 59, 59, 999, 999)),
+          );
+          expect(
+            DateTime(2023, 11, 2, 12).startOfWeek(DateTime.sunday),
+            equals(DateTime(2023, 10, 29)),
+          );
+        });
+
+        for (final day in kDaylightSavingDays) {
+          test('start and end on calendar days around ${dstName(day)}', () {
+            for (var days = -3; days <= 3; days++) {
+              final date = dstDate(day, days: days, hour: 12);
+              final start = date.startOfWeek();
+              final end = date.endOfWeek();
+
+              expect(start.weekday, equals(DateTime.monday), reason: '$date');
+              expect(end.weekday, equals(DateTime.sunday), reason: '$date');
+              expect(end.hour, equals(23), reason: '$date');
+              expect(date.isSameWeek(start), isTrue, reason: '$date');
+              expect(date.isSameWeek(end), isTrue, reason: '$date');
+            }
+          });
+        }
+      });
+
+      group('invalid input', () {
+        test('throw an ArgumentError for a first day out of 1..7', () {
+          final date = DateTime(2023, 6, 15);
+
+          for (final firstDay in [0, 8, -1]) {
+            expect(
+              () => date.startOfWeek(firstDay),
+              throwsA(isA<ArgumentError>()),
+              reason: 'first day $firstDay',
+            );
+            expect(
+              () => date.endOfWeek(firstDay),
+              throwsA(isA<ArgumentError>()),
+              reason: 'first day $firstDay',
+            );
+          }
+        });
+
+        test('isSameWeek still accepts 0 and 8', () {
+          final sunday = DateTime(2023, 6, 11);
+          final monday = DateTime(2023, 6, 12);
+
+          // 0 acts as Sunday, 8 as Monday
+          expect(sunday.isSameWeek(monday, 0), isTrue);
+          expect(sunday.isSameWeek(monday, 8), isFalse);
+        });
+      });
+    });
+
+    group('roundTo', () {
+      const quarter = Duration(minutes: 15);
+
+      test('rounds 10:52 to a 15 minute grid in every mode', () {
+        final date = DateTime(2023, 6, 15, 10, 52);
+
+        expect(
+          date.roundTo(quarter, mode: TimeRoundingMode.floor),
+          equals(DateTime(2023, 6, 15, 10, 45)),
+        );
+        expect(
+          date.roundTo(quarter, mode: TimeRoundingMode.ceil),
+          equals(DateTime(2023, 6, 15, 11)),
+        );
+        expect(date.roundTo(quarter), equals(DateTime(2023, 6, 15, 10, 45)));
+      });
+
+      test('uses nearest by default', () {
+        expect(
+          DateTime(2023, 6, 15, 10, 52).roundTo(quarter),
+          equals(DateTime(2023, 6, 15, 10, 45)),
+        );
+        expect(
+          DateTime(2023, 6, 15, 10, 53).roundTo(quarter),
+          equals(DateTime(2023, 6, 15, 11)),
+        );
+      });
+
+      test('rounds a tie up in nearest mode', () {
+        expect(
+          DateTime(2023, 6, 15, 10, 52, 30).roundTo(quarter),
+          equals(DateTime(2023, 6, 15, 11)),
+        );
+      });
+
+      test('keeps a value already on the grid in every mode', () {
+        final date = DateTime(2023, 6, 15, 10, 45);
+
+        for (final mode in TimeRoundingMode.values) {
+          expect(date.roundTo(quarter, mode: mode), equals(date));
+        }
+      });
+
+      test('moves a ceil past 24:00 to the next day', () {
+        expect(
+          DateTime(2023, 6, 15, 23, 50).roundTo(
+            quarter,
+            mode: TimeRoundingMode.ceil,
+          ),
+          equals(DateTime(2023, 6, 16)),
+        );
+        expect(
+          DateTime(2023, 12, 31, 23, 50).roundTo(
+            quarter,
+            mode: TimeRoundingMode.ceil,
+          ),
+          equals(DateTime(2024)),
+        );
+      });
+
+      test('rounds to a step of 1 second', () {
+        final date = DateTime(2023, 6, 15, 10, 52, 30, 500, 250);
+        const step = Duration(seconds: 1);
+
+        expect(
+          date.roundTo(step, mode: TimeRoundingMode.floor),
+          equals(DateTime(2023, 6, 15, 10, 52, 30)),
+        );
+        expect(
+          date.roundTo(step, mode: TimeRoundingMode.ceil),
+          equals(DateTime(2023, 6, 15, 10, 52, 31)),
+        );
+        expect(
+          date.roundTo(step),
+          equals(DateTime(2023, 6, 15, 10, 52, 31)),
+        );
+      });
+
+      test('rounds to a step of 1 hour', () {
+        final date = DateTime(2023, 6, 15, 10, 29, 59, 999, 999);
+        const step = Duration(hours: 1);
+
+        expect(
+          date.roundTo(step, mode: TimeRoundingMode.floor),
+          equals(DateTime(2023, 6, 15, 10)),
+        );
+        expect(
+          date.roundTo(step, mode: TimeRoundingMode.ceil),
+          equals(DateTime(2023, 6, 15, 11)),
+        );
+        expect(date.roundTo(step), equals(DateTime(2023, 6, 15, 10)));
+      });
+
+      test('rounds to a step of 1 day', () {
+        const step = Duration(days: 1);
+        final morning = DateTime(2023, 6, 15, 10, 52);
+        final evening = DateTime(2023, 6, 15, 12);
+
+        expect(
+          morning.roundTo(step, mode: TimeRoundingMode.floor),
+          equals(DateTime(2023, 6, 15)),
+        );
+        expect(
+          morning.roundTo(step, mode: TimeRoundingMode.ceil),
+          equals(DateTime(2023, 6, 16)),
+        );
+        expect(morning.roundTo(step), equals(DateTime(2023, 6, 15)));
+        expect(evening.roundTo(step), equals(DateTime(2023, 6, 16)));
+      });
+
+      test('keeps a UTC date in UTC', () {
+        final date = DateTime.utc(2023, 6, 15, 23, 52);
+
+        final floor = date.roundTo(quarter, mode: TimeRoundingMode.floor);
+        final ceil = date.roundTo(quarter, mode: TimeRoundingMode.ceil);
+
+        expect(floor.isUtc, isTrue);
+        expect(floor, equals(DateTime.utc(2023, 6, 15, 23, 45)));
+        expect(ceil.isUtc, isTrue);
+        expect(ceil, equals(DateTime.utc(2023, 6, 16)));
+      });
+
+      test('uses the wall clock grid when clocks go forward', () {
+        // 2023-03-26 in Europe/Rome: 02:00 -> 03:00, a 23 hour day
+        expect(
+          DateTime(2023, 3, 26, 4, 7).roundTo(
+            const Duration(hours: 2),
+            mode: TimeRoundingMode.floor,
+          ),
+          equals(DateTime(2023, 3, 26, 4)),
+        );
+      });
+
+      test('uses the wall clock grid when clocks go back', () {
+        // 2023-10-29 in Europe/Rome: 03:00 -> 02:00, a 25 hour day
+        expect(
+          DateTime(2023, 10, 29, 4, 7).roundTo(
+            const Duration(hours: 2),
+            mode: TimeRoundingMode.floor,
+          ),
+          equals(DateTime(2023, 10, 29, 4)),
+        );
+      });
+
+      test('keeps the wall clock fields in the repeated hour', () {
+        // 2023-10-29 in Europe/Rome: 02:00-03:00 happens twice
+        final result = DateTime(2023, 10, 29, 2, 30).roundTo(
+          const Duration(hours: 1),
+          mode: TimeRoundingMode.floor,
+        );
+
+        expect(result.day, equals(29));
+        expect(result.hour, equals(2));
+        expect(result.minute, equals(0));
+      });
+
+      test('throws an ArgumentError for an invalid step', () {
+        final date = DateTime(2023, 6, 15, 10, 52);
+
+        for (final step in [
+          Duration.zero,
+          const Duration(minutes: -15),
+          const Duration(minutes: 7),
+          const Duration(hours: 25),
+        ]) {
+          expect(() => date.roundTo(step), throwsArgumentError);
+        }
+      });
+    });
+
     group('isLeapYear', () {
       group('local dates', () {
         test('isLeapYear should work correctly', () {
@@ -1320,12 +1735,59 @@ void main() {
           expect(past.isPast, isTrue);
         });
       });
+      group('fixed clock', () {
+        final fixed = DateTime(2024, 1, 15, 10, 30);
+
+        test('should consider a later date in the future', () {
+          withClock(Clock.fixed(fixed), () {
+            final later = fixed.add(const Duration(microseconds: 1));
+
+            expect(later.isFuture, isTrue);
+            expect(later.isPast, isFalse);
+          });
+        });
+        test('should consider an earlier date in the past', () {
+          withClock(Clock.fixed(fixed), () {
+            final earlier = fixed.subtract(const Duration(microseconds: 1));
+
+            expect(earlier.isPast, isTrue);
+            expect(earlier.isFuture, isFalse);
+          });
+        });
+        test('should consider now neither future nor past', () {
+          withClock(Clock.fixed(fixed), () {
+            expect(fixed.isFuture, isFalse);
+            expect(fixed.isPast, isFalse);
+          });
+        });
+      });
       group('UTC and local dates', () {
         test('should compare a UTC date with now', () {
           final now = DateTime.now().toUtc();
 
           expect(now.add(const Duration(hours: 1)).isFuture, isTrue);
           expect(now.subtract(const Duration(hours: 1)).isPast, isTrue);
+        });
+        test('should compare instants with a fixed UTC clock', () {
+          withClock(Clock.fixed(DateTime.utc(2024, 1, 15, 9, 30)), () {
+            // 10:30 in Europe/Rome (UTC+1) is the same instant
+            final sameInstant = DateTime(2024, 1, 15, 10, 30);
+
+            expect(sameInstant.isFuture, isFalse);
+            expect(sameInstant.isPast, isFalse);
+            expect(DateTime(2024, 1, 15, 10, 31).isFuture, isTrue);
+            expect(DateTime(2024, 1, 15, 10, 29).isPast, isTrue);
+          });
+        });
+      });
+      group('daylight saving changes with a fixed clock', () {
+        test('should compare instants across the repeated hour', () {
+          // 2023-10-29 02:30 happens twice in Europe/Rome: at 00:30 UTC
+          // (+02:00) and at 01:30 UTC (+01:00)
+          withClock(Clock.fixed(DateTime.utc(2023, 10, 29, 1)), () {
+            expect(DateTime.utc(2023, 10, 29, 0, 30).isPast, isTrue);
+            expect(DateTime.utc(2023, 10, 29, 1, 30).isFuture, isTrue);
+          });
         });
       });
       group('daylight saving changes', () {
@@ -1405,13 +1867,197 @@ void main() {
           expect(result.month, equals(9));
           expect(result.day, equals(15));
         });
+        group('addMonths and addYears clamp to the end of the month', () {
+          test('January 31 + 1 month is the end of February', () {
+            expect(
+              DateTime(2023, 1, 31).addMonths(1),
+              equals(DateTime(2023, 2, 28)),
+            );
+            expect(
+              DateTime(2024, 1, 31).addMonths(1),
+              equals(DateTime(2024, 2, 29)),
+            );
+          });
+
+          test('March 31 - 1 month is the end of February', () {
+            expect(
+              DateTime(2023, 3, 31).addMonths(-1),
+              equals(DateTime(2023, 2, 28)),
+            );
+            expect(
+              DateTime(2023, 3, 31).subMonths(1),
+              equals(DateTime(2023, 2, 28)),
+            );
+          });
+
+          test('May 31 + 1 month is June 30', () {
+            expect(
+              DateTime(2023, 5, 31).addMonths(1),
+              equals(DateTime(2023, 6, 30)),
+            );
+          });
+
+          test('February 29 + years is clamped in a non-leap year', () {
+            expect(
+              DateTime(2024, 2, 29).addYears(1),
+              equals(DateTime(2025, 2, 28)),
+            );
+            expect(
+              DateTime(2024, 2, 29).addYears(4),
+              equals(DateTime(2028, 2, 29)),
+            );
+            expect(
+              DateTime(2024, 2, 29).subYears(1),
+              equals(DateTime(2023, 2, 28)),
+            );
+          });
+
+          test('a day that exists in the target month is not clamped', () {
+            expect(
+              DateTime(2023, 6, 15).addMonths(2),
+              equals(DateTime(2023, 8, 15)),
+            );
+          });
+
+          test('a negative amount crosses the year', () {
+            expect(
+              DateTime(2023, 1, 15).addMonths(-2),
+              equals(DateTime(2022, 11, 15)),
+            );
+            expect(
+              DateTime(2023, 1, 15).subMonths(14),
+              equals(DateTime(2021, 11, 15)),
+            );
+            expect(
+              DateTime(2023, 11, 30).addMonths(3),
+              equals(DateTime(2024, 2, 29)),
+            );
+          });
+
+          test('the time of day is kept', () {
+            expect(
+              DateTime(2023, 1, 31, 13, 45, 30, 123, 456).addMonths(1),
+              equals(DateTime(2023, 2, 28, 13, 45, 30, 123, 456)),
+            );
+            expect(
+              DateTime(2024, 2, 29, 23, 59).addYears(1),
+              equals(DateTime(2025, 2, 28, 23, 59)),
+            );
+          });
+
+          test('a UTC date stays in UTC', () {
+            final result = DateTime.utc(2023, 1, 31, 23, 30).addMonths(1);
+
+            expect(result.isUtc, isTrue);
+            expect(result, equals(DateTime.utc(2023, 2, 28, 23, 30)));
+            expect(
+              DateTime.utc(2024, 2, 29, 12).addYears(1),
+              equals(DateTime.utc(2025, 2, 28, 12)),
+            );
+          });
+
+          test('the daylight saving days of Europe/Rome keep the time', () {
+            // 2023-03-26 has 23 hours, 2023-10-29 has 25 hours
+            expect(
+              DateTime(2023, 2, 26, 2, 30).addMonths(1),
+              equals(DateTime(2023, 3, 26, 2, 30)),
+            );
+            expect(
+              DateTime(2023, 9, 29, 2, 30).addMonths(1),
+              equals(DateTime(2023, 10, 29, 2, 30)),
+            );
+            expect(
+              DateTime(2023, 3, 31, 12).subMonths(1),
+              equals(DateTime(2023, 2, 28, 12)),
+            );
+          });
+
+          test('endOfQuarter is not affected by the clamp', () {
+            expect(
+              DateTime(2023, 1, 31).endOfQuarter,
+              equals(DateTime(2023, 3, 31, 23, 59, 59, 999, 999)),
+            );
+          });
+        });
+        group('addIsoDuration and subIsoDuration', () {
+          final durations = [
+            'P1M',
+            'P1Y1M',
+            'P1M1D',
+            'P1D',
+            'PT24H',
+            'PT2H',
+            'P2W',
+            '-P1M',
+            'PT0.5S',
+            'P0D',
+            'P1Y2M3W4DT5H6M7.008009S',
+          ].map(ISODuration.parse).toList()
+            ..add(ISODuration(months: 1, days: -1));
+          final dates = [
+            DateTime(2023, 1, 31),
+            DateTime(2024, 2, 29),
+            DateTime(2023, 3, 25, 14, 30),
+            DateTime(2023, 3, 26, 1, 30),
+            DateTime(2023, 3, 31),
+            DateTime(2023, 10, 29, 2, 30),
+            DateTime.utc(2023, 3, 25, 14, 30),
+          ];
+
+          test('addIsoDuration is the same as addTo', () {
+            for (final date in dates) {
+              for (final duration in durations) {
+                final result = date.addIsoDuration(duration);
+                expect(result, equals(duration.addTo(date)));
+                expect(result.isUtc, equals(date.isUtc));
+              }
+            }
+          });
+
+          test('subIsoDuration is the same as subtractFrom', () {
+            for (final date in dates) {
+              for (final duration in durations) {
+                final result = date.subIsoDuration(duration);
+                expect(result, equals(duration.subtractFrom(date)));
+                expect(result.isUtc, equals(date.isUtc));
+              }
+            }
+          });
+
+          test('January 31 + P1M is the end of February', () {
+            expect(
+              DateTime(2023, 1, 31).addIsoDuration(ISODuration.parse('P1M')),
+              equals(DateTime(2023, 2, 28)),
+            );
+          });
+
+          test('P1D and PT24H differ on a daylight saving day', () {
+            final date = DateTime(2023, 3, 25, 14, 30);
+
+            expect(
+              date.addIsoDuration(ISODuration.parse('P1D')),
+              equals(DateTime(2023, 3, 26, 14, 30)),
+            );
+            expect(
+              date.addIsoDuration(ISODuration.parse('PT24H')),
+              equals(DateTime(2023, 3, 26, 15, 30)),
+            );
+          });
+
+          test('March 31 - P1M is the end of February', () {
+            expect(
+              DateTime(2023, 3, 31).subIsoDuration(ISODuration.parse('P1M')),
+              equals(DateTime(2023, 2, 28)),
+            );
+          });
+        });
         test('addDays should work correctly without DST', () {
           final result = testDate.addDays(5);
 
           expect(result.day, equals(20));
         });
         test('addDays should work correctly with DST ignored', () {
-          final result = testDate.addDays(5, ignoreDaylightSavings: true);
+          final result = testDate.addDays(5, wallClock: true);
 
           expect(result.day, equals(20));
           expect(result.hour, equals(14));
@@ -1422,16 +2068,15 @@ void main() {
 
           expect(result.hour, equals(19));
         });
-        test('addHours should work correctly with ignoreDaylightSavings', () {
-          final result = testDate.addHours(5, ignoreDaylightSavings: true);
+        test('addHours should work correctly with wallClock', () {
+          final result = testDate.addHours(5, wallClock: true);
 
           expect(result.hour, equals(19));
           expect(result.minute, equals(30));
           expect(result.second, equals(45));
 
           // Test hour overflow
-          final overflowResult =
-              testDate.addHours(10, ignoreDaylightSavings: true);
+          final overflowResult = testDate.addHours(10, wallClock: true);
           expect(overflowResult.day, equals(16)); // Should wrap to next day
           expect(overflowResult.hour, equals(0)); // 14 + 10 = 24 -> 0
         });
@@ -1440,8 +2085,8 @@ void main() {
 
           expect(result.minute, equals(15)); // This will overflow to next hour
         });
-        test('addMinutes should work correctly with ignoreDaylightSavings', () {
-          final result = testDate.addMinutes(45, ignoreDaylightSavings: true);
+        test('addMinutes should work correctly with wallClock', () {
+          final result = testDate.addMinutes(45, wallClock: true);
 
           expect(result.hour, equals(15)); // 30 + 45 = 75 -> 15 (next hour)
           expect(result.minute, equals(15)); // 75 % 60 = 15
@@ -1449,7 +2094,7 @@ void main() {
 
           // Test minute overflow across day boundary
           final overflowResult =
-              testDate.addMinutes(600, ignoreDaylightSavings: true); // 10 hours
+              testDate.addMinutes(600, wallClock: true); // 10 hours
           expect(overflowResult.day, equals(16)); // Should wrap to next day
           expect(overflowResult.hour, equals(0)); // 14 + 10 = 24 -> 0
           expect(overflowResult.minute, equals(30));
@@ -1462,8 +2107,8 @@ void main() {
             equals(15),
           ); // This will overflow to next minute
         });
-        test('addSeconds should work correctly with ignoreDaylightSavings', () {
-          final result = testDate.addSeconds(30, ignoreDaylightSavings: true);
+        test('addSeconds should work correctly with wallClock', () {
+          final result = testDate.addSeconds(30, wallClock: true);
 
           expect(result.minute, equals(31)); // 45 + 30 = 75 -> 31 (next minute)
           expect(result.second, equals(15)); // 75 % 60 = 15
@@ -1472,7 +2117,7 @@ void main() {
           // Test second overflow across hour boundary
           final overflowResult = testDate.addSeconds(
             1800,
-            ignoreDaylightSavings: true,
+            wallClock: true,
           ); // 30 minutes
           expect(overflowResult.hour, equals(15)); // Should wrap to next hour
           expect(overflowResult.minute, equals(0)); // 30 + 30 = 60 -> 0
@@ -1483,17 +2128,15 @@ void main() {
 
           expect(result.millisecond, equals(623));
         });
-        test('addMilliseconds should work correctly with ignoreDaylightSavings',
-            () {
-          final result =
-              testDate.addMilliseconds(500, ignoreDaylightSavings: true);
+        test('addMilliseconds should work correctly with wallClock', () {
+          final result = testDate.addMilliseconds(500, wallClock: true);
 
           expect(result.millisecond, equals(623)); // 123 + 500 = 623
           expect(result.second, equals(45));
 
           // Test millisecond overflow
           final overflowResult =
-              testDate.addMilliseconds(1500, ignoreDaylightSavings: true);
+              testDate.addMilliseconds(1500, wallClock: true);
           expect(
             overflowResult.second,
             equals(46),
@@ -1508,17 +2151,15 @@ void main() {
 
           expect(result.microsecond, equals(756));
         });
-        test('addMicroseconds should work correctly with ignoreDaylightSavings',
-            () {
-          final result =
-              testDate.addMicroseconds(300, ignoreDaylightSavings: true);
+        test('addMicroseconds should work correctly with wallClock', () {
+          final result = testDate.addMicroseconds(300, wallClock: true);
 
           expect(result.microsecond, equals(756)); // 456 + 300 = 756
           expect(result.millisecond, equals(123));
 
           // Test microsecond overflow
           final overflowResult =
-              testDate.addMicroseconds(1500, ignoreDaylightSavings: true);
+              testDate.addMicroseconds(1500, wallClock: true);
           expect(
             overflowResult.millisecond,
             equals(124),
@@ -1537,11 +2178,43 @@ void main() {
           expect(date.addMonths(1), equals(DateTime.utc(2023, 7, 15, 12)));
           expect(date.addDays(1), equals(DateTime.utc(2023, 6, 16, 12)));
           expect(
-            date.addDays(1, ignoreDaylightSavings: true),
+            date.addDays(1, wallClock: true),
             equals(DateTime.utc(2023, 6, 16, 12)),
           );
           expect(date.addHours(1), equals(DateTime.utc(2023, 6, 15, 13)));
           expect(date.addMinutes(1), equals(DateTime.utc(2023, 6, 15, 12, 1)));
+        });
+
+        test('wallClock gives the same result on a UTC date', () {
+          // a daylight saving change in Europe, but not in UTC
+          final date = DateTime.utc(2023, 3, 26, 1, 30);
+
+          expect(
+            date.addDays(1, wallClock: true),
+            equals(date.addDays(1)),
+          );
+          expect(
+            date.addHours(1, wallClock: true),
+            equals(date.addHours(1)),
+          );
+          expect(
+            date.addHours(2, wallClock: true),
+            equals(DateTime.utc(2023, 3, 26, 3, 30)),
+          );
+          expect(
+            date.addMinutes(90, wallClock: true),
+            equals(date.addMinutes(90)),
+          );
+          expect(
+            date.subDays(1, wallClock: true),
+            equals(date.subDays(1)),
+          );
+          expect(
+            date.subHours(2, wallClock: true),
+            equals(date.subHours(2)),
+          );
+          expect(date.addDays(1, wallClock: true).isUtc, isTrue);
+          expect(date.addHours(1, wallClock: true).isUtc, isTrue);
         });
       });
       group('daylight saving changes', () {
@@ -1554,7 +2227,7 @@ void main() {
               equals(const Duration(days: 1)),
             );
             expect(
-              date.addDays(1, ignoreDaylightSavings: true),
+              date.addDays(1, wallClock: true),
               equals(dstDate(day, hour: 12)),
             );
           });
@@ -1567,7 +2240,7 @@ void main() {
               equals(const Duration(hours: 24)),
             );
             expect(
-              date.addHours(24, ignoreDaylightSavings: true),
+              date.addHours(24, wallClock: true),
               equals(dstDate(day, hour: 12)),
             );
           });
@@ -1575,10 +2248,15 @@ void main() {
           test('addMonths and addYears keep the time of ${dstName(day)}', () {
             final date = dstDate(day, hour: 12);
             final (year, month, dayOfMonth) = day;
+            // the day is clamped to the last day of the next month
+            // (2024-03-31 + 1 month is 2024-04-30)
+            final daysInNextMonth = DateTime.utc(year, month + 2, 0).day;
+            final expectedDay =
+                dayOfMonth < daysInNextMonth ? dayOfMonth : daysInNextMonth;
 
             expect(
               date.addMonths(1),
-              equals(DateTime(year, month + 1, dayOfMonth, 12)),
+              equals(DateTime(year, month + 1, expectedDay, 12)),
             );
             expect(
               date.addYears(1),
@@ -1586,6 +2264,67 @@ void main() {
             );
           });
         }
+
+        group('wallClock examples in Europe/Rome', () {
+          // the examples of the wallClock dartdoc, for the time zones with
+          // the European daylight saving changes and UTC+1 in winter
+          final isCentralEurope = DateTime(2023, 3, 25).timeZoneOffset ==
+                  const Duration(hours: 1) &&
+              DateTime(2023, 3, 27).timeZoneOffset ==
+                  const Duration(hours: 2) &&
+              DateTime(2023, 10, 30).timeZoneOffset == const Duration(hours: 1);
+          final skip = isCentralEurope ? false : 'needs TZ=Europe/Rome';
+
+          test(
+            'addDays across 2023-03-26',
+            () {
+              final date = DateTime(2023, 3, 25, 14, 30);
+
+              expect(date.addDays(1), equals(DateTime(2023, 3, 26, 15, 30)));
+              expect(
+                date.addDays(1, wallClock: true),
+                equals(DateTime(2023, 3, 26, 14, 30)),
+              );
+            },
+            skip: skip,
+          );
+
+          test(
+            'addHours across 2023-03-26',
+            () {
+              final date = DateTime(2023, 3, 26, 1, 30);
+
+              expect(date.addHours(2), equals(DateTime(2023, 3, 26, 4, 30)));
+              expect(
+                date.addHours(2, wallClock: true),
+                equals(DateTime(2023, 3, 26, 3, 30)),
+              );
+              // 02:30 does not exist and is moved forward to 03:30
+              expect(
+                date.addHours(1, wallClock: true),
+                equals(DateTime(2023, 3, 26, 3, 30)),
+              );
+            },
+            skip: skip,
+          );
+
+          test(
+            'addDays across 2023-10-29',
+            () {
+              final date = DateTime(2023, 10, 28, 14, 30);
+
+              expect(
+                date.addDays(1),
+                equals(DateTime(2023, 10, 29, 13, 30)),
+              );
+              expect(
+                date.addDays(1, wallClock: true),
+                equals(DateTime(2023, 10, 29, 14, 30)),
+              );
+            },
+            skip: skip,
+          );
+        });
       });
     });
 
@@ -1652,7 +2391,7 @@ void main() {
               equals(const Duration(days: 1)),
             );
             expect(
-              date.subDays(1, ignoreDaylightSavings: true),
+              date.subDays(1, wallClock: true),
               equals(dstDate(day, hour: 12)),
             );
           });

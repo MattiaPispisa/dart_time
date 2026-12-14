@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:dart_time/dart_time.dart';
 import 'package:test/test.dart';
 
@@ -168,12 +169,37 @@ void main() {
 
     group('ClockTime.now', () {
       test('should create ClockTime for current time', () {
-        final now = DateTime.now();
-        final clockTimeNow = ClockTime.now();
+        final now = DateTime(2024, 1, 15, 23, 59, 59, 999, 999);
+        withClock(Clock.fixed(now), () {
+          final clockTimeNow = ClockTime.now();
 
-        // Allow 1 second difference for test execution time
-        expect(clockTimeNow.hour, equals(now.hour));
-        expect(clockTimeNow.minute, equals(now.minute));
+          expect(clockTimeNow.hour, equals(now.hour));
+          expect(clockTimeNow.minute, equals(now.minute));
+        });
+      });
+      test('should read the time from a fixed local clock', () {
+        final fixed = DateTime(2024, 1, 15, 10, 30, 15, 250, 125);
+        withClock(Clock.fixed(fixed), () {
+          expect(
+            ClockTime.now(),
+            equals(
+              ClockTime(
+                10,
+                minute: 30,
+                second: 15,
+                millisecond: 250,
+                microsecond: 125,
+              ),
+            ),
+          );
+        });
+      });
+      test('should read the local time from a fixed UTC clock', () {
+        // 23:30 UTC is 00:30 of the next day in Europe/Rome (UTC+1)
+        final fixed = DateTime.utc(2024, 1, 15, 23, 30);
+        withClock(Clock.fixed(fixed), () {
+          expect(ClockTime.now(), equals(ClockTime(0, minute: 30)));
+        });
       });
     });
 

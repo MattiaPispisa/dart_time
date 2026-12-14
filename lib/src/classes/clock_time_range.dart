@@ -60,19 +60,20 @@ class ClockTimeRange {
   /// ```
   DartDateRange effectiveRange(DateTime date) {
     final startDateTime = date.copyTime(start);
-    final endDateTime = date.copyTime(end);
 
     if (end.isBefore(start)) {
-      // Overnight shift: end time is next day
+      // Overnight shift: end time is on the next calendar day. The end is
+      // built on that day, so a daylight saving gap on the start day does
+      // not move it.
       return DartDateRange(
         start: startDateTime,
-        end: endDateTime.addDays(1, ignoreDaylightSavings: true),
+        end: date.addDays(1, wallClock: true).copyTime(end),
       );
     } else {
       // Regular shift: same day
       return DartDateRange(
         start: startDateTime,
-        end: endDateTime,
+        end: date.copyTime(end),
       );
     }
   }
@@ -105,10 +106,12 @@ class ClockTimeRange {
     var endDate = date.copyTime(end);
 
     if (end.isBefore(start)) {
+      // the other bound is built directly on the previous or next calendar
+      // day, so a daylight saving gap on the day of [date] does not move it
       if (start.isAfter(date.clockTime)) {
-        startDate = startDate.addDays(-1, ignoreDaylightSavings: true);
+        startDate = date.addDays(-1, wallClock: true).copyTime(start);
       } else {
-        endDate = endDate.addDays(1, ignoreDaylightSavings: true);
+        endDate = date.addDays(1, wallClock: true).copyTime(end);
       }
     }
 

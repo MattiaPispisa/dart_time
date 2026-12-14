@@ -115,6 +115,16 @@ void main() {
           });
         }
       });
+
+      test('should end a night shift at 02:30 after 2023-03-26', () {
+        final range = ClockTimeRange(
+          start: ClockTime(22),
+          end: ClockTime(2, minute: 30),
+        ).effectiveRange(DateTime(2023, 3, 26));
+
+        expect(range.start, equals(DateTime(2023, 3, 26, 22)));
+        expect(range.end, equals(DateTime(2023, 3, 27, 2, 30)));
+      });
     });
 
     group('includes', () {
@@ -237,6 +247,26 @@ void main() {
             expect(dayShift.includes(dstDate(day, hour: 20)), isFalse);
           });
         }
+
+        test('should end a night shift at 02:30 after 2023-03-26', () {
+          final range = ClockTimeRange(
+            start: ClockTime(22),
+            end: ClockTime(2, minute: 30),
+          );
+
+          expect(range.includes(DateTime(2023, 3, 26, 23)), isTrue);
+          expect(range.includes(DateTime(2023, 3, 27, 3)), isFalse);
+        });
+        test('should start a night shift at 02:30 before 2023-03-27', () {
+          final range = ClockTimeRange(
+            start: ClockTime(2, minute: 30),
+            end: ClockTime(1),
+          );
+
+          // 2023-03-26 02:30 does not exist and is read as 03:30
+          expect(range.includes(DateTime(2023, 3, 27, 0, 30)), isTrue);
+          expect(range.includes(DateTime(2023, 3, 26, 3, 15)), isFalse);
+        });
       });
     });
 

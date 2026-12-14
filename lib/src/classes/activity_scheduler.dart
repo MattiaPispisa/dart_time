@@ -238,7 +238,7 @@ class ActivityScheduler {
   /// Moves by a calendar day, not by 24 hours: across a daylight saving
   /// change a day lasts 23 or 25 hours.
   static DateTime _nextDay(DateTime date) =>
-      date.addDays(1, ignoreDaylightSavings: true).startOfDay;
+      date.addDays(1, wallClock: true).startOfDay;
 
   /// check if [potentialSlot] cross any [sortedBusySlots].
   ///

@@ -1,3 +1,4 @@
+import 'package:dart_time/dart_time.dart';
 import 'package:meta/meta.dart';
 
 /// ISO 8601 duration `PnYnMnWnDTnHnMnS`.
@@ -125,6 +126,102 @@ class ISODuration {
       seconds: json['seconds'] as int,
       milliseconds: json['milliseconds'] as int?,
       microseconds: json['microseconds'] as int?,
+    );
+  }
+
+  /// Returns the calendar duration that moves [start] to [end], as the
+  /// ECMAScript Temporal `until` with `largestUnit: 'year'`.
+  ///
+  /// [end] is first converted to the time zone of [start]. Then, walking
+  /// from [start] towards [end]:
+  /// 1. the largest number of whole months (with the clamp to the end of
+  ///    the month of [DateTimeHelper.addMonths]) that does not go past
+  ///    [end], written as years and months;
+  /// 2. the largest number of calendar days (`addDays(n, wallClock: true)`,
+  ///    which keep the clock time) that does not go past [end];
+  /// 3. the rest, as exact elapsed time, written as hours, minutes,
+  ///    seconds, milliseconds and microseconds.
+  ///
+  /// [weeks] is always `0`. All the components have the same sign:
+  /// negative if [end] is before [start]. If [start] and [end] are the same
+  /// moment, the duration is zero.
+  ///
+  /// The result goes back to [end] with [addTo]:
+  /// `start.addIsoDuration(ISODuration.between(start, end))` is at the same
+  /// moment as [end], always, because [addTo] applies the same steps.
+  /// If a point reached by the months and days steps falls in the gap or
+  /// in the repeated hour of a daylight saving change, [DateTime]
+  /// normalizes it: the result still goes back to [end], but its months
+  /// and days may not be the largest possible.
+  ///
+  /// Example:
+  /// ```dart
+  /// ISODuration.between(DateTime(2023, 1, 31), DateTime(2023, 2, 28));
+  /// // P1M (clamped)
+  /// ISODuration.between(DateTime(2023, 1, 31), DateTime(2023, 3, 1));
+  /// // P1M1D
+  /// ISODuration.between(
+  ///   DateTime(2020, 3, 15, 10),
+  ///   DateTime(2023, 5, 20, 12, 30),
+  /// ); // P3Y2M5DT2H30M
+  /// ISODuration.between(DateTime(2023, 3, 31), DateTime(2023, 2, 28));
+  /// // -P1M
+  ///
+  /// // Europe/Rome, the day of the change to summer time (23 hours)
+  /// ISODuration.between(
+  ///   DateTime(2023, 3, 25, 14, 30),
+  ///   DateTime(2023, 3, 26, 14, 30),
+  /// ); // P1D
+  /// ```
+  factory ISODuration.between(DateTime start, DateTime end) {
+    final target = start.isUtc ? end.toUtc() : end.toLocal();
+    if (target.isAtSameMomentAs(start)) {
+      return ISODuration();
+    }
+    final sign = target.isAfter(start) ? 1 : -1;
+    // true if [date] goes past [target] in the direction of [sign]
+    bool isPast(DateTime date) => date.compareTo(target) * sign > 0;
+
+    // months. The estimate lands in the month of [target], so one more
+    // month is always past it: only a step back may be needed
+    var months = (target.year - start.year) * 12 + (target.month - start.month);
+    while (isPast(start.addMonths(months))) {
+      months -= sign;
+    }
+    final mid = start.addMonths(months);
+
+    // calendar days. The estimate lands on the day of [target], so one more
+    // day is always past it: only a step back may be needed
+    var days = DateTime.utc(target.year, target.month, target.day)
+        .difference(DateTime.utc(mid.year, mid.month, mid.day))
+        .inDays;
+    while (isPast(mid.addDays(days, wallClock: true))) {
+      days -= sign;
+    }
+    final mid2 = mid.addDays(days, wallClock: true);
+
+    // exact time, split on absolute values: on the web `-0` would print
+    // as `-0.0`, so the sign is applied with `0 - x`
+    final rest = target.difference(mid2).inMicroseconds.abs();
+    final absMonths = months.abs();
+    int signed(int value) => sign > 0 ? value : 0 - value;
+    return ISODuration(
+      years: signed(absMonths ~/ 12),
+      months: signed(absMonths % 12),
+      days: signed(days.abs()),
+      hours: signed(rest ~/ Duration.microsecondsPerHour),
+      minutes: signed(
+        rest % Duration.microsecondsPerHour ~/ Duration.microsecondsPerMinute,
+      ),
+      seconds: signed(
+        rest % Duration.microsecondsPerMinute ~/ Duration.microsecondsPerSecond,
+      ),
+      milliseconds: signed(
+        rest %
+            Duration.microsecondsPerSecond ~/
+            Duration.microsecondsPerMillisecond,
+      ),
+      microseconds: signed(rest % Duration.microsecondsPerMillisecond),
     );
   }
 
@@ -388,8 +485,11 @@ class ISODuration {
 
   /// convert [ISODuration] to [Duration]
   ///
-  /// Note: Years and months are ignored as they cannot be accurately
-  /// converted to a fixed duration without a specific date context.
+  /// Note: years and months are ignored, as they cannot be converted to a
+  /// fixed duration without a specific date, and every day (and week) counts
+  /// as exactly 24 hours, even across a daylight saving change.
+  /// For calendar arithmetic on a date use [addTo] or
+  /// `DateTime.addIsoDuration`, which add months and days on the calendar.
   ///
   /// Example:
   /// ```dart
@@ -409,6 +509,139 @@ class ISODuration {
       seconds: seconds,
       milliseconds: milliseconds,
       microseconds: microseconds,
+    );
+  }
+
+  /// Returns [date] moved forward by this duration, with calendar arithmetic
+  /// (as in ECMAScript Temporal).
+  ///
+  /// {@template dart_time.iso_duration.add_to}
+  /// The components are applied in three steps, each with its own sign:
+  /// 1. years and months together, as `years * 12 + months` months with
+  ///    [DateTimeHelper.addMonths]: if the day does not exist in the target
+  ///    month, it is clamped once to the last day of that month;
+  /// 2. weeks and days together, as `weeks * 7 + days` calendar days:
+  ///    the time shown by the clock is kept, even across a daylight saving
+  ///    change (`addDays(n, wallClock: true)`);
+  /// 3. hours, minutes, seconds, milliseconds and microseconds as exact
+  ///    elapsed time (`add(Duration(...))`).
+  ///
+  /// So `P1D` and `PT24H` differ on a daylight saving day. If a calendar
+  /// step lands on a wall-clock time that does not exist (in the gap of a
+  /// daylight saving change), [DateTime] normalizes it, usually by moving
+  /// it forward by the size of the gap. A UTC date stays in UTC.
+  /// {@endtemplate}
+  ///
+  /// Example:
+  /// ```dart
+  /// ISODuration.parse('P1M').addTo(DateTime(2023, 1, 31));
+  /// // 2023-02-28 (clamped)
+  /// ISODuration.parse('P1Y1M').addTo(DateTime(2024, 2, 29));
+  /// // 2025-03-29 (13 months, a single clamp)
+  /// ISODuration.parse('P1M1D').addTo(DateTime(2023, 1, 31));
+  /// // 2023-03-01
+  ///
+  /// // Europe/Rome, the day of the change to summer time (23 hours)
+  /// final date = DateTime(2023, 3, 25, 14, 30);
+  /// ISODuration.parse('P1D').addTo(date);  // 2023-03-26 14:30
+  /// ISODuration.parse('PT24H').addTo(date); // 2023-03-26 15:30
+  /// ```
+  DateTime addTo(DateTime date) {
+    var result = date;
+    final totalMonths = years * 12 + months;
+    if (totalMonths != 0) {
+      result = result.addMonths(totalMonths);
+    }
+    final totalDays = weeks * 7 + days;
+    if (totalDays != 0) {
+      result = result.addDays(totalDays, wallClock: true);
+    }
+    return result.add(
+      Duration(
+        hours: hours,
+        minutes: minutes,
+        seconds: seconds,
+        milliseconds: milliseconds,
+        microseconds: microseconds,
+      ),
+    );
+  }
+
+  /// Returns [date] moved back by this duration: the same as
+  /// `negate().addTo(date)`.
+  ///
+  /// {@macro dart_time.iso_duration.add_to}
+  ///
+  /// Example:
+  /// ```dart
+  /// ISODuration.parse('P1M').subtractFrom(DateTime(2023, 3, 31));
+  /// // 2023-02-28 (clamped)
+  /// ISODuration.parse('-P1D').subtractFrom(DateTime(2023, 3, 31));
+  /// // 2023-04-01
+  /// ```
+  DateTime subtractFrom(DateTime date) => negate().addTo(date);
+
+  /// Returns a new [ISODuration] with every component negated:
+  /// a positive duration becomes negative, and vice versa.
+  /// A zero duration stays zero.
+  ///
+  /// Example:
+  /// ```dart
+  /// ISODuration.parse('P1M2D').negate().toIso(); // '-P1M2D'
+  /// ISODuration.parse('-PT1.5S').negate(); // ISODuration.parse('PT1.5S')
+  /// ```
+  ISODuration negate() {
+    // `0 - x` instead of `-x`: on the web `-0` would print as `-0.0`
+    return ISODuration(
+      years: 0 - years,
+      months: 0 - months,
+      weeks: 0 - weeks,
+      days: 0 - days,
+      hours: 0 - hours,
+      minutes: 0 - minutes,
+      seconds: 0 - seconds,
+      milliseconds: 0 - milliseconds,
+      microseconds: 0 - microseconds,
+    );
+  }
+
+  /// The same as [negate].
+  ///
+  /// Example:
+  /// ```dart
+  /// -ISODuration.parse('-PT1.5S'); // ISODuration.parse('PT1.5S')
+  /// -ISODuration.parse('P1M2D');   // ISODuration.parse('-P1M2D')
+  /// ```
+  ISODuration operator -() => negate();
+
+  /// Returns a new [ISODuration] with every component multiplied by
+  /// [factor]. All the components keep the same sign: a [factor] of `0`
+  /// gives a zero duration, and a negative [factor] gives the negated
+  /// multiple.
+  ///
+  /// Example:
+  /// ```dart
+  /// (ISODuration.parse('P1M2D') * 3).toIso(); // 'P3M6D'
+  /// (ISODuration.parse('PT0.25S') * -2).toIso(); // '-PT0.5S'
+  /// (ISODuration.parse('P1Y') * 0).isZero; // true
+  /// ```
+  ISODuration operator *(int factor) {
+    // on the web `0 * -2` is `-0`, which would print as `-0.0`
+    int times(int value) {
+      final result = value * factor;
+      return result == 0 ? 0 : result;
+    }
+
+    return ISODuration(
+      years: times(years),
+      months: times(months),
+      weeks: times(weeks),
+      days: times(days),
+      hours: times(hours),
+      minutes: times(minutes),
+      seconds: times(seconds),
+      milliseconds: times(milliseconds),
+      microseconds: times(microseconds),
     );
   }
 

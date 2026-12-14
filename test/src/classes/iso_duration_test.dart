@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:dart_time/dart_time.dart';
 import 'package:test/test.dart';
 
@@ -855,6 +857,567 @@ void main() {
 
         expect(result, contains('milliseconds: 2'));
         expect(result, contains('microseconds: 3'));
+      });
+    });
+
+    group('negate', () {
+      final all = ISODuration(
+        years: 1,
+        months: 2,
+        weeks: 3,
+        days: 4,
+        hours: 5,
+        minutes: 6,
+        seconds: 7,
+        milliseconds: 8,
+        microseconds: 9,
+      );
+
+      test('negates all nine components', () {
+        expect(
+          all.negate(),
+          equals(
+            ISODuration(
+              years: -1,
+              months: -2,
+              weeks: -3,
+              days: -4,
+              hours: -5,
+              minutes: -6,
+              seconds: -7,
+              milliseconds: -8,
+              microseconds: -9,
+            ),
+          ),
+        );
+      });
+
+      test('a positive duration becomes negative', () {
+        final result = ISODuration.parse('P1M2D').negate();
+
+        expect(result.isNegative, isTrue);
+        expect(result.isPositive, isFalse);
+        expect(result, equals(ISODuration(months: -1, days: -2)));
+      });
+
+      test('a negative duration becomes positive', () {
+        final result = ISODuration.parse('-PT1.5S').negate();
+
+        expect(result.isPositive, isTrue);
+        expect(result.isNegative, isFalse);
+        expect(result, equals(ISODuration.parse('PT1.5S')));
+      });
+
+      test('zero stays zero, without -0', () {
+        final result = ISODuration().negate();
+
+        expect(result.isZero, isTrue);
+        expect(result, equals(ISODuration()));
+        expect(result.toIso(), equals('P0D'));
+        expect(result.toString(), isNot(contains('-')));
+        expect(
+          result.toString(),
+          equals(
+            'years: 0, months: 0, weeks: 0, days: 0, hours: 0, minutes: 0,'
+            ' seconds: 0, milliseconds: 0, microseconds: 0',
+          ),
+        );
+      });
+
+      test('components equal to zero stay zero, without -0', () {
+        final result = ISODuration(days: 1).negate();
+
+        expect(result.toString(), isNot(contains('-0')));
+        expect(result.toIso(), equals('-P1D'));
+      });
+
+      test('double negation returns the original', () {
+        expect(all.negate().negate(), equals(all));
+        expect(
+          ISODuration.parse('-P1Y2M3W4DT5H6M7.008009S').negate().negate(),
+          equals(ISODuration.parse('-P1Y2M3W4DT5H6M7.008009S')),
+        );
+      });
+
+      test('toIso of the result', () {
+        expect(ISODuration.parse('P1M2D').negate().toIso(), equals('-P1M2D'));
+        expect(ISODuration.parse('-PT1.5S').negate().toIso(), equals('PT1.5S'));
+        expect(all.negate().toIso(), equals('-P1Y2M3W4DT5H6M7.008009S'));
+        expect(
+          all.negate().negate().toIso(),
+          equals('P1Y2M3W4DT5H6M7.008009S'),
+        );
+      });
+
+      test('keeps milliseconds and microseconds', () {
+        final result = ISODuration(milliseconds: 250, microseconds: 1).negate();
+
+        expect(result.milliseconds, equals(-250));
+        expect(result.microseconds, equals(-1));
+        expect(result.toIso(), equals('-PT0.250001S'));
+      });
+
+      test('unary minus equals negate', () {
+        expect(-all, equals(all.negate()));
+        final negated = -all;
+        expect(-negated, equals(all));
+        expect(
+          -ISODuration.parse('-PT1.5S'),
+          equals(ISODuration.parse('PT1.5S')),
+        );
+        expect(-ISODuration(), equals(ISODuration()));
+      });
+    });
+
+    group('operator *', () {
+      final all = ISODuration(
+        years: 1,
+        months: 2,
+        weeks: 3,
+        days: 4,
+        hours: 5,
+        minutes: 6,
+        seconds: 7,
+        milliseconds: 8,
+        microseconds: 9,
+      );
+
+      test('by 0 gives zero, without -0', () {
+        expect((all * 0).isZero, isTrue);
+        expect(all * 0, equals(ISODuration()));
+        expect((all * 0).toIso(), equals('P0D'));
+        expect((all.negate() * 0).toString(), isNot(contains('-')));
+      });
+
+      test('by 1 gives the same duration', () {
+        expect(all * 1, equals(all));
+        expect(all.negate() * 1, equals(all.negate()));
+      });
+
+      test('by 3 multiplies all nine components', () {
+        expect(
+          all * 3,
+          equals(
+            ISODuration(
+              years: 3,
+              months: 6,
+              weeks: 9,
+              days: 12,
+              hours: 15,
+              minutes: 18,
+              seconds: 21,
+              milliseconds: 24,
+              microseconds: 27,
+            ),
+          ),
+        );
+        expect((ISODuration.parse('P1M2D') * 3).toIso(), equals('P3M6D'));
+      });
+
+      test('by -2 gives the negated multiple', () {
+        expect(all * -2, equals((all * 2).negate()));
+        expect(all * -2, equals(-all * 2));
+        expect((all * -2).isNegative, isTrue);
+        expect((all * -2).isPositive, isFalse);
+        expect(all.negate() * -2, equals(all * 2));
+      });
+
+      test('components equal to zero stay zero, without -0', () {
+        final result = ISODuration(days: 1) * -2;
+
+        expect(result, equals(ISODuration(days: -2)));
+        expect(result.toString(), isNot(contains('-0')));
+        expect(result.toIso(), equals('-P2D'));
+      });
+
+      test('multiplies milliseconds and microseconds', () {
+        final result = ISODuration.parse('PT0.250001S') * 3;
+
+        expect(result.milliseconds, equals(750));
+        expect(result.microseconds, equals(3));
+        expect(result.toIso(), equals('PT0.750003S'));
+
+        final negative = ISODuration.parse('PT0.25S') * -2;
+        expect(negative.milliseconds, equals(-500));
+        expect(negative.toIso(), equals('-PT0.5S'));
+      });
+    });
+
+    group('addTo and subtractFrom', () {
+      test('P1M clamps January 31 to the end of February', () {
+        expect(
+          ISODuration.parse('P1M').addTo(DateTime(2023, 1, 31)),
+          equals(DateTime(2023, 2, 28)),
+        );
+      });
+
+      test('P1Y1M is a single clamp of 13 months', () {
+        // not 2025-02-28 + 1 month = 2025-03-28
+        expect(
+          ISODuration.parse('P1Y1M').addTo(DateTime(2024, 2, 29)),
+          equals(DateTime(2025, 3, 29)),
+        );
+      });
+
+      test('P1M1D adds the months before the days', () {
+        expect(
+          ISODuration.parse('P1M1D').addTo(DateTime(2023, 1, 31)),
+          equals(DateTime(2023, 3)),
+        );
+      });
+
+      test('P1D keeps the clock time across a daylight saving change', () {
+        // Europe/Rome: 2023-03-26 lasts 23 hours
+        expect(
+          ISODuration.parse('P1D').addTo(DateTime(2023, 3, 25, 14, 30)),
+          equals(DateTime(2023, 3, 26, 14, 30)),
+        );
+      });
+
+      test('PT24H adds exact time across a daylight saving change', () {
+        expect(
+          ISODuration.parse('PT24H').addTo(DateTime(2023, 3, 25, 14, 30)),
+          equals(DateTime(2023, 3, 26, 15, 30)),
+        );
+      });
+
+      test('PT2H across the gap adds exact time', () {
+        // 01:30 + 2 real hours: 02:00 is skipped to 03:00
+        expect(
+          ISODuration.parse('PT2H').addTo(DateTime(2023, 3, 26, 1, 30)),
+          equals(DateTime(2023, 3, 26, 4, 30)),
+        );
+      });
+
+      test('P1D landing in the gap is normalized by DateTime', () {
+        // 2023-03-26 02:30 does not exist in Europe/Rome
+        final result =
+            ISODuration.parse('P1D').addTo(DateTime(2023, 3, 25, 2, 30));
+
+        expect(result, equals(DateTime(2023, 3, 26, 2, 30)));
+        expect(result.day, equals(26));
+        expect(result.hour, equals(3));
+        expect(result.minute, equals(30));
+      });
+
+      test('P2W is 14 calendar days', () {
+        final date = DateTime(2023, 3, 20, 14, 30);
+        final result = ISODuration.parse('P2W').addTo(date);
+
+        expect(result, equals(DateTime(2023, 4, 3, 14, 30)));
+        expect(result, equals(date.addDays(14, wallClock: true)));
+      });
+
+      test('-P1M moves back with the clamp', () {
+        expect(
+          ISODuration.parse('-P1M').addTo(DateTime(2023, 3, 31)),
+          equals(DateTime(2023, 2, 28)),
+        );
+      });
+
+      test('subtractFrom moves back with the clamp', () {
+        expect(
+          ISODuration.parse('P1M').subtractFrom(DateTime(2023, 3, 31)),
+          equals(DateTime(2023, 2, 28)),
+        );
+      });
+
+      test('subtractFrom a negative duration moves forward', () {
+        expect(
+          ISODuration.parse('-P1D').subtractFrom(DateTime(2023, 3, 31)),
+          equals(DateTime(2023, 4)),
+        );
+      });
+
+      test('subtractFrom is the same as negate().addTo', () {
+        final duration = ISODuration.parse('P1Y2M3W4DT5H6M7.008009S');
+        final date = DateTime(2023, 10, 29, 12, 34, 56);
+
+        expect(
+          duration.subtractFrom(date),
+          equals(duration.negate().addTo(date)),
+        );
+      });
+
+      test('a fraction of a second is added', () {
+        expect(
+          ISODuration.parse('PT0.5S').addTo(DateTime(2023, 6, 15, 10)),
+          equals(DateTime(2023, 6, 15, 10, 0, 0, 500)),
+        );
+        expect(
+          ISODuration(microseconds: 7).addTo(DateTime(2023, 6, 15, 10)),
+          equals(DateTime(2023, 6, 15, 10, 0, 0, 0, 7)),
+        );
+      });
+
+      test('zero leaves the date unchanged', () {
+        final local = DateTime(2023, 1, 31, 10, 20);
+        final utc = DateTime.utc(2023, 1, 31, 10, 20);
+
+        expect(ISODuration().addTo(local), equals(local));
+        expect(ISODuration().subtractFrom(local), equals(local));
+        expect(ISODuration().addTo(utc), equals(utc));
+        expect(ISODuration.parse('P0D').addTo(utc).isUtc, isTrue);
+      });
+
+      test('a UTC date stays in UTC', () {
+        final result = ISODuration.parse(
+          'P1Y1M1W1DT1H1M1S',
+        ).addTo(DateTime.utc(2023, 3, 25, 14, 30));
+
+        expect(result.isUtc, isTrue);
+        expect(result, equals(DateTime.utc(2024, 5, 3, 15, 31, 1)));
+      });
+
+      test('a UTC date is not shifted by the daylight saving change', () {
+        final date = DateTime.utc(2023, 3, 25, 14, 30);
+
+        expect(
+          ISODuration.parse('P1D').addTo(date),
+          equals(DateTime.utc(2023, 3, 26, 14, 30)),
+        );
+        expect(
+          ISODuration.parse('PT24H').addTo(date),
+          equals(DateTime.utc(2023, 3, 26, 14, 30)),
+        );
+      });
+
+      test('components with mixed signs are applied with their own sign', () {
+        // 2023-01-31 + 1 month = 2023-02-28, - 1 day = 2023-02-27
+        expect(
+          ISODuration(months: 1, days: -1).addTo(DateTime(2023, 1, 31)),
+          equals(DateTime(2023, 2, 27)),
+        );
+        // 1 day forward, 1 hour back
+        expect(
+          ISODuration(days: 1, hours: -1).addTo(DateTime(2023, 6, 15, 10)),
+          equals(DateTime(2023, 6, 16, 9)),
+        );
+        // 1 year forward, 12 months back: no change
+        expect(
+          ISODuration(years: 1, months: -12).addTo(DateTime(2024, 2, 29)),
+          equals(DateTime(2024, 2, 29)),
+        );
+        expect(
+          ISODuration(months: 1, days: -1).subtractFrom(DateTime(2023, 3, 31)),
+          equals(DateTime(2023, 3)),
+        );
+      });
+    });
+    group('between', () {
+      void expectBetween(DateTime start, DateTime end, String iso) {
+        final duration = ISODuration.between(start, end);
+        expect(duration, equals(ISODuration.parse(iso)));
+        expect(duration.weeks, equals(0));
+        expect(start.addIsoDuration(duration).isAtSameMomentAs(end), isTrue);
+      }
+
+      test('clamps the month to its last day', () {
+        expectBetween(DateTime(2023, 1, 31), DateTime(2023, 2, 28), 'P1M');
+      });
+
+      test('adds the calendar days after the months', () {
+        expectBetween(DateTime(2023, 1, 31), DateTime(2023, 3), 'P1M1D');
+      });
+
+      test('a leap day plus one year is clamped to February 28', () {
+        expectBetween(DateTime(2024, 2, 29), DateTime(2025, 2, 28), 'P1Y');
+      });
+
+      test('years, months, days and time', () {
+        expectBetween(
+          DateTime(2020, 3, 15, 10),
+          DateTime(2023, 5, 20, 12, 30),
+          'P3Y2M5DT2H30M',
+        );
+      });
+
+      test('is negative when end is before start', () {
+        expectBetween(DateTime(2023, 3, 31), DateTime(2023, 2, 28), '-P1M');
+        expectBetween(
+          DateTime(2023, 5, 20, 12, 30),
+          DateTime(2020, 3, 15, 10),
+          '-P3Y2M5DT2H30M',
+        );
+      });
+
+      test('corrects the estimates of months and days', () {
+        // the estimate of 1 month goes past end
+        expectBetween(
+          DateTime(2023, 1, 31),
+          DateTime(2023, 2, 27),
+          'P27D',
+        );
+        // the estimate of 1 day goes past end
+        expectBetween(
+          DateTime(2023, 6, 15, 14, 30),
+          DateTime(2023, 6, 16, 10),
+          'PT19H30M',
+        );
+        expectBetween(
+          DateTime(2023, 6, 16, 10),
+          DateTime(2023, 6, 15, 14, 30),
+          '-PT19H30M',
+        );
+        expectBetween(
+          DateTime(2023, 3),
+          DateTime(2023, 1, 31, 12),
+          '-P1MT12H',
+        );
+      });
+
+      test('a calendar day across the change to summer time is P1D', () {
+        // only 23 real hours in Europe/Rome
+        final start = DateTime(2023, 3, 25, 14, 30);
+        final end = DateTime(2023, 3, 26, 14, 30);
+        expect(end.difference(start), equals(const Duration(hours: 23)));
+        expectBetween(start, end, 'P1D');
+        expectBetween(end, start, '-P1D');
+      });
+
+      test('24 real hours across the change to summer time are P1DT1H', () {
+        expectBetween(
+          DateTime(2023, 3, 25, 14, 30),
+          DateTime(2023, 3, 26, 15, 30),
+          'P1DT1H',
+        );
+      });
+
+      test('a calendar day across the change to winter time is P1D', () {
+        // 25 real hours in Europe/Rome
+        expectBetween(
+          DateTime(2023, 10, 28, 14, 30),
+          DateTime(2023, 10, 29, 14, 30),
+          'P1D',
+        );
+      });
+
+      test('UTC dates are not shifted by the daylight saving change', () {
+        expectBetween(
+          DateTime.utc(2023, 3, 25, 14, 30),
+          DateTime.utc(2023, 3, 26, 14, 30),
+          'P1D',
+        );
+      });
+
+      test('end is converted to the time zone of start', () {
+        // 2023-06-15 12:00 in Europe/Rome is 10:00 UTC
+        expectBetween(
+          DateTime.utc(2023, 6, 15, 10),
+          DateTime(2023, 7, 16, 13),
+          'P1M1DT1H',
+        );
+        expectBetween(
+          DateTime(2023, 6, 15, 12),
+          DateTime.utc(2023, 7, 16, 11),
+          'P1M1DT1H',
+        );
+        // the same moment
+        expect(
+          ISODuration.between(
+            DateTime(2023, 6, 15, 12),
+            DateTime.utc(2023, 6, 15, 10),
+          ).isZero,
+          isTrue,
+        );
+      });
+
+      test('the same moment is zero', () {
+        final date = DateTime(2023, 6, 15, 10);
+        expect(ISODuration.between(date, date), equals(ISODuration()));
+        expect(ISODuration.between(date, date).toIso(), equals('P0D'));
+      });
+
+      test('keeps fractions of a second', () {
+        expectBetween(
+          DateTime(2023, 6, 15, 10),
+          DateTime(2023, 6, 15, 10, 0, 1, 500),
+          'PT1.5S',
+        );
+        expectBetween(
+          DateTime(2023, 6, 15, 10, 0, 0, 0, 7),
+          DateTime(2023, 6, 15, 10),
+          '-PT0.000007S',
+        );
+        expect(
+          ISODuration.between(
+            DateTime(2023, 6, 15, 10),
+            DateTime(2024, 6, 15, 11, 2, 3, 4, 5),
+          ),
+          equals(
+            ISODuration(
+              years: 1,
+              hours: 1,
+              minutes: 2,
+              seconds: 3,
+              milliseconds: 4,
+              microseconds: 5,
+            ),
+          ),
+        );
+      });
+
+      test('random dates go back to end, with a single sign', () {
+        final random = Random(42);
+        DateTime randomDate({required bool utc}) {
+          // any hour but 2: no wall-clock time in the daylight saving gap
+          // or in the repeated hour of Europe/Rome
+          final hour = random.nextInt(23);
+          final fields = [
+            2020 + random.nextInt(7),
+            1 + random.nextInt(12),
+            1 + random.nextInt(28),
+            if (hour >= 2) hour + 1 else hour,
+            random.nextInt(60),
+            random.nextInt(60),
+            random.nextInt(1000),
+            random.nextInt(1000),
+          ];
+          return utc
+              ? DateTime.utc(
+                  fields[0],
+                  fields[1],
+                  fields[2],
+                  fields[3],
+                  fields[4],
+                  fields[5],
+                  fields[6],
+                  fields[7],
+                )
+              : DateTime(
+                  fields[0],
+                  fields[1],
+                  fields[2],
+                  fields[3],
+                  fields[4],
+                  fields[5],
+                  fields[6],
+                  fields[7],
+                );
+        }
+
+        for (var i = 0; i < 500; i++) {
+          final utc = i.isOdd;
+          final a = randomDate(utc: utc);
+          final b = randomDate(utc: utc);
+          for (final (start, end) in [(a, b), (b, a)]) {
+            final duration = ISODuration.between(start, end);
+            final reason = '$start -> $end: ${duration.toIso()}';
+
+            expect(
+              start.addIsoDuration(duration).isAtSameMomentAs(end),
+              isTrue,
+              reason: reason,
+            );
+            expect(
+              duration.isNegative && duration.isPositive,
+              isFalse,
+              reason: reason,
+            );
+            expect(duration.isNegative, equals(end.isBefore(start)));
+            expect(duration.weeks, equals(0), reason: reason);
+          }
+        }
       });
     });
   });

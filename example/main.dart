@@ -1,5 +1,6 @@
 // ignore_for_file: avoid_print example
 
+import 'package:clock/clock.dart';
 import 'package:dart_time/dart_time.dart';
 
 void main() {
@@ -238,6 +239,84 @@ void main() {
     workingHours: (date) => [workHours],
   );
   print('  Next slot: $nextSlot');
+
+  print('');
+
+  // ═══════════════════════════════════════════════════════════════
+  // 🗓️ Calendar Arithmetic - Weeks, rounding, month ends and DST
+  // ═══════════════════════════════════════════════════════════════
+
+  print('🗓️ Calendar Arithmetic:');
+
+  final thursday = DateTime(2023, 6, 15, 10, 52);
+  print('  Start of week: ${thursday.startOfWeek()}');
+  print('  End of week (from Sunday): ${thursday.endOfWeek(DateTime.sunday)}');
+  print(
+    '  Rounded to 15 minutes: '
+    '${thursday.roundTo(const Duration(minutes: 15))}',
+  );
+  print(
+    '  Rounded up to the hour: ${thursday.roundTo(
+      const Duration(hours: 1),
+      mode: TimeRoundingMode.ceil,
+    )}',
+  );
+
+  // Month-end clamping
+  print('  Jan 31 + 1 month: ${DateTime(2023, 1, 31).addMonths(1)}');
+  print('  Feb 29, 2024 + 1 year: ${DateTime(2024, 2, 29).addYears(1)}');
+
+  // Exact time vs wall clock across a daylight saving change
+  final beforeDst = DateTime(2023, 3, 25, 12);
+  print('  + 1 day (exact): ${beforeDst.addDays(1)}');
+  print('  + 1 day (wall clock): ${beforeDst.addDays(1, wallClock: true)}');
+
+  // Fix the current time, e.g. in tests
+  withClock(Clock.fixed(DateTime(2023, 6, 15, 12)), () {
+    print('  Fixed now: ${ClockTime.now()}');
+    print('  Is June 16 in the future? ${DateTime(2023, 6, 16).isFuture}');
+  });
+
+  print('');
+
+  // ═══════════════════════════════════════════════════════════════
+  // 📐 Calendar Durations and Range Bounds
+  // ═══════════════════════════════════════════════════════════════
+
+  print('📐 Calendar Durations and Range Bounds:');
+
+  final oneMonthOneDay = ISODuration(months: 1, days: 1);
+  print(
+    '  Jan 31 + P1M1D: '
+    '${DateTime(2023, 1, 31).addIsoDuration(oneMonthOneDay)}',
+  );
+  print(
+    '  Mar 1 - P1M1D: ${oneMonthOneDay.subtractFrom(DateTime(2023, 3))}',
+  );
+  print('  Negated: ${(-oneMonthOneDay).toIso()}');
+  print('  Times 3: ${(oneMonthOneDay * 3).toIso()}');
+  final between = ISODuration.between(
+    DateTime(2023, 3, 25, 14, 30),
+    DateTime(2023, 3, 26, 14, 30),
+  );
+  print('  Between (across DST): ${between.toIso()}');
+
+  final halfOpenWeek = DartDateRange(
+    start: DateTime(2023, 6),
+    end: DateTime(2023, 6, 8),
+    bounds: RangeBounds.closedOpen,
+  );
+  print('  Half-open week: $halfOpenWeek');
+  print('  Includes the end? ${halfOpenWeek.includes(DateTime(2023, 6, 8))}');
+  print('  Days: ${halfOpenWeek.dates.length}');
+
+  final monthly = DartDateRange(
+    start: DateTime(2023, 1, 31),
+    end: DateTime(2023, 4, 30),
+  ).calendarStep(ISODuration(months: 1));
+  print('  Monthly from Jan 31: ${monthly.map((d) => d.day).toList()}');
+
+  print('');
 
   // ═══════════════════════════════════════════════════════════════
   // 🎯 Time Granularity - Precision control
