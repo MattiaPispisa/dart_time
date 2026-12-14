@@ -587,14 +587,14 @@ void main() {
           expect(
             testDate.isGranularSame(
               sameMillisecond,
-              TimeGranularity.milliseconds,
+              TimeGranularity.millisecond,
             ),
             isTrue,
           );
           expect(
             testDate.isGranularSame(
               differentMillisecond,
-              TimeGranularity.milliseconds,
+              TimeGranularity.millisecond,
             ),
             isFalse,
           );
@@ -705,11 +705,11 @@ void main() {
           final earlierMs =
               DateTime(2023, 6, 15, 14, 30, 45, 122); // 1ms earlier
           expect(
-            testDate.isSameOrAfter(sameMs, TimeGranularity.milliseconds),
+            testDate.isSameOrAfter(sameMs, TimeGranularity.millisecond),
             isTrue,
           );
           expect(
-            testDate.isSameOrAfter(earlierMs, TimeGranularity.milliseconds),
+            testDate.isSameOrAfter(earlierMs, TimeGranularity.millisecond),
             isTrue,
           );
         });
@@ -756,11 +756,11 @@ void main() {
           ); // Same ms, different μs
           final laterMs = DateTime(2023, 6, 15, 14, 30, 45, 124); // 1ms later
           expect(
-            testDate.isSameOrBefore(sameMs, TimeGranularity.milliseconds),
+            testDate.isSameOrBefore(sameMs, TimeGranularity.millisecond),
             isTrue,
           );
           expect(
-            testDate.isSameOrBefore(laterMs, TimeGranularity.milliseconds),
+            testDate.isSameOrBefore(laterMs, TimeGranularity.millisecond),
             isTrue,
           );
         });
@@ -810,11 +810,11 @@ void main() {
               DateTime(2023, 6, 15, 14, 30, 45, 122); // 1ms earlier
           final laterMs = DateTime(2023, 6, 15, 14, 30, 45, 124); // 1ms later
           expect(
-            testDate.isGranularAfter(earlierMs, TimeGranularity.milliseconds),
+            testDate.isGranularAfter(earlierMs, TimeGranularity.millisecond),
             isTrue,
           );
           expect(
-            testDate.isGranularAfter(laterMs, TimeGranularity.milliseconds),
+            testDate.isGranularAfter(laterMs, TimeGranularity.millisecond),
             isFalse,
           );
         });
@@ -864,11 +864,11 @@ void main() {
               DateTime(2023, 6, 15, 14, 30, 45, 122); // 1ms earlier
           final laterMs = DateTime(2023, 6, 15, 14, 30, 45, 124); // 1ms later
           expect(
-            testDate.isGranularBefore(earlierMs, TimeGranularity.milliseconds),
+            testDate.isGranularBefore(earlierMs, TimeGranularity.millisecond),
             isFalse,
           );
           expect(
-            testDate.isGranularBefore(laterMs, TimeGranularity.milliseconds),
+            testDate.isGranularBefore(laterMs, TimeGranularity.millisecond),
             isTrue,
           );
         });
@@ -1992,8 +1992,8 @@ void main() {
             'PT0.5S',
             'P0D',
             'P1Y2M3W4DT5H6M7.008009S',
-          ].map(ISODuration.parse).toList()
-            ..add(ISODuration(months: 1, days: -1));
+          ].map(IsoDuration.parse).toList()
+            ..add(IsoDuration(months: 1, days: -1));
           final dates = [
             DateTime(2023, 1, 31),
             DateTime(2024, 2, 29),
@@ -2026,7 +2026,7 @@ void main() {
 
           test('January 31 + P1M is the end of February', () {
             expect(
-              DateTime(2023, 1, 31).addIsoDuration(ISODuration.parse('P1M')),
+              DateTime(2023, 1, 31).addIsoDuration(IsoDuration.parse('P1M')),
               equals(DateTime(2023, 2, 28)),
             );
           });
@@ -2035,18 +2035,18 @@ void main() {
             final date = DateTime(2023, 3, 25, 14, 30);
 
             expect(
-              date.addIsoDuration(ISODuration.parse('P1D')),
+              date.addIsoDuration(IsoDuration.parse('P1D')),
               equals(DateTime(2023, 3, 26, 14, 30)),
             );
             expect(
-              date.addIsoDuration(ISODuration.parse('PT24H')),
+              date.addIsoDuration(IsoDuration.parse('PT24H')),
               equals(DateTime(2023, 3, 26, 15, 30)),
             );
           });
 
           test('March 31 - P1M is the end of February', () {
             expect(
-              DateTime(2023, 3, 31).subIsoDuration(ISODuration.parse('P1M')),
+              DateTime(2023, 3, 31).subIsoDuration(IsoDuration.parse('P1M')),
               equals(DateTime(2023, 2, 28)),
             );
           });

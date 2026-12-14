@@ -2,160 +2,160 @@ import 'package:clock/clock.dart';
 import 'package:dart_time/dart_time.dart';
 import 'package:meta/meta.dart';
 
-/// [DartDateRange] represents a range of [DateTime]s.
+/// [DateTimeInterval] represents an interval of [DateTime]s.
 ///
-/// The [bounds] tell whether [start] and [end] are part of the range:
+/// The [bounds] tell whether [start] and [end] are part of the interval:
 /// closed `[start, end]` by default, or `[start, end)`, `(start, end]` and
-/// `(start, end)`. A range whose [start] and [end] are the same instant is
+/// `(start, end)`. An interval whose [start] and [end] are the same instant is
 /// empty unless it is closed (see [isEmpty]).
 @immutable
-class DartDateRange {
-  /// Creates a new [DartDateRange] instance.
+class DateTimeInterval {
+  /// Creates a new [DateTimeInterval] instance.
   ///
   /// If [start] is after [end], an [ArgumentError] is thrown. [start] and
   /// [end] can be the same instant with any [bounds]: with bounds other than
-  /// [RangeBounds.closed] the range is empty.
+  /// [IntervalBounds.closed] the interval is empty.
   ///
-  /// [bounds] tells whether [start] and [end] are part of the range
-  /// ([RangeBounds.closed] by default).
+  /// [bounds] tells whether [start] and [end] are part of the interval
+  /// ([IntervalBounds.closed] by default).
   ///
   /// Example:
   /// ```dart
-  /// // A week range
-  /// final week = DartDateRange(
+  /// // A week interval
+  /// final week = DateTimeInterval(
   ///   start: DateTime(2023, 6, 1),
   ///   end: DateTime(2023, 6, 7),
   /// );
   ///
-  /// // A quarter range
-  /// final q2 = DartDateRange(
+  /// // A quarter interval
+  /// final q2 = DateTimeInterval(
   ///   start: DateTime(2023, 4, 1),
   ///   end: DateTime(2023, 6, 30),
   /// );
   ///
-  /// // A half-open range: June 1 is included, June 8 is not
-  /// final june1To7 = DartDateRange(
+  /// // A half-open interval: June 1 is included, June 8 is not
+  /// final june1To7 = DateTimeInterval(
   ///   start: DateTime(2023, 6, 1),
   ///   end: DateTime(2023, 6, 8),
-  ///   bounds: RangeBounds.closedOpen,
+  ///   bounds: IntervalBounds.closedOpen,
   /// );
   /// ```
-  factory DartDateRange({
+  factory DateTimeInterval({
     required DateTime start,
     required DateTime end,
-    RangeBounds bounds = RangeBounds.closed,
+    IntervalBounds bounds = IntervalBounds.closed,
   }) {
     if (start.isAfter(end)) {
-      throw _DartDateRangeError.startAfterEndError(start, end);
+      throw _DateTimeIntervalError.startAfterEndError(start, end);
     }
 
-    return DartDateRange._(start: start, end: end, bounds: bounds);
+    return DateTimeInterval._(start: start, end: end, bounds: bounds);
   }
 
-  /// create a new [DartDateRange] instance for [date]
+  /// create a new [DateTimeInterval] instance for [date]
   /// (`startOfDay` to `endOfDay`)
   ///
   /// Example:
   /// ```dart
-  /// final today = DartDateRange.day(DateTime(2023, 6, 15));
+  /// final today = DateTimeInterval.day(DateTime(2023, 6, 15));
   /// // From 2023-06-15 00:00:00.000 to 2023-06-15 23:59:59.999999
   ///
-  /// final someDay = DartDateRange.day(DateTime.now());
+  /// final someDay = DateTimeInterval.day(DateTime.now());
   /// // Today from midnight to end of day
   /// ```
-  factory DartDateRange.day(DateTime date) {
-    return DartDateRange(
+  factory DateTimeInterval.day(DateTime date) {
+    return DateTimeInterval(
       start: date.startOfDay,
       end: date.endOfDay,
     );
   }
 
-  /// create a new [DartDateRange] instance for today
+  /// create a new [DateTimeInterval] instance for today
   /// (`startOfDay` to `endOfDay`)
   ///
   /// {@macro dart_time.impure_now}
   ///
   /// Example:
   /// ```dart
-  /// final today = DartDateRange.today();
+  /// final today = DateTimeInterval.today();
   /// // Today from midnight to end of day
   /// ```
-  factory DartDateRange.today() {
-    return DartDateRange.day(clock.now().toLocal());
+  factory DateTimeInterval.today() {
+    return DateTimeInterval.day(clock.now().toLocal());
   }
 
-  /// parse [json] to [DartDateRange]
+  /// parse [json] to [DateTimeInterval]
   ///
-  /// `bounds` is the name of a [RangeBounds] value; when it is missing the
-  /// range is [RangeBounds.closed].
+  /// `bounds` is the name of an [IntervalBounds] value; when it is missing the
+  /// interval is [IntervalBounds.closed].
   /// An unknown `bounds` throws the [ArgumentError]
   /// of [EnumByName.byName].
   ///
   /// Example:
   /// ```dart
-  /// final range = DartDateRange.fromJson({
+  /// final interval = DateTimeInterval.fromJson({
   ///   'start': '2023-06-01T00:00:00.000',
   ///   'end': '2023-06-08T00:00:00.000',
   ///   'bounds': 'closedOpen',
   /// });
   /// // [2023-06-01T00:00:00.000, 2023-06-08T00:00:00.000)
   /// ```
-  factory DartDateRange.fromJson(Map<String, dynamic> json) {
+  factory DateTimeInterval.fromJson(Map<String, dynamic> json) {
     final bounds = json['bounds'] as String?;
 
-    return DartDateRange(
+    return DateTimeInterval(
       end: DateTime.parse(json['end'] as String),
       start: DateTime.parse(json['start'] as String),
       bounds: bounds == null
-          ? RangeBounds.closed
-          : RangeBounds.values.byName(bounds),
+          ? IntervalBounds.closed
+          : IntervalBounds.values.byName(bounds),
     );
   }
 
-  const DartDateRange._({
+  const DateTimeInterval._({
     required this.start,
     required this.end,
     required this.bounds,
   });
 
-  /// the start of the range
+  /// the start of the interval
   final DateTime start;
 
-  /// the end of the range
+  /// the end of the interval
   final DateTime end;
 
-  /// whether [start] and [end] are part of the range
-  final RangeBounds bounds;
+  /// whether [start] and [end] are part of the interval
+  final IntervalBounds bounds;
 
-  /// whether [start] is part of the range
+  /// whether [start] is part of the interval
   ///
   /// Example:
   /// ```dart
-  /// final range = DartDateRange(
+  /// final interval = DateTimeInterval(
   ///   start: DateTime(2023, 6, 1),
   ///   end: DateTime(2023, 6, 7),
-  ///   bounds: RangeBounds.openClosed,
+  ///   bounds: IntervalBounds.openClosed,
   /// );
   ///
-  /// range.startInclusive; // false
+  /// interval.startInclusive; // false
   /// ```
   bool get startInclusive => bounds.startInclusive;
 
-  /// whether [end] is part of the range
+  /// whether [end] is part of the interval
   ///
   /// Example:
   /// ```dart
-  /// final range = DartDateRange(
+  /// final interval = DateTimeInterval(
   ///   start: DateTime(2023, 6, 1),
   ///   end: DateTime(2023, 6, 7),
-  ///   bounds: RangeBounds.openClosed,
+  ///   bounds: IntervalBounds.openClosed,
   /// );
   ///
-  /// range.endInclusive; // true
+  /// interval.endInclusive; // true
   /// ```
   bool get endInclusive => bounds.endInclusive;
 
-  /// whether the range contains no instant: [start] and [end] are the same
+  /// whether the interval contains no instant: [start] and [end] are the same
   /// instant and at least one of them is excluded (`[a, a)`, `(a, a]`,
   /// `(a, a)`)
   ///
@@ -163,48 +163,48 @@ class DartDateRange {
   /// ```dart
   /// final date = DateTime(2023, 6, 1);
   ///
-  /// DartDateRange(start: date, end: date).isEmpty; // false: [a, a]
-  /// DartDateRange(
+  /// DateTimeInterval(start: date, end: date).isEmpty; // false: [a, a]
+  /// DateTimeInterval(
   ///   start: date,
   ///   end: date,
-  ///   bounds: RangeBounds.closedOpen,
+  ///   bounds: IntervalBounds.closedOpen,
   /// ).isEmpty; // true: [a, a)
   /// ```
   bool get isEmpty =>
-      start.isAtSameMomentAs(end) && bounds != RangeBounds.closed;
+      start.isAtSameMomentAs(end) && bounds != IntervalBounds.closed;
 
   /// copy with new values
   ///
   /// Example:
   /// ```dart
-  /// final range = DartDateRange(
+  /// final interval = DateTimeInterval(
   ///   start: DateTime(2023, 6, 1),
   ///   end: DateTime(2023, 6, 7),
   /// );
   ///
-  /// range.copyWith(bounds: RangeBounds.closedOpen);
+  /// interval.copyWith(bounds: IntervalBounds.closedOpen);
   /// // [2023-06-01T00:00:00.000, 2023-06-07T00:00:00.000)
   /// ```
-  DartDateRange copyWith({
+  DateTimeInterval copyWith({
     DateTime? start,
     DateTime? end,
-    RangeBounds? bounds,
+    IntervalBounds? bounds,
   }) {
-    return DartDateRange(
+    return DateTimeInterval(
       start: start ?? this.start,
       end: end ?? this.end,
       bounds: bounds ?? this.bounds,
     );
   }
 
-  /// check if [date] is within the range
+  /// check if [date] is within the interval
   ///
-  /// [start] and [end] are included according to [bounds]. An empty range
+  /// [start] and [end] are included according to [bounds]. An empty interval
   /// (see [isEmpty]) includes no date.
   ///
   /// Example:
   /// ```dart
-  /// final week = DartDateRange(
+  /// final week = DateTimeInterval(
   ///   start: DateTime(2023, 6, 1),
   ///   end: DateTime(2023, 6, 7),
   /// );
@@ -214,48 +214,48 @@ class DartDateRange {
   /// week.includes(DateTime(2023, 6, 1));   // true (start date)
   /// week.includes(DateTime(2023, 6, 7));   // true (end date)
   ///
-  /// final halfOpen = week.copyWith(bounds: RangeBounds.closedOpen);
+  /// final halfOpen = week.copyWith(bounds: IntervalBounds.closedOpen);
   /// halfOpen.includes(DateTime(2023, 6, 7)); // false (end excluded)
   /// ```
   bool includes(DateTime date) =>
       (startInclusive ? !date.isBefore(start) : date.isAfter(start)) &&
       (endInclusive ? !date.isAfter(end) : date.isBefore(end));
 
-  /// check if [other] is cross the range, that is if the two ranges share
+  /// check if [other] is cross the interval, that is if the two intervals share
   /// at least one instant
   ///
   /// The [bounds] are respected: `[a, b)` and `[b, c]` do not cross, while
-  /// `[a, b]` and `[b, c]` cross at `b`. An empty range (see [isEmpty])
+  /// `[a, b]` and `[b, c]` cross at `b`. An empty interval (see [isEmpty])
   /// crosses nothing.
   ///
   /// ### Example 1: No overlap
   /// ```md
-  /// |---- DateRange A ------|
-  ///                                  |---- DateRange B -----|
+  /// |---- Interval A ------|
+  ///                                  |---- Interval B -----|
   /// ```
   /// Result: `A.cross(B) => false`
   ///
   /// ### Example 2: Partial overlap (B starts within A)
   /// ```md
-  /// |---- DateRange A ------|
-  ///                    |---- DateRange B -----|
+  /// |---- Interval A ------|
+  ///                    |---- Interval B -----|
   /// ```
   /// Result: `A.cross(B) => true`
   ///
   /// ### Example 3: Partial overlap (A starts within B)
   /// ```md
-  ///              |---- DateRange A ------|
-  /// |---- DateRange B -----|
+  ///              |---- Interval A ------|
+  /// |---- Interval B -----|
   /// ```
   /// Result: `A.cross(B) => true`
   ///
   /// ### Example 4: B contains A
   /// ```md
-  ///        |---- DateRange A ------|
-  /// |---------------- DateRange B ----------------|
+  ///        |---- Interval A ------|
+  /// |---------------- Interval B ----------------|
   /// ```
   /// Result: `A.cross(B) => true`
-  bool cross(DartDateRange other) {
+  bool cross(DateTimeInterval other) {
     if (isEmpty || other.isEmpty) {
       return false;
     }
@@ -294,61 +294,61 @@ class DartDateRange {
             earliestEndInclusive);
   }
 
-  /// check if [range] is contained in the range, that is if every instant
-  /// of [range] is in the range
+  /// check if [other] is contained in this interval, that is if every
+  /// instant of [other] is in this interval
   ///
   /// The [bounds] are respected: `[a, b]` contains `(a, b)`, but `(a, b)`
-  /// does not contain `[a, b]`. An empty [range] (see [isEmpty]) is
-  /// contained in every range, as in PostgreSQL.
+  /// does not contain `[a, b]`. An empty [other] (see [isEmpty]) is
+  /// contained in every interval, as in PostgreSQL.
   ///
   /// ### Example 1: No overlap
   /// ```md
-  /// |---- DateRange A ------|
-  ///                                  |---- DateRange B -----|
+  /// |---- Interval A ------|
+  ///                                  |---- Interval B -----|
   /// ```
   /// Result: `A.contains(B) => false`
   ///
   /// ### Example 2: Partial overlap (B starts within A)
   /// ```md
-  /// |---- DateRange A ------|
-  ///                    |---- DateRange B -----|
+  /// |---- Interval A ------|
+  ///                    |---- Interval B -----|
   /// ```
   /// Result: `A.contains(B) => false`
   ///
   /// ### Example 3: Partial overlap (A starts within B)
   /// ```md
-  ///              |---- DateRange A ------|
-  /// |---- DateRange B -----|
+  ///              |---- Interval A ------|
+  /// |---- Interval B -----|
   /// ```
   /// Result: `A.contains(B) => false`
   ///
   /// ### Example 4: Complete overlap
   /// ```md
-  /// |---- DateRange A ------|
-  ///   |- DateRange B -|
+  /// |---- Interval A ------|
+  ///   |- Interval B -|
   /// ```
   /// Result: `A.contains(B) => true`
   ///
-  bool contains(DartDateRange range) {
-    if (range.isEmpty) {
+  bool contains(DateTimeInterval other) {
+    if (other.isEmpty) {
       return true;
     }
 
-    final startOk = range.start.isAfter(start) ||
-        (range.start.isAtSameMomentAs(start) &&
-            (startInclusive || !range.startInclusive));
-    final endOk = range.end.isBefore(end) ||
-        (range.end.isAtSameMomentAs(end) &&
-            (endInclusive || !range.endInclusive));
+    final startOk = other.start.isAfter(start) ||
+        (other.start.isAtSameMomentAs(start) &&
+            (startInclusive || !other.startInclusive));
+    final endOk = other.end.isBefore(end) ||
+        (other.end.isAtSameMomentAs(end) &&
+            (endInclusive || !other.endInclusive));
 
     return startOk && endOk;
   }
 
-  /// get the duration of the range
+  /// get the duration of the interval
   ///
   /// Example:
   /// ```dart
-  /// final week = DartDateRange(
+  /// final week = DateTimeInterval(
   ///   start: DateTime(2023, 6, 1),
   ///   end: DateTime(2023, 6, 7),
   /// );
@@ -358,7 +358,7 @@ class DartDateRange {
   /// ```
   Duration get duration => end.difference(start);
 
-  /// Generate DateTime instances within the range
+  /// Generate DateTime instances within the interval
   /// using the specified [step] interval.
   ///
   /// Returns an iterable of DateTime objects starting from [start]
@@ -367,7 +367,7 @@ class DartDateRange {
   ///
   /// The [bounds] are respected: [start] is skipped if it is excluded, and
   /// a date at the same instant as [end] is not returned if [end] is
-  /// excluded. An empty range (see [isEmpty]) gives no date.
+  /// excluded. An empty interval (see [isEmpty]) gives no date.
   ///
   /// [step] is exact time: across a daylight saving change a
   /// `Duration(days: 1)` step shifts the clock time by an hour. To move by
@@ -377,18 +377,18 @@ class DartDateRange {
   ///
   /// Example:
   /// ```dart
-  /// final range = DartDateRange(
+  /// final interval = DateTimeInterval(
   ///   start: DateTime(2023, 6, 1, 9),
   ///   end: DateTime(2023, 6, 1, 12),
-  ///   bounds: RangeBounds.closedOpen,
+  ///   bounds: IntervalBounds.closedOpen,
   /// );
   ///
-  /// range.step(const Duration(hours: 1)).toList();
+  /// interval.step(const Duration(hours: 1)).toList();
   /// // [09:00, 10:00, 11:00]
   /// ```
   Iterable<DateTime> step(Duration step) {
     if (step.inMicroseconds <= 0) {
-      throw _DartDateRangeError.stepNegativeError(step);
+      throw _DateTimeIntervalError.stepNegativeError(step);
     }
 
     bool beforeEnd(DateTime date) =>
@@ -400,7 +400,7 @@ class DartDateRange {
     ).skip(startInclusive ? 0 : 1).takeWhile(beforeEnd);
   }
 
-  /// get the dates in the range, one per calendar day,
+  /// get the dates in the interval, one per calendar day,
   /// at the time of [start].
   ///
   /// Unlike [step] with `Duration(days: 1)`, it moves by calendar days,
@@ -409,11 +409,11 @@ class DartDateRange {
   ///
   /// The [bounds] are respected: [start] is skipped if it is excluded, and
   /// a date at the same instant as [end] is not returned if [end] is
-  /// excluded. An empty range (see [isEmpty]) gives no date.
+  /// excluded. An empty interval (see [isEmpty]) gives no date.
   ///
   /// Example:
   /// ```dart
-  /// final weekend = DartDateRange(
+  /// final weekend = DateTimeInterval(
   ///   start: DateTime(2023, 6, 3),  // Saturday
   ///   end: DateTime(2023, 6, 4),    // Sunday
   /// );
@@ -423,16 +423,16 @@ class DartDateRange {
   ///
   /// print(allDates.length); // 2
   ///
-  /// weekend.copyWith(bounds: RangeBounds.closedOpen).dates.toList();
+  /// weekend.copyWith(bounds: IntervalBounds.closedOpen).dates.toList();
   /// // [2023-06-03 00:00:00.000]
   /// ```
-  Iterable<DateTime> get dates => calendarStep(ISODuration(days: 1));
+  Iterable<DateTime> get dates => calendarStep(IsoDuration(days: 1));
 
-  /// Generate DateTime instances within the range, moving from [start] by
+  /// Generate DateTime instances within the interval, moving from [start] by
   /// the calendar [step].
   ///
   /// Unlike [step], which adds an exact [Duration], the [step] is applied
-  /// with the calendar arithmetic of [ISODuration.addTo]: months are
+  /// with the calendar arithmetic of [IsoDuration.addTo]: months are
   /// clamped to the end of the month, and weeks and days are calendar days
   /// that keep the clock time across a daylight saving change. Hours,
   /// minutes, seconds, milliseconds and microseconds are exact time.
@@ -444,7 +444,7 @@ class DartDateRange {
   ///
   /// The [bounds] are respected: [start] is skipped if it is excluded, and
   /// a date at the same instant as [end] is not returned if [end] is
-  /// excluded. An empty range (see [isEmpty]) gives no date. The dates are
+  /// excluded. An empty interval (see [isEmpty]) gives no date. The dates are
   /// generated lazily.
   ///
   /// Throws [ArgumentError] if [step] is zero or negative (a [step] with
@@ -452,30 +452,30 @@ class DartDateRange {
   ///
   /// Example:
   /// ```dart
-  /// final year = DartDateRange(
+  /// final year = DateTimeInterval(
   ///   start: DateTime(2023, 1, 31),
   ///   end: DateTime(2023, 12, 31),
   /// );
   ///
-  /// year.calendarStep(ISODuration(months: 1)).take(4).toList();
+  /// year.calendarStep(IsoDuration(months: 1)).take(4).toList();
   /// // [2023-01-31, 2023-02-28, 2023-03-31, 2023-04-30]
   ///
   /// // Europe/Rome, across the change to summer time (2023-03-26)
-  /// DartDateRange(
+  /// DateTimeInterval(
   ///   start: DateTime(2023, 3, 20, 14, 30),
   ///   end: DateTime(2023, 4, 3, 14, 30),
-  /// ).calendarStep(ISODuration(weeks: 1)).toList();
+  /// ).calendarStep(IsoDuration(weeks: 1)).toList();
   /// // [2023-03-20 14:30, 2023-03-27 14:30, 2023-04-03 14:30]
   /// ```
-  Iterable<DateTime> calendarStep(ISODuration step) {
+  Iterable<DateTime> calendarStep(IsoDuration step) {
     if (step.isZero || step.isNegative) {
-      throw _DartDateRangeError.calendarStepNotPositiveError(step);
+      throw _DateTimeIntervalError.calendarStepNotPositiveError(step);
     }
 
     return _calendarStep(step);
   }
 
-  Iterable<DateTime> _calendarStep(ISODuration step) sync* {
+  Iterable<DateTime> _calendarStep(IsoDuration step) sync* {
     for (var i = startInclusive ? 0 : 1;; i++) {
       final date = start.addIsoDuration(step * i);
       if (endInclusive ? date.isAfter(end) : !date.isBefore(end)) {
@@ -485,32 +485,32 @@ class DartDateRange {
     }
   }
 
-  /// merge the range with [other]
+  /// merge the interval with [other]
   ///
-  /// Returns the smallest range that contains both ranges. Its start is the
-  /// earliest start, with the bound of that start; if both ranges start at
-  /// the same instant, the start is included if at least one of them
+  /// Returns the smallest interval that contains both intervals. Its start is
+  /// the earliest start, with the bound of that start; if both intervals
+  /// start at the same instant, the start is included if at least one of them
   /// includes it. The end is symmetric.
   ///
-  /// If one of the ranges is empty (see [isEmpty]), the other is returned
+  /// If one of the intervals is empty (see [isEmpty]), the other is returned
   /// (`this` if both are empty), as in PostgreSQL.
   ///
   /// Example:
   /// ```dart
-  /// final range = DartDateRange(
+  /// final interval = DateTimeInterval(
   ///   start: DateTime(2023, 6, 1),
   ///   end: DateTime(2023, 6, 7),
   /// );
   ///
-  /// final other = DartDateRange(
+  /// final other = DateTimeInterval(
   ///   start: DateTime(2023, 6, 8),
   ///   end: DateTime(2023, 6, 14),
   /// );
   ///
-  /// final merged = range.merge(other);
+  /// final merged = interval.merge(other);
   /// // From 2023-06-01 00:00:00.000 to 2023-06-14 00:00:00.000
   /// ```
-  DartDateRange merge(DartDateRange other) {
+  DateTimeInterval merge(DateTimeInterval other) {
     if (other.isEmpty) {
       return this;
     }
@@ -536,7 +536,7 @@ class DartDateRange {
       mergedEndInclusive = other.endInclusive;
     }
 
-    return DartDateRange(
+    return DateTimeInterval(
       start: start.isBefore(other.start) ? start : other.start,
       end: end.isAfter(other.end) ? end : other.end,
       bounds: _boundsOf(
@@ -546,48 +546,48 @@ class DartDateRange {
     );
   }
 
-  /// Whether the range includes dates of more than one day.
+  /// Whether the interval includes dates of more than one day.
   ///
   /// It is the opposite of [isSingleDay], which describes how the [bounds]
   /// are read.
   ///
   /// **Example:**
   /// ```dart
-  /// final range = DartDateRange(
+  /// final interval = DateTimeInterval(
   ///   start: DateTime(2023, 6, 1),
   ///   end: DateTime(2023, 6, 2),
   /// );
   ///
-  /// range.isMultiDay; // true: [2023-06-01 00:00, 2023-06-02 00:00]
-  /// range.copyWith(bounds: RangeBounds.closedOpen).isMultiDay; // false
+  /// interval.isMultiDay; // true: [2023-06-01 00:00, 2023-06-02 00:00]
+  /// interval.copyWith(bounds: IntervalBounds.closedOpen).isMultiDay; // false
   /// ```
   bool get isMultiDay => !isSingleDay;
 
-  /// Whether all the dates included in the range are on the same day.
+  /// Whether all the dates included in the interval are on the same day.
   ///
   /// The [bounds] are respected: the first included date is [start], or
   /// [start] plus one microsecond if it is excluded, and the last included
   /// date is [end], or [end] minus one microsecond if it is excluded. The
-  /// range is single-day when these two dates are on the same day (see
-  /// [DateTimeHelper.isSameDay]). For a closed range they are [start]
+  /// interval is single-day when these two dates are on the same day (see
+  /// [DateTimeHelper.isSameDay]). For a closed interval they are [start]
   /// and [end].
   ///
-  /// An empty range (see [isEmpty]) includes no date: it is single-day,
+  /// An empty interval (see [isEmpty]) includes no date: it is single-day,
   /// because its [start] and [end] are the same instant. The same holds
-  /// when the first included date is after the last, that is for a range
-  /// with no date at microsecond resolution, such as the open range
+  /// when the first included date is after the last, that is for an interval
+  /// with no date at microsecond resolution, such as the open interval
   /// `(2023-05-31 23:59:59.999999, 2023-06-01 00:00)`.
   ///
   /// **Example:**
   /// ```dart
-  /// final range = DartDateRange(
+  /// final interval = DateTimeInterval(
   ///   start: DateTime(2023, 6, 1),
   ///   end: DateTime(2023, 6, 2),
-  ///   bounds: RangeBounds.closedOpen,
+  ///   bounds: IntervalBounds.closedOpen,
   /// );
   ///
-  /// range.isSingleDay; // true: [2023-06-01 00:00, 2023-06-02 00:00)
-  /// range.copyWith(bounds: RangeBounds.closed).isSingleDay; // false
+  /// interval.isSingleDay; // true: [2023-06-01 00:00, 2023-06-02 00:00)
+  /// interval.copyWith(bounds: IntervalBounds.closed).isSingleDay; // false
   /// ```
   bool get isSingleDay {
     if (isEmpty) {
@@ -605,28 +605,28 @@ class DartDateRange {
     return first.isSameDay(last);
   }
 
-  /// extend the range by [before] and [after], keeping the [bounds]
-  DartDateRange extend({
+  /// extend the interval by [before] and [after], keeping the [bounds]
+  DateTimeInterval extend({
     Duration? before,
     Duration? after,
   }) {
-    return DartDateRange(
+    return DateTimeInterval(
       start: start - (before ?? Duration.zero),
       end: end + (after ?? Duration.zero),
       bounds: bounds,
     );
   }
 
-  /// convert [DartDateRange] to JSON
+  /// convert [DateTimeInterval] to JSON
   ///
-  /// `bounds` is written as the name of the [RangeBounds] value.
+  /// `bounds` is written as the name of the [IntervalBounds] value.
   ///
   /// Example:
   /// ```dart
-  /// DartDateRange(
+  /// DateTimeInterval(
   ///   start: DateTime(2023, 6, 1),
   ///   end: DateTime(2023, 6, 8),
-  ///   bounds: RangeBounds.closedOpen,
+  ///   bounds: IntervalBounds.closedOpen,
   /// ).toJson();
   /// // {
   /// //   'start': '2023-06-01T00:00:00.000',
@@ -643,7 +643,7 @@ class DartDateRange {
   @override
   bool operator ==(Object other) {
     return identical(this, other) ||
-        (other is DartDateRange &&
+        (other is DateTimeInterval &&
             start == other.start &&
             end == other.end &&
             bounds == other.bounds);
@@ -652,15 +652,15 @@ class DartDateRange {
   @override
   int get hashCode => Object.hash(start, end, bounds);
 
-  /// the range in math notation, with `[`/`]` for an included bound and
+  /// the interval in math notation, with `[`/`]` for an included bound and
   /// `(`/`)` for an excluded one
   ///
   /// Example:
   /// ```dart
-  /// DartDateRange(
+  /// DateTimeInterval(
   ///   start: DateTime(2023, 6, 1),
   ///   end: DateTime(2023, 6, 7),
-  ///   bounds: RangeBounds.closedOpen,
+  ///   bounds: IntervalBounds.closedOpen,
   /// ).toString();
   /// // [2023-06-01T00:00:00.000, 2023-06-07T00:00:00.000)
   /// ```
@@ -672,18 +672,18 @@ class DartDateRange {
   }
 }
 
-/// the [RangeBounds] with the given inclusion of the start and of the end
-RangeBounds _boundsOf({
+/// the [IntervalBounds] with the given inclusion of the start and of the end
+IntervalBounds _boundsOf({
   required bool startInclusive,
   required bool endInclusive,
 }) {
   if (startInclusive) {
-    return endInclusive ? RangeBounds.closed : RangeBounds.closedOpen;
+    return endInclusive ? IntervalBounds.closed : IntervalBounds.closedOpen;
   }
-  return endInclusive ? RangeBounds.openClosed : RangeBounds.open;
+  return endInclusive ? IntervalBounds.openClosed : IntervalBounds.open;
 }
 
-abstract class _DartDateRangeError {
+abstract class _DateTimeIntervalError {
   static ArgumentError startAfterEndError(DateTime start, DateTime end) =>
       ArgumentError.value(
         start,
@@ -697,7 +697,7 @@ abstract class _DartDateRangeError {
         'Step duration must be positive',
       );
 
-  static ArgumentError calendarStepNotPositiveError(ISODuration step) =>
+  static ArgumentError calendarStepNotPositiveError(IsoDuration step) =>
       ArgumentError.value(
         step,
         'step',

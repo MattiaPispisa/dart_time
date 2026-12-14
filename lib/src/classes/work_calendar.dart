@@ -356,7 +356,7 @@ class WorkCalendar {
     );
   }
 
-  /// Gets all working days within the specified date range.
+  /// Gets all working days in the interval between [start] and [end].
   ///
   /// Returns a list of DateTime objects representing working days
   /// between [start] and [end].
@@ -411,7 +411,8 @@ class WorkCalendar {
     return workingDays;
   }
 
-  /// Checks if all dates in the range are working days.
+  /// Checks if all dates in the interval between [start] and [end] are
+  /// working days.
   ///
   /// Returns `true` if every date between [start] and [end] (inclusive)
   /// is a working day. Returns `false` if any date is a weekend or holiday.

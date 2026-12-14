@@ -10,7 +10,7 @@ import 'package:meta/meta.dart';
 /// - weeks may be combined with the other components (ISO 8601-2)
 /// - hours, minutes and seconds may have a decimal fraction of 1 to 9 digits
 ///   after `.` or `,`. Only the last component may have it, which
-///   [ISODuration.tryParse] checks (as in ECMAScript Temporal)
+///   [IsoDuration.tryParse] checks (as in ECMAScript Temporal)
 ///
 /// Groups: 1 sign, 2 years, 3 months, 4 weeks, 5 days,
 /// 6 hours, 7 hours fraction, 8 minutes, 9 minutes fraction,
@@ -25,19 +25,19 @@ final _kRegExpIsoDuration = RegExp(
   r')?$',
 );
 
-/// [ISODuration] is the [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) duration.
+/// [IsoDuration] is the [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) duration.
 ///
 /// Supports both positive and negative durations according
 /// to ISO 8601 standard.
 ///
 /// Negative durations are prefixed with a minus sign (-).
 @immutable
-class ISODuration {
-  /// Creates a new [ISODuration] instance.
+class IsoDuration {
+  /// Creates a new [IsoDuration] instance.
   ///
   /// All components can be negative. If any component is negative,
   /// the entire duration is considered negative.
-  factory ISODuration({
+  factory IsoDuration({
     int? years,
     int? months,
     int? weeks,
@@ -48,7 +48,7 @@ class ISODuration {
     int? milliseconds,
     int? microseconds,
   }) {
-    return ISODuration._(
+    return IsoDuration._(
       years: years ?? 0,
       months: months ?? 0,
       weeks: weeks ?? 0,
@@ -77,9 +77,9 @@ class ISODuration {
   /// [microseconds]; digits below the microsecond are dropped,
   /// as [DateTime.parse] does:
   /// ```dart
-  /// ISODuration.parse('PT0.5S');  // milliseconds: 500
-  /// ISODuration.parse('PT1,25M'); // minutes: 1, seconds: 15
-  /// ISODuration.parse('PT1.5H');  // hours: 1, minutes: 30
+  /// IsoDuration.parse('PT0.5S');  // milliseconds: 500
+  /// IsoDuration.parse('PT1,25M'); // minutes: 1, seconds: 15
+  /// IsoDuration.parse('PT1.5H');  // hours: 1, minutes: 30
   /// ```
   ///
   /// Not supported, and rejected:
@@ -89,15 +89,15 @@ class ISODuration {
   /// - signs on single components (`P-5D`)
   /// - components too large for an [int]
   /// {@endtemplate}
-  factory ISODuration.parse(String isoString) {
+  factory IsoDuration.parse(String isoString) {
     final duration = tryParse(isoString);
     if (duration == null) {
-      throw _ISODurationError.invalidIsoStringError(isoString);
+      throw _IsoDurationError.invalidIsoStringError(isoString);
     }
     return duration;
   }
 
-  /// parse [json] to [ISODuration]
+  /// parse [json] to [IsoDuration]
   ///
   /// Example:
   /// ```dart
@@ -110,13 +110,13 @@ class ISODuration {
   ///   'seconds': 0,
   ///   'weeks': 0,
   /// };
-  /// final duration = ISODuration.fromJson(json);
-  /// // ISODuration(years: 1, months: 6, days: 15, hours: 4, minutes: 30)
+  /// final duration = IsoDuration.fromJson(json);
+  /// // IsoDuration(years: 1, months: 6, days: 15, hours: 4, minutes: 30)
   /// ```
   ///
   /// `milliseconds` and `microseconds` are optional, and default to `0`.
-  factory ISODuration.fromJson(Map<String, dynamic> json) {
-    return ISODuration(
+  factory IsoDuration.fromJson(Map<String, dynamic> json) {
+    return IsoDuration(
       years: json['years'] as int,
       months: json['months'] as int,
       weeks: json['weeks'] as int,
@@ -147,7 +147,7 @@ class ISODuration {
   /// moment, the duration is zero.
   ///
   /// The result goes back to [end] with [addTo]:
-  /// `start.addIsoDuration(ISODuration.between(start, end))` is at the same
+  /// `start.addIsoDuration(IsoDuration.between(start, end))` is at the same
   /// moment as [end], always, because [addTo] applies the same steps.
   /// If a point reached by the months and days steps falls in the gap or
   /// in the repeated hour of a daylight saving change, [DateTime]
@@ -156,27 +156,27 @@ class ISODuration {
   ///
   /// Example:
   /// ```dart
-  /// ISODuration.between(DateTime(2023, 1, 31), DateTime(2023, 2, 28));
+  /// IsoDuration.between(DateTime(2023, 1, 31), DateTime(2023, 2, 28));
   /// // P1M (clamped)
-  /// ISODuration.between(DateTime(2023, 1, 31), DateTime(2023, 3, 1));
+  /// IsoDuration.between(DateTime(2023, 1, 31), DateTime(2023, 3, 1));
   /// // P1M1D
-  /// ISODuration.between(
+  /// IsoDuration.between(
   ///   DateTime(2020, 3, 15, 10),
   ///   DateTime(2023, 5, 20, 12, 30),
   /// ); // P3Y2M5DT2H30M
-  /// ISODuration.between(DateTime(2023, 3, 31), DateTime(2023, 2, 28));
+  /// IsoDuration.between(DateTime(2023, 3, 31), DateTime(2023, 2, 28));
   /// // -P1M
   ///
   /// // Europe/Rome, the day of the change to summer time (23 hours)
-  /// ISODuration.between(
+  /// IsoDuration.between(
   ///   DateTime(2023, 3, 25, 14, 30),
   ///   DateTime(2023, 3, 26, 14, 30),
   /// ); // P1D
   /// ```
-  factory ISODuration.between(DateTime start, DateTime end) {
+  factory IsoDuration.between(DateTime start, DateTime end) {
     final target = start.isUtc ? end.toUtc() : end.toLocal();
     if (target.isAtSameMomentAs(start)) {
-      return ISODuration();
+      return IsoDuration();
     }
     final sign = target.isAfter(start) ? 1 : -1;
     // true if [date] goes past [target] in the direction of [sign]
@@ -205,7 +205,7 @@ class ISODuration {
     final rest = target.difference(mid2).inMicroseconds.abs();
     final absMonths = months.abs();
     int signed(int value) => sign > 0 ? value : 0 - value;
-    return ISODuration(
+    return IsoDuration(
       years: signed(absMonths ~/ 12),
       months: signed(absMonths % 12),
       days: signed(days.abs()),
@@ -225,7 +225,7 @@ class ISODuration {
     );
   }
 
-  const ISODuration._({
+  const IsoDuration._({
     required this.years,
     required this.months,
     required this.weeks,
@@ -242,7 +242,7 @@ class ISODuration {
   /// returns null if [isoString] does not follow correct format.
   ///
   /// {@macro dart_time.iso_duration.format}
-  static ISODuration? tryParse(String isoString) {
+  static IsoDuration? tryParse(String isoString) {
     final match = _kRegExpIsoDuration.firstMatch(isoString);
     if (match == null) {
       return null;
@@ -293,7 +293,7 @@ class ISODuration {
         fractionMicroseconds % Duration.microsecondsPerMillisecond;
 
     final sign = match.group(1) == '-' ? -1 : 1;
-    return ISODuration(
+    return IsoDuration(
       years: sign * years,
       months: sign * months,
       weeks: sign * weeks,
@@ -373,7 +373,7 @@ class ISODuration {
 
   @override
   bool operator ==(Object other) =>
-      other is ISODuration &&
+      other is IsoDuration &&
       years == other.years &&
       months == other.months &&
       weeks == other.weeks &&
@@ -404,7 +404,7 @@ class ISODuration {
         ' milliseconds: $milliseconds, microseconds: $microseconds';
   }
 
-  /// convert [ISODuration] to ISO 8601 string format
+  /// convert [IsoDuration] to ISO 8601 string format
   ///
   /// {@template dart_time.iso_duration.to_iso}
   /// returns a string following [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601)
@@ -483,7 +483,7 @@ class ISODuration {
     return buffer.toString();
   }
 
-  /// convert [ISODuration] to [Duration]
+  /// convert [IsoDuration] to [Duration]
   ///
   /// Note: years and months are ignored, as they cannot be converted to a
   /// fixed duration without a specific date, and every day (and week) counts
@@ -493,11 +493,11 @@ class ISODuration {
   ///
   /// Example:
   /// ```dart
-  /// final isoDuration = ISODuration(days: 3, hours: 4, minutes: 30);
+  /// final isoDuration = IsoDuration(days: 3, hours: 4, minutes: 30);
   /// final duration = isoDuration.toDuration();
   /// // Duration(days: 3, hours: 4, minutes: 30)
   ///
-  /// final withWeeks = ISODuration(weeks: 2, days: 1);
+  /// final withWeeks = IsoDuration(weeks: 2, days: 1);
   /// final duration2 = withWeeks.toDuration();
   /// // Duration(days: 15)  // 2 weeks + 1 day = 15 days
   /// ```
@@ -534,17 +534,17 @@ class ISODuration {
   ///
   /// Example:
   /// ```dart
-  /// ISODuration.parse('P1M').addTo(DateTime(2023, 1, 31));
+  /// IsoDuration.parse('P1M').addTo(DateTime(2023, 1, 31));
   /// // 2023-02-28 (clamped)
-  /// ISODuration.parse('P1Y1M').addTo(DateTime(2024, 2, 29));
+  /// IsoDuration.parse('P1Y1M').addTo(DateTime(2024, 2, 29));
   /// // 2025-03-29 (13 months, a single clamp)
-  /// ISODuration.parse('P1M1D').addTo(DateTime(2023, 1, 31));
+  /// IsoDuration.parse('P1M1D').addTo(DateTime(2023, 1, 31));
   /// // 2023-03-01
   ///
   /// // Europe/Rome, the day of the change to summer time (23 hours)
   /// final date = DateTime(2023, 3, 25, 14, 30);
-  /// ISODuration.parse('P1D').addTo(date);  // 2023-03-26 14:30
-  /// ISODuration.parse('PT24H').addTo(date); // 2023-03-26 15:30
+  /// IsoDuration.parse('P1D').addTo(date);  // 2023-03-26 14:30
+  /// IsoDuration.parse('PT24H').addTo(date); // 2023-03-26 15:30
   /// ```
   DateTime addTo(DateTime date) {
     var result = date;
@@ -574,25 +574,25 @@ class ISODuration {
   ///
   /// Example:
   /// ```dart
-  /// ISODuration.parse('P1M').subtractFrom(DateTime(2023, 3, 31));
+  /// IsoDuration.parse('P1M').subtractFrom(DateTime(2023, 3, 31));
   /// // 2023-02-28 (clamped)
-  /// ISODuration.parse('-P1D').subtractFrom(DateTime(2023, 3, 31));
+  /// IsoDuration.parse('-P1D').subtractFrom(DateTime(2023, 3, 31));
   /// // 2023-04-01
   /// ```
   DateTime subtractFrom(DateTime date) => negate().addTo(date);
 
-  /// Returns a new [ISODuration] with every component negated:
+  /// Returns a new [IsoDuration] with every component negated:
   /// a positive duration becomes negative, and vice versa.
   /// A zero duration stays zero.
   ///
   /// Example:
   /// ```dart
-  /// ISODuration.parse('P1M2D').negate().toIso(); // '-P1M2D'
-  /// ISODuration.parse('-PT1.5S').negate(); // ISODuration.parse('PT1.5S')
+  /// IsoDuration.parse('P1M2D').negate().toIso(); // '-P1M2D'
+  /// IsoDuration.parse('-PT1.5S').negate(); // IsoDuration.parse('PT1.5S')
   /// ```
-  ISODuration negate() {
+  IsoDuration negate() {
     // `0 - x` instead of `-x`: on the web `-0` would print as `-0.0`
-    return ISODuration(
+    return IsoDuration(
       years: 0 - years,
       months: 0 - months,
       weeks: 0 - weeks,
@@ -609,30 +609,30 @@ class ISODuration {
   ///
   /// Example:
   /// ```dart
-  /// -ISODuration.parse('-PT1.5S'); // ISODuration.parse('PT1.5S')
-  /// -ISODuration.parse('P1M2D');   // ISODuration.parse('-P1M2D')
+  /// -IsoDuration.parse('-PT1.5S'); // IsoDuration.parse('PT1.5S')
+  /// -IsoDuration.parse('P1M2D');   // IsoDuration.parse('-P1M2D')
   /// ```
-  ISODuration operator -() => negate();
+  IsoDuration operator -() => negate();
 
-  /// Returns a new [ISODuration] with every component multiplied by
+  /// Returns a new [IsoDuration] with every component multiplied by
   /// [factor]. All the components keep the same sign: a [factor] of `0`
   /// gives a zero duration, and a negative [factor] gives the negated
   /// multiple.
   ///
   /// Example:
   /// ```dart
-  /// (ISODuration.parse('P1M2D') * 3).toIso(); // 'P3M6D'
-  /// (ISODuration.parse('PT0.25S') * -2).toIso(); // '-PT0.5S'
-  /// (ISODuration.parse('P1Y') * 0).isZero; // true
+  /// (IsoDuration.parse('P1M2D') * 3).toIso(); // 'P3M6D'
+  /// (IsoDuration.parse('PT0.25S') * -2).toIso(); // '-PT0.5S'
+  /// (IsoDuration.parse('P1Y') * 0).isZero; // true
   /// ```
-  ISODuration operator *(int factor) {
+  IsoDuration operator *(int factor) {
     // on the web `0 * -2` is `-0`, which would print as `-0.0`
     int times(int value) {
       final result = value * factor;
       return result == 0 ? 0 : result;
     }
 
-    return ISODuration(
+    return IsoDuration(
       years: times(years),
       months: times(months),
       weeks: times(weeks),
@@ -649,15 +649,15 @@ class ISODuration {
   ///
   /// Example:
   /// ```dart
-  /// final original = ISODuration(years: 1, months: 2, days: 3);
+  /// final original = IsoDuration(years: 1, months: 2, days: 3);
   ///
   /// final modified = original.copyWith(years: 2, days: 5);
-  /// // ISODuration(years: 2, months: 2, days: 5)
+  /// // IsoDuration(years: 2, months: 2, days: 5)
   ///
   /// final onlyMonths = original.copyWith(years: 0, days: 0);
-  /// // ISODuration(years: 0, months: 2, days: 0)
+  /// // IsoDuration(years: 0, months: 2, days: 0)
   /// ```
-  ISODuration copyWith({
+  IsoDuration copyWith({
     int? years,
     int? months,
     int? weeks,
@@ -668,7 +668,7 @@ class ISODuration {
     int? milliseconds,
     int? microseconds,
   }) {
-    return ISODuration(
+    return IsoDuration(
       years: years ?? this.years,
       months: months ?? this.months,
       weeks: weeks ?? this.weeks,
@@ -681,7 +681,7 @@ class ISODuration {
     );
   }
 
-  /// convert [ISODuration] to JSON
+  /// convert [IsoDuration] to JSON
   Map<String, dynamic> toJson() => {
         'years': years,
         'months': months,
@@ -714,7 +714,7 @@ String _fractionToString(int microseconds) {
   return '.${digits.replaceFirst(RegExp(r'0+$'), '')}';
 }
 
-abstract class _ISODurationError {
+abstract class _IsoDurationError {
   static ArgumentError invalidIsoStringError(String isoString) =>
       ArgumentError.value(
         isoString,

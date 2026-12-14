@@ -1,49 +1,50 @@
 import 'package:dart_time/dart_time.dart';
 import 'package:meta/meta.dart';
 
-/// [ClockTimeRange] represents a range of [ClockTime]s.
+/// [ClockTimeInterval] represents an interval of [ClockTime]s.
 @immutable
-class ClockTimeRange {
-  /// Creates a new [ClockTimeRange] instance.
+class ClockTimeInterval {
+  /// Creates a new [ClockTimeInterval] instance.
   ///
   /// Example:
   /// ```dart
   /// // Working hours: 9 AM to 5 PM
-  /// final workHours = ClockTimeRange(
+  /// final workHours = ClockTimeInterval(
   ///   start: ClockTime(9),
   ///   end: ClockTime(17),
   /// );
   ///
   /// // Night shift: 10 PM to 6 AM (crosses midnight)
-  /// final nightShift = ClockTimeRange(
+  /// final nightShift = ClockTimeInterval(
   ///   start: ClockTime(22),
   ///   end: ClockTime(6),
   /// );
   /// ```
-  const ClockTimeRange({
+  const ClockTimeInterval({
     required this.start,
     required this.end,
   });
 
-  /// the start of the range
+  /// the start of the interval
   final ClockTime start;
 
-  /// the end of the range
+  /// the end of the interval
   final ClockTime end;
 
-  /// Returns the effective date range for this time range on the given [date].
+  /// Returns the effective date-time interval for this clock-time interval
+  /// on the given [date].
   ///
-  /// For time range within the same day returns the same day.
+  /// For a clock-time interval within the same day returns the same day.
   /// For overnight shifts (e.g., 22:00-06:00), the end time is moved
   /// to the next day.
   ///
   /// Example:
   /// ```dart
-  /// final timeRange = ClockTimeRange(
+  /// final dayShift = ClockTimeInterval(
   ///   start: ClockTime(9),
   ///   end: ClockTime(17),
   /// );
-  /// final nightRange = ClockTimeRange(
+  /// final nightShift = ClockTimeInterval(
   ///   start: ClockTime(22),
   ///   end: ClockTime(6),
   /// );
@@ -51,38 +52,38 @@ class ClockTimeRange {
   /// final monday = DateTime(2023, 6, 12);
   ///
   /// // Day shift: same day
-  /// final dayRange = timeRange.effectiveRange(monday);
+  /// final dayInterval = dayShift.effectiveInterval(monday);
   /// // Returns: 2023-06-12 09:00 to 2023-06-12 17:00
   ///
   /// // Night shift: crosses midnight
-  /// final nightRange = nightRange.effectiveRange(monday);
+  /// final nightInterval = nightShift.effectiveInterval(monday);
   /// // Returns: 2023-06-12 22:00 to 2023-06-13 06:00
   /// ```
-  DartDateRange effectiveRange(DateTime date) {
+  DateTimeInterval effectiveInterval(DateTime date) {
     final startDateTime = date.copyTime(start);
 
     if (end.isBefore(start)) {
       // Overnight shift: end time is on the next calendar day. The end is
       // built on that day, so a daylight saving gap on the start day does
       // not move it.
-      return DartDateRange(
+      return DateTimeInterval(
         start: startDateTime,
         end: date.addDays(1, wallClock: true).copyTime(end),
       );
     } else {
       // Regular shift: same day
-      return DartDateRange(
+      return DateTimeInterval(
         start: startDateTime,
         end: date.copyTime(end),
       );
     }
   }
 
-  /// check if [date] is within the range
+  /// check if [date] is within the interval
   ///
   /// Example:
   /// ```dart
-  /// final workHours = ClockTimeRange(
+  /// final workHours = ClockTimeInterval(
   ///   start: ClockTime(9),
   ///   end: ClockTime(17),
   /// );
@@ -93,8 +94,8 @@ class ClockTimeRange {
   /// workHours.includes(morning);  // true
   /// workHours.includes(evening);  // false
   ///
-  /// // Works with midnight-crossing ranges
-  /// final nightShift = ClockTimeRange(
+  /// // Works with midnight-crossing intervals
+  /// final nightShift = ClockTimeInterval(
   ///   start: ClockTime(22),
   ///   end: ClockTime(6),
   /// );
@@ -126,7 +127,9 @@ class ClockTimeRange {
   @override
   bool operator ==(Object other) {
     return identical(this, other) ||
-        (other is ClockTimeRange && start == other.start && end == other.end);
+        (other is ClockTimeInterval &&
+            start == other.start &&
+            end == other.end);
   }
 
   @override

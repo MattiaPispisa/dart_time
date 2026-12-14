@@ -4,10 +4,10 @@ import 'package:dart_time/dart_time.dart';
 import 'package:test/test.dart';
 
 void main() {
-  group('ISODuration', () {
+  group('IsoDuration', () {
     group('constructor', () {
-      test('should create ISODuration with all parameters', () {
-        final duration = ISODuration(
+      test('should create IsoDuration with all parameters', () {
+        final duration = IsoDuration(
           years: 1,
           months: 2,
           weeks: 3,
@@ -25,8 +25,8 @@ void main() {
         expect(duration.minutes, equals(6));
         expect(duration.seconds, equals(7));
       });
-      test('should create ISODuration with default values', () {
-        final duration = ISODuration();
+      test('should create IsoDuration with default values', () {
+        final duration = IsoDuration();
 
         expect(duration.years, equals(0));
         expect(duration.months, equals(0));
@@ -36,8 +36,8 @@ void main() {
         expect(duration.minutes, equals(0));
         expect(duration.seconds, equals(0));
       });
-      test('should create ISODuration with partial parameters', () {
-        final duration = ISODuration(days: 5, hours: 3);
+      test('should create IsoDuration with partial parameters', () {
+        final duration = IsoDuration(days: 5, hours: 3);
 
         expect(duration.years, equals(0));
         expect(duration.months, equals(0));
@@ -49,9 +49,9 @@ void main() {
       });
     });
 
-    group('ISODuration.parse', () {
+    group('IsoDuration.parse', () {
       test('should parse basic period duration', () {
-        final duration = ISODuration.parse('P1Y2M3D');
+        final duration = IsoDuration.parse('P1Y2M3D');
 
         expect(duration.years, equals(1));
         expect(duration.months, equals(2));
@@ -62,7 +62,7 @@ void main() {
         expect(duration.seconds, equals(0));
       });
       test('should parse basic time duration', () {
-        final duration = ISODuration.parse('PT4H5M6S');
+        final duration = IsoDuration.parse('PT4H5M6S');
 
         expect(duration.years, equals(0));
         expect(duration.months, equals(0));
@@ -73,7 +73,7 @@ void main() {
         expect(duration.seconds, equals(6));
       });
       test('should parse combined period and time duration', () {
-        final duration = ISODuration.parse('P1Y2M3DT4H5M6S');
+        final duration = IsoDuration.parse('P1Y2M3DT4H5M6S');
 
         expect(duration.years, equals(1));
         expect(duration.months, equals(2));
@@ -84,7 +84,7 @@ void main() {
         expect(duration.seconds, equals(6));
       });
       test('should parse weeks duration', () {
-        final duration = ISODuration.parse('P2W');
+        final duration = IsoDuration.parse('P2W');
 
         expect(duration.years, equals(0));
         expect(duration.months, equals(0));
@@ -95,7 +95,7 @@ void main() {
         expect(duration.seconds, equals(0));
       });
       test('should parse zero duration', () {
-        final duration = ISODuration.parse('P0D');
+        final duration = IsoDuration.parse('P0D');
 
         expect(duration.years, equals(0));
         expect(duration.months, equals(0));
@@ -108,12 +108,12 @@ void main() {
       test('should reject a duration without components', () {
         // ISO 8601: at least one component must be present
         for (final text in ['P', 'PT', '-P', '+P', '-PT']) {
-          expect(() => ISODuration.parse(text), throwsArgumentError);
-          expect(ISODuration.tryParse(text), isNull);
+          expect(() => IsoDuration.parse(text), throwsArgumentError);
+          expect(IsoDuration.tryParse(text), isNull);
         }
       });
       test('should parse negative duration', () {
-        final duration = ISODuration.parse('-P1Y2M3DT4H5M6S');
+        final duration = IsoDuration.parse('-P1Y2M3DT4H5M6S');
 
         expect(duration.years, equals(-1));
         expect(duration.months, equals(-2));
@@ -124,7 +124,7 @@ void main() {
         expect(duration.seconds, equals(-6));
       });
       test('should parse positive duration with explicit + sign', () {
-        final duration = ISODuration.parse('+P1Y2M3DT4H5M6S');
+        final duration = IsoDuration.parse('+P1Y2M3DT4H5M6S');
 
         expect(duration.years, equals(1));
         expect(duration.months, equals(2));
@@ -135,7 +135,7 @@ void main() {
         expect(duration.seconds, equals(6));
       });
       test('should parse negative period-only duration', () {
-        final duration = ISODuration.parse('-P2Y6M');
+        final duration = IsoDuration.parse('-P2Y6M');
 
         expect(duration.years, equals(-2));
         expect(duration.months, equals(-6));
@@ -146,7 +146,7 @@ void main() {
         expect(duration.seconds, equals(0));
       });
       test('should parse negative time-only duration', () {
-        final duration = ISODuration.parse('-PT5H30M');
+        final duration = IsoDuration.parse('-PT5H30M');
 
         expect(duration.years, equals(0));
         expect(duration.months, equals(0));
@@ -157,7 +157,7 @@ void main() {
         expect(duration.seconds, equals(0));
       });
       test('should parse negative weeks duration', () {
-        final duration = ISODuration.parse('-P3W');
+        final duration = IsoDuration.parse('-P3W');
 
         expect(duration.years, equals(0));
         expect(duration.months, equals(0));
@@ -168,64 +168,64 @@ void main() {
         expect(duration.seconds, equals(0));
       });
       test('should throw ArgumentError for invalid format', () {
-        expect(() => ISODuration.parse('invalid'), throwsArgumentError);
+        expect(() => IsoDuration.parse('invalid'), throwsArgumentError);
         expect(
-          () => ISODuration.parse('1Y2M3D'),
+          () => IsoDuration.parse('1Y2M3D'),
           throwsArgumentError,
         ); // Missing P
         expect(
-          () => ISODuration.parse('P1Y2M3D4H5M6S'),
+          () => IsoDuration.parse('P1Y2M3D4H5M6S'),
           throwsArgumentError,
         ); // Missing T
-        expect(() => ISODuration.parse(''), throwsArgumentError);
+        expect(() => IsoDuration.parse(''), throwsArgumentError);
       });
       test('should throw ArgumentError for signed components', () {
         for (final text in ['P-5D', 'PT-5M', 'P+5D', 'PT-0.5S']) {
-          expect(() => ISODuration.parse(text), throwsArgumentError);
-          expect(ISODuration.tryParse(text), isNull);
+          expect(() => IsoDuration.parse(text), throwsArgumentError);
+          expect(IsoDuration.tryParse(text), isNull);
         }
       });
       test('should parse a fraction of seconds', () {
         expect(
-          ISODuration.parse('PT0.5S'),
-          equals(ISODuration(milliseconds: 500)),
+          IsoDuration.parse('PT0.5S'),
+          equals(IsoDuration(milliseconds: 500)),
         );
         expect(
-          ISODuration.parse('PT1,25S'),
-          equals(ISODuration(seconds: 1, milliseconds: 250)),
+          IsoDuration.parse('PT1,25S'),
+          equals(IsoDuration(seconds: 1, milliseconds: 250)),
         );
         expect(
-          ISODuration.parse('PT20.345678S'),
+          IsoDuration.parse('PT20.345678S'),
           equals(
-            ISODuration(seconds: 20, milliseconds: 345, microseconds: 678),
+            IsoDuration(seconds: 20, milliseconds: 345, microseconds: 678),
           ),
         );
         expect(
-          ISODuration.parse('PT0.000001S'),
-          equals(ISODuration(microseconds: 1)),
+          IsoDuration.parse('PT0.000001S'),
+          equals(IsoDuration(microseconds: 1)),
         );
       });
       test('should spread a fraction of hours or minutes', () {
         expect(
-          ISODuration.parse('PT1.5H'),
-          equals(ISODuration(hours: 1, minutes: 30)),
+          IsoDuration.parse('PT1.5H'),
+          equals(IsoDuration(hours: 1, minutes: 30)),
         );
         expect(
-          ISODuration.parse('PT0.0001H'),
-          equals(ISODuration(milliseconds: 360)),
+          IsoDuration.parse('PT0.0001H'),
+          equals(IsoDuration(milliseconds: 360)),
         );
         expect(
-          ISODuration.parse('PT1,25M'),
-          equals(ISODuration(minutes: 1, seconds: 15)),
+          IsoDuration.parse('PT1,25M'),
+          equals(IsoDuration(minutes: 1, seconds: 15)),
         );
         expect(
-          ISODuration.parse('PT2H0.5M'),
-          equals(ISODuration(hours: 2, seconds: 30)),
+          IsoDuration.parse('PT2H0.5M'),
+          equals(IsoDuration(hours: 2, seconds: 30)),
         );
         expect(
-          ISODuration.parse('P1DT1H1M1.5S'),
+          IsoDuration.parse('P1DT1H1M1.5S'),
           equals(
-            ISODuration(
+            IsoDuration(
               days: 1,
               hours: 1,
               minutes: 1,
@@ -237,23 +237,23 @@ void main() {
       });
       test('should apply the sign to the fraction', () {
         expect(
-          ISODuration.parse('-PT1.5S'),
-          equals(ISODuration(seconds: -1, milliseconds: -500)),
+          IsoDuration.parse('-PT1.5S'),
+          equals(IsoDuration(seconds: -1, milliseconds: -500)),
         );
         expect(
-          ISODuration.parse('-PT1.5H'),
-          equals(ISODuration(hours: -1, minutes: -30)),
+          IsoDuration.parse('-PT1.5H'),
+          equals(IsoDuration(hours: -1, minutes: -30)),
         );
-        expect(ISODuration.parse('-PT0.5S').isNegative, isTrue);
+        expect(IsoDuration.parse('-PT0.5S').isNegative, isTrue);
       });
       test('should drop the digits below the microsecond', () {
         expect(
-          ISODuration.parse('PT0.123456789S'),
-          equals(ISODuration(milliseconds: 123, microseconds: 456)),
+          IsoDuration.parse('PT0.123456789S'),
+          equals(IsoDuration(milliseconds: 123, microseconds: 456)),
         );
         expect(
-          ISODuration.parse('PT0.0000009S'),
-          equals(ISODuration()),
+          IsoDuration.parse('PT0.0000009S'),
+          equals(IsoDuration()),
         );
       });
       test('should reject a fraction that is not allowed', () {
@@ -278,11 +278,11 @@ void main() {
           'PT0.1234567890S',
         ]) {
           expect(
-            () => ISODuration.parse(text),
+            () => IsoDuration.parse(text),
             throwsArgumentError,
             reason: text,
           );
-          expect(ISODuration.tryParse(text), isNull, reason: text);
+          expect(IsoDuration.tryParse(text), isNull, reason: text);
         }
       });
       test('should reject designators without digits', () {
@@ -299,14 +299,14 @@ void main() {
           'P1YM',
           'PT1HS',
         ]) {
-          expect(() => ISODuration.parse(text), throwsArgumentError);
-          expect(ISODuration.tryParse(text), isNull);
+          expect(() => IsoDuration.parse(text), throwsArgumentError);
+          expect(IsoDuration.tryParse(text), isNull);
         }
       });
       test('should reject T without a time component', () {
         for (final text in ['P1DT', 'P1Y2M3DT', '-P1WT']) {
-          expect(() => ISODuration.parse(text), throwsArgumentError);
-          expect(ISODuration.tryParse(text), isNull);
+          expect(() => IsoDuration.parse(text), throwsArgumentError);
+          expect(IsoDuration.tryParse(text), isNull);
         }
       });
       test('should reject components out of order or repeated', () {
@@ -318,8 +318,8 @@ void main() {
           'P1Y1Y',
           'PT1S1S',
         ]) {
-          expect(() => ISODuration.parse(text), throwsArgumentError);
-          expect(ISODuration.tryParse(text), isNull);
+          expect(() => IsoDuration.parse(text), throwsArgumentError);
+          expect(IsoDuration.tryParse(text), isNull);
         }
       });
       test('should reject malformed signs, case and surrounding text', () {
@@ -334,8 +334,8 @@ void main() {
           'P1D\n',
           'P\uFF11D', // fullwidth digit one
         ]) {
-          expect(() => ISODuration.parse(text), throwsArgumentError);
-          expect(ISODuration.tryParse(text), isNull);
+          expect(() => IsoDuration.parse(text), throwsArgumentError);
+          expect(IsoDuration.tryParse(text), isNull);
         }
       });
       test(
@@ -343,50 +343,50 @@ void main() {
         () {
           const text = 'P99999999999999999999D';
 
-          expect(() => ISODuration.parse(text), throwsArgumentError);
-          expect(ISODuration.tryParse(text), isNull);
+          expect(() => IsoDuration.parse(text), throwsArgumentError);
+          expect(IsoDuration.tryParse(text), isNull);
         },
         // on the web integers are not limited to 64 bits
         testOn: 'vm',
       );
       test('should parse valid durations that skip components', () {
         expect(
-          ISODuration.parse('P1Y2D'),
-          equals(ISODuration(years: 1, days: 2)),
+          IsoDuration.parse('P1Y2D'),
+          equals(IsoDuration(years: 1, days: 2)),
         );
         expect(
-          ISODuration.parse('PT1H2S'),
-          equals(ISODuration(hours: 1, seconds: 2)),
+          IsoDuration.parse('PT1H2S'),
+          equals(IsoDuration(hours: 1, seconds: 2)),
         );
         expect(
-          ISODuration.parse('P1M1W1D'),
-          equals(ISODuration(months: 1, weeks: 1, days: 1)),
+          IsoDuration.parse('P1M1W1D'),
+          equals(IsoDuration(months: 1, weeks: 1, days: 1)),
         );
       });
       test('should parse values above their carry-over points', () {
-        expect(ISODuration.parse('PT36H'), equals(ISODuration(hours: 36)));
-        expect(ISODuration.parse('P13M'), equals(ISODuration(months: 13)));
+        expect(IsoDuration.parse('PT36H'), equals(IsoDuration(hours: 36)));
+        expect(IsoDuration.parse('P13M'), equals(IsoDuration(months: 13)));
         expect(
-          ISODuration.parse('PT90M120S'),
-          equals(ISODuration(minutes: 90, seconds: 120)),
+          IsoDuration.parse('PT90M120S'),
+          equals(IsoDuration(minutes: 90, seconds: 120)),
         );
       });
       test('should parse a single zero component', () {
-        expect(ISODuration.parse('P0D').isZero, isTrue);
-        expect(ISODuration.parse('PT0S').isZero, isTrue);
-        expect(ISODuration.parse('-PT0S').isZero, isTrue);
+        expect(IsoDuration.parse('P0D').isZero, isTrue);
+        expect(IsoDuration.parse('PT0S').isZero, isTrue);
+        expect(IsoDuration.parse('-PT0S').isZero, isTrue);
       });
       test('should parse duration with only some components', () {
-        expect(ISODuration.parse('P1Y').years, equals(1));
-        expect(ISODuration.parse('P2M').months, equals(2));
-        expect(ISODuration.parse('P3W').weeks, equals(3));
-        expect(ISODuration.parse('P4D').days, equals(4));
-        expect(ISODuration.parse('PT5H').hours, equals(5));
-        expect(ISODuration.parse('PT6M').minutes, equals(6));
-        expect(ISODuration.parse('PT7S').seconds, equals(7));
+        expect(IsoDuration.parse('P1Y').years, equals(1));
+        expect(IsoDuration.parse('P2M').months, equals(2));
+        expect(IsoDuration.parse('P3W').weeks, equals(3));
+        expect(IsoDuration.parse('P4D').days, equals(4));
+        expect(IsoDuration.parse('PT5H').hours, equals(5));
+        expect(IsoDuration.parse('PT6M').minutes, equals(6));
+        expect(IsoDuration.parse('PT7S').seconds, equals(7));
       });
       test('should handle mixed partial components', () {
-        final duration = ISODuration.parse('P1Y3DT2H');
+        final duration = IsoDuration.parse('P1Y3DT2H');
 
         expect(duration.years, equals(1));
         expect(duration.months, equals(0));
@@ -398,9 +398,9 @@ void main() {
       });
     });
 
-    group('ISODuration.tryParse', () {
+    group('IsoDuration.tryParse', () {
       test('should parse valid ISO string', () {
-        final duration = ISODuration.tryParse('P1Y2M3D');
+        final duration = IsoDuration.tryParse('P1Y2M3D');
 
         expect(duration, isNotNull);
         expect(duration!.years, equals(1));
@@ -408,17 +408,17 @@ void main() {
         expect(duration.days, equals(3));
       });
       test('should return null for invalid ISO string', () {
-        final duration = ISODuration.tryParse('invalid');
+        final duration = IsoDuration.tryParse('invalid');
 
         expect(duration, isNull);
       });
       test('should return null for empty string', () {
-        final duration = ISODuration.tryParse('');
+        final duration = IsoDuration.tryParse('');
 
         expect(duration, isNull);
       });
       test('should parse negative duration with tryParse', () {
-        final duration = ISODuration.tryParse('-P1Y2M3D');
+        final duration = IsoDuration.tryParse('-P1Y2M3D');
 
         expect(duration, isNotNull);
         expect(duration!.years, equals(-1));
@@ -426,14 +426,14 @@ void main() {
         expect(duration.days, equals(-3));
       });
       test('should return null for invalid negative format with tryParse', () {
-        final duration = ISODuration.tryParse('-invalid');
+        final duration = IsoDuration.tryParse('-invalid');
 
         expect(duration, isNull);
       });
     });
 
-    group('ISODuration.fromJson', () {
-      test('should create ISODuration from JSON', () {
+    group('IsoDuration.fromJson', () {
+      test('should create IsoDuration from JSON', () {
         final json = {
           'years': 1,
           'months': 2,
@@ -443,7 +443,7 @@ void main() {
           'minutes': 6,
           'seconds': 7,
         };
-        final duration = ISODuration.fromJson(json);
+        final duration = IsoDuration.fromJson(json);
 
         expect(duration.years, equals(1));
         expect(duration.months, equals(2));
@@ -454,7 +454,7 @@ void main() {
         expect(duration.seconds, equals(7));
       });
       test('fromJson reads JSON without them', () {
-        final duration = ISODuration.fromJson(const {
+        final duration = IsoDuration.fromJson(const {
           'years': 0,
           'months': 0,
           'weeks': 0,
@@ -464,13 +464,13 @@ void main() {
           'seconds': 7,
         });
 
-        expect(duration, equals(ISODuration(seconds: 7)));
+        expect(duration, equals(IsoDuration(seconds: 7)));
       });
     });
 
     group('copyWith', () {
       test('should copy with new values', () {
-        final original = ISODuration(years: 1, months: 2, days: 3);
+        final original = IsoDuration(years: 1, months: 2, days: 3);
         final copied = original.copyWith(years: 5, hours: 4);
 
         expect(copied.years, equals(5));
@@ -482,41 +482,41 @@ void main() {
         expect(copied.seconds, equals(0));
       });
       test('should copy with no changes', () {
-        final original = ISODuration(years: 1, months: 2, days: 3);
+        final original = IsoDuration(years: 1, months: 2, days: 3);
         final copied = original.copyWith();
 
         expect(copied, equals(original));
       });
       test('copyWith changes and keeps them', () {
-        final original = ISODuration(milliseconds: 1, microseconds: 2);
+        final original = IsoDuration(milliseconds: 1, microseconds: 2);
 
         expect(original.copyWith(), equals(original));
         expect(
           original.copyWith(milliseconds: 5),
-          equals(ISODuration(milliseconds: 5, microseconds: 2)),
+          equals(IsoDuration(milliseconds: 5, microseconds: 2)),
         );
         expect(
           original.copyWith(microseconds: 5),
-          equals(ISODuration(milliseconds: 1, microseconds: 5)),
+          equals(IsoDuration(milliseconds: 1, microseconds: 5)),
         );
       });
     });
 
     group('toIso', () {
       test('should convert to ISO string with period only', () {
-        final duration = ISODuration(years: 1, months: 2, days: 3);
+        final duration = IsoDuration(years: 1, months: 2, days: 3);
         final isoString = duration.toIso();
 
         expect(isoString, equals('P1Y2M3D'));
       });
       test('should convert to ISO string with time only', () {
-        final duration = ISODuration(hours: 4, minutes: 5, seconds: 6);
+        final duration = IsoDuration(hours: 4, minutes: 5, seconds: 6);
         final isoString = duration.toIso();
 
         expect(isoString, equals('PT4H5M6S'));
       });
       test('should convert to ISO string with period and time', () {
-        final duration = ISODuration(
+        final duration = IsoDuration(
           years: 1,
           months: 2,
           days: 3,
@@ -529,50 +529,50 @@ void main() {
         expect(isoString, equals('P1Y2M3DT4H5M6S'));
       });
       test('should convert to ISO string with weeks', () {
-        final duration = ISODuration(weeks: 2);
+        final duration = IsoDuration(weeks: 2);
         final isoString = duration.toIso();
 
         expect(isoString, equals('P2W'));
       });
       test('should convert zero duration to P0D', () {
-        final duration = ISODuration();
+        final duration = IsoDuration();
         final isoString = duration.toIso();
 
         expect(isoString, equals('P0D'));
       });
       test('should handle partial durations correctly', () {
-        final duration1 = ISODuration(years: 1);
-        final duration2 = ISODuration(hours: 2);
-        final duration3 = ISODuration(days: 5, minutes: 30);
+        final duration1 = IsoDuration(years: 1);
+        final duration2 = IsoDuration(hours: 2);
+        final duration3 = IsoDuration(days: 5, minutes: 30);
 
         expect(duration1.toIso(), equals('P1Y'));
         expect(duration2.toIso(), equals('PT2H'));
         expect(duration3.toIso(), equals('P5DT30M'));
       });
       test('toIso writes them as a fraction of the seconds', () {
-        expect(ISODuration(milliseconds: 500).toIso(), equals('PT0.5S'));
+        expect(IsoDuration(milliseconds: 500).toIso(), equals('PT0.5S'));
         expect(
-          ISODuration(seconds: 1, milliseconds: 250).toIso(),
+          IsoDuration(seconds: 1, milliseconds: 250).toIso(),
           equals('PT1.25S'),
         );
         expect(
-          ISODuration(seconds: 20, milliseconds: 345, microseconds: 678)
+          IsoDuration(seconds: 20, milliseconds: 345, microseconds: 678)
               .toIso(),
           equals('PT20.345678S'),
         );
-        expect(ISODuration(microseconds: 1).toIso(), equals('PT0.000001S'));
+        expect(IsoDuration(microseconds: 1).toIso(), equals('PT0.000001S'));
         expect(
-          ISODuration(hours: 1, microseconds: 10).toIso(),
+          IsoDuration(hours: 1, microseconds: 10).toIso(),
           equals('PT1H0.00001S'),
         );
         expect(
-          ISODuration(seconds: -1, milliseconds: -500).toIso(),
+          IsoDuration(seconds: -1, milliseconds: -500).toIso(),
           equals('-PT1.5S'),
         );
       });
       test('toIso carries milliseconds above a second into the seconds', () {
         expect(
-          ISODuration(seconds: 1, milliseconds: 1500).toIso(),
+          IsoDuration(seconds: 1, milliseconds: 1500).toIso(),
           equals('PT2.5S'),
         );
       });
@@ -584,11 +584,11 @@ void main() {
           'P1DT2H3M4.567891S',
           '-PT1.5S',
         ]) {
-          expect(ISODuration.parse(text).toIso(), equals(text));
+          expect(IsoDuration.parse(text).toIso(), equals(text));
         }
       });
       test('should convert negative duration to ISO string', () {
-        final duration = ISODuration(
+        final duration = IsoDuration(
           years: -1,
           months: -2,
           days: -3,
@@ -601,25 +601,25 @@ void main() {
         expect(isoString, equals('-P1Y2M3DT4H5M6S'));
       });
       test('should convert negative period-only duration to ISO string', () {
-        final duration = ISODuration(years: -2, months: -6);
+        final duration = IsoDuration(years: -2, months: -6);
         final isoString = duration.toIso();
 
         expect(isoString, equals('-P2Y6M'));
       });
       test('should convert negative time-only duration to ISO string', () {
-        final duration = ISODuration(hours: -5, minutes: -30);
+        final duration = IsoDuration(hours: -5, minutes: -30);
         final isoString = duration.toIso();
 
         expect(isoString, equals('-PT5H30M'));
       });
       test('should convert negative weeks duration to ISO string', () {
-        final duration = ISODuration(weeks: -3);
+        final duration = IsoDuration(weeks: -3);
         final isoString = duration.toIso();
 
         expect(isoString, equals('-P3W'));
       });
       test('should convert zero duration to ISO string', () {
-        final duration = ISODuration();
+        final duration = IsoDuration();
         final isoString = duration.toIso();
 
         expect(isoString, equals('P0D'));
@@ -628,28 +628,28 @@ void main() {
           () {
         // According to ISO 8601, if any component is negative,
         // the entire duration is negative
-        final duration = ISODuration(years: 1, months: -2, days: 3);
+        final duration = IsoDuration(years: 1, months: -2, days: 3);
         final isoString = duration.toIso();
 
         expect(isoString, equals('-P1Y2M3D'));
       });
       test('should roundtrip parse and toIso correctly', () {
         const originalIso = 'P1Y2M3DT4H5M6S';
-        final duration = ISODuration.parse(originalIso);
+        final duration = IsoDuration.parse(originalIso);
         final regeneratedIso = duration.toIso();
 
         expect(regeneratedIso, equals(originalIso));
       });
       test('should roundtrip with weeks', () {
         const originalIso = 'P2W';
-        final duration = ISODuration.parse(originalIso);
+        final duration = IsoDuration.parse(originalIso);
         final regeneratedIso = duration.toIso();
 
         expect(regeneratedIso, equals(originalIso));
       });
       test('should roundtrip negative parse and toIso correctly', () {
         const originalIso = '-P1Y2M3DT4H5M6S';
-        final duration = ISODuration.parse(originalIso);
+        final duration = IsoDuration.parse(originalIso);
         final regeneratedIso = duration.toIso();
 
         expect(regeneratedIso, equals(originalIso));
@@ -658,7 +658,7 @@ void main() {
 
     group('toDuration', () {
       test('should convert to Duration correctly', () {
-        final isoDuration = ISODuration(
+        final isoDuration = IsoDuration(
           weeks: 1,
           days: 2,
           hours: 3,
@@ -673,7 +673,7 @@ void main() {
         expect(duration.inSeconds % 60, equals(5));
       });
       test('should ignore years and months in conversion', () {
-        final isoDuration = ISODuration(
+        final isoDuration = IsoDuration(
           years: 1,
           months: 6,
           days: 10,
@@ -686,29 +686,29 @@ void main() {
         expect(duration.inHours % 24, equals(5));
       });
       test('should handle weeks correctly', () {
-        final isoDuration = ISODuration(weeks: 3);
+        final isoDuration = IsoDuration(weeks: 3);
         final duration = isoDuration.toDuration();
 
         expect(duration.inDays, equals(21)); // 3 weeks = 21 days
       });
       test('toDuration keeps them', () {
         expect(
-          ISODuration(seconds: 1, milliseconds: 2, microseconds: 3)
+          IsoDuration(seconds: 1, milliseconds: 2, microseconds: 3)
               .toDuration(),
           equals(
             const Duration(seconds: 1, milliseconds: 2, microseconds: 3),
           ),
         );
         expect(
-          ISODuration.parse('-PT1.5H').toDuration(),
+          IsoDuration.parse('-PT1.5H').toDuration(),
           equals(const Duration(hours: -1, minutes: -30)),
         );
       });
     });
 
     group('toJson', () {
-      test('should convert ISODuration to JSON', () {
-        final duration = ISODuration(
+      test('should convert IsoDuration to JSON', () {
+        final duration = IsoDuration(
           years: 1,
           months: 2,
           weeks: 3,
@@ -728,7 +728,7 @@ void main() {
         expect(json['seconds'], equals(7));
       });
       test('toJson and fromJson roundtrip', () {
-        final duration = ISODuration(
+        final duration = IsoDuration(
           seconds: 1,
           milliseconds: 2,
           microseconds: 3,
@@ -737,73 +737,73 @@ void main() {
 
         expect(json['milliseconds'], equals(2));
         expect(json['microseconds'], equals(3));
-        expect(ISODuration.fromJson(json), equals(duration));
+        expect(IsoDuration.fromJson(json), equals(duration));
       });
     });
 
     group('isNegative, isPositive and isZero', () {
       test('isNegative should work correctly', () {
-        expect(ISODuration(years: -1).isNegative, isTrue);
-        expect(ISODuration(months: -1).isNegative, isTrue);
-        expect(ISODuration(weeks: -1).isNegative, isTrue);
-        expect(ISODuration(days: -1).isNegative, isTrue);
-        expect(ISODuration(hours: -1).isNegative, isTrue);
-        expect(ISODuration(minutes: -1).isNegative, isTrue);
-        expect(ISODuration(seconds: -1).isNegative, isTrue);
-        expect(ISODuration(years: 1).isNegative, isFalse);
-        expect(ISODuration().isNegative, isFalse);
+        expect(IsoDuration(years: -1).isNegative, isTrue);
+        expect(IsoDuration(months: -1).isNegative, isTrue);
+        expect(IsoDuration(weeks: -1).isNegative, isTrue);
+        expect(IsoDuration(days: -1).isNegative, isTrue);
+        expect(IsoDuration(hours: -1).isNegative, isTrue);
+        expect(IsoDuration(minutes: -1).isNegative, isTrue);
+        expect(IsoDuration(seconds: -1).isNegative, isTrue);
+        expect(IsoDuration(years: 1).isNegative, isFalse);
+        expect(IsoDuration().isNegative, isFalse);
       });
       test('isPositive should work correctly', () {
-        expect(ISODuration(years: 1).isPositive, isTrue);
-        expect(ISODuration(months: 1).isPositive, isTrue);
-        expect(ISODuration(weeks: 1).isPositive, isTrue);
-        expect(ISODuration(days: 1).isPositive, isTrue);
-        expect(ISODuration(hours: 1).isPositive, isTrue);
-        expect(ISODuration(minutes: 1).isPositive, isTrue);
-        expect(ISODuration(seconds: 1).isPositive, isTrue);
-        expect(ISODuration(years: -1).isPositive, isFalse);
-        expect(ISODuration().isPositive, isFalse);
+        expect(IsoDuration(years: 1).isPositive, isTrue);
+        expect(IsoDuration(months: 1).isPositive, isTrue);
+        expect(IsoDuration(weeks: 1).isPositive, isTrue);
+        expect(IsoDuration(days: 1).isPositive, isTrue);
+        expect(IsoDuration(hours: 1).isPositive, isTrue);
+        expect(IsoDuration(minutes: 1).isPositive, isTrue);
+        expect(IsoDuration(seconds: 1).isPositive, isTrue);
+        expect(IsoDuration(years: -1).isPositive, isFalse);
+        expect(IsoDuration().isPositive, isFalse);
       });
       test('isZero should work correctly', () {
-        expect(ISODuration().isZero, isTrue);
-        expect(ISODuration(years: 0, months: 0, days: 0).isZero, isTrue);
-        expect(ISODuration(years: 1).isZero, isFalse);
-        expect(ISODuration(years: -1).isZero, isFalse);
-        expect(ISODuration(seconds: 1).isZero, isFalse);
+        expect(IsoDuration().isZero, isTrue);
+        expect(IsoDuration(years: 0, months: 0, days: 0).isZero, isTrue);
+        expect(IsoDuration(years: 1).isZero, isFalse);
+        expect(IsoDuration(years: -1).isZero, isFalse);
+        expect(IsoDuration(seconds: 1).isZero, isFalse);
       });
       test('should handle mixed signs correctly', () {
-        final duration = ISODuration(years: 1, months: -2);
+        final duration = IsoDuration(years: 1, months: -2);
         expect(duration.isNegative, isTrue);
         expect(duration.isPositive, isTrue);
         expect(duration.isZero, isFalse);
       });
       test('isNegative, isPositive and isZero consider them', () {
-        expect(ISODuration(milliseconds: 1).isPositive, isTrue);
-        expect(ISODuration(microseconds: 1).isPositive, isTrue);
-        expect(ISODuration(milliseconds: -1).isNegative, isTrue);
-        expect(ISODuration(microseconds: -1).isNegative, isTrue);
-        expect(ISODuration(milliseconds: 1).isZero, isFalse);
-        expect(ISODuration(microseconds: 1).isZero, isFalse);
+        expect(IsoDuration(milliseconds: 1).isPositive, isTrue);
+        expect(IsoDuration(microseconds: 1).isPositive, isTrue);
+        expect(IsoDuration(milliseconds: -1).isNegative, isTrue);
+        expect(IsoDuration(microseconds: -1).isNegative, isTrue);
+        expect(IsoDuration(milliseconds: 1).isZero, isFalse);
+        expect(IsoDuration(microseconds: 1).isZero, isFalse);
       });
     });
 
     group('equality and hashCode', () {
       test('should be equal when all fields match', () {
-        final duration1 = ISODuration(years: 1, months: 2, days: 3);
-        final duration2 = ISODuration(years: 1, months: 2, days: 3);
+        final duration1 = IsoDuration(years: 1, months: 2, days: 3);
+        final duration2 = IsoDuration(years: 1, months: 2, days: 3);
 
         expect(duration1, equals(duration2));
         expect(duration1.hashCode, equals(duration2.hashCode));
       });
       test('should not be equal when fields differ', () {
-        final duration1 = ISODuration(years: 1, months: 2, days: 3);
-        final duration2 = ISODuration(years: 1, months: 2, days: 4);
+        final duration1 = IsoDuration(years: 1, months: 2, days: 3);
+        final duration2 = IsoDuration(years: 1, months: 2, days: 4);
 
         expect(duration1, isNot(equals(duration2)));
       });
       test('should handle default values in equality', () {
-        final duration1 = ISODuration(years: 1);
-        final duration2 = ISODuration(
+        final duration1 = IsoDuration(years: 1);
+        final duration2 = IsoDuration(
           years: 1,
           months: 0,
           weeks: 0,
@@ -817,23 +817,23 @@ void main() {
       });
       test('equality and hashCode consider them', () {
         expect(
-          ISODuration(milliseconds: 1),
-          isNot(equals(ISODuration(microseconds: 1000))),
+          IsoDuration(milliseconds: 1),
+          isNot(equals(IsoDuration(microseconds: 1000))),
         );
         expect(
-          ISODuration(milliseconds: 1, microseconds: 2),
-          equals(ISODuration(milliseconds: 1, microseconds: 2)),
+          IsoDuration(milliseconds: 1, microseconds: 2),
+          equals(IsoDuration(milliseconds: 1, microseconds: 2)),
         );
         expect(
-          ISODuration(milliseconds: 1, microseconds: 2).hashCode,
-          equals(ISODuration(milliseconds: 1, microseconds: 2).hashCode),
+          IsoDuration(milliseconds: 1, microseconds: 2).hashCode,
+          equals(IsoDuration(milliseconds: 1, microseconds: 2).hashCode),
         );
       });
     });
 
     group('toString', () {
       test('should format toString correctly', () {
-        final duration = ISODuration(
+        final duration = IsoDuration(
           years: 1,
           months: 2,
           weeks: 3,
@@ -853,7 +853,7 @@ void main() {
         expect(result, contains('seconds: 7'));
       });
       test('toString shows them', () {
-        final result = ISODuration(milliseconds: 2, microseconds: 3).toString();
+        final result = IsoDuration(milliseconds: 2, microseconds: 3).toString();
 
         expect(result, contains('milliseconds: 2'));
         expect(result, contains('microseconds: 3'));
@@ -861,7 +861,7 @@ void main() {
     });
 
     group('negate', () {
-      final all = ISODuration(
+      final all = IsoDuration(
         years: 1,
         months: 2,
         weeks: 3,
@@ -877,7 +877,7 @@ void main() {
         expect(
           all.negate(),
           equals(
-            ISODuration(
+            IsoDuration(
               years: -1,
               months: -2,
               weeks: -3,
@@ -893,26 +893,26 @@ void main() {
       });
 
       test('a positive duration becomes negative', () {
-        final result = ISODuration.parse('P1M2D').negate();
+        final result = IsoDuration.parse('P1M2D').negate();
 
         expect(result.isNegative, isTrue);
         expect(result.isPositive, isFalse);
-        expect(result, equals(ISODuration(months: -1, days: -2)));
+        expect(result, equals(IsoDuration(months: -1, days: -2)));
       });
 
       test('a negative duration becomes positive', () {
-        final result = ISODuration.parse('-PT1.5S').negate();
+        final result = IsoDuration.parse('-PT1.5S').negate();
 
         expect(result.isPositive, isTrue);
         expect(result.isNegative, isFalse);
-        expect(result, equals(ISODuration.parse('PT1.5S')));
+        expect(result, equals(IsoDuration.parse('PT1.5S')));
       });
 
       test('zero stays zero, without -0', () {
-        final result = ISODuration().negate();
+        final result = IsoDuration().negate();
 
         expect(result.isZero, isTrue);
-        expect(result, equals(ISODuration()));
+        expect(result, equals(IsoDuration()));
         expect(result.toIso(), equals('P0D'));
         expect(result.toString(), isNot(contains('-')));
         expect(
@@ -925,7 +925,7 @@ void main() {
       });
 
       test('components equal to zero stay zero, without -0', () {
-        final result = ISODuration(days: 1).negate();
+        final result = IsoDuration(days: 1).negate();
 
         expect(result.toString(), isNot(contains('-0')));
         expect(result.toIso(), equals('-P1D'));
@@ -934,14 +934,14 @@ void main() {
       test('double negation returns the original', () {
         expect(all.negate().negate(), equals(all));
         expect(
-          ISODuration.parse('-P1Y2M3W4DT5H6M7.008009S').negate().negate(),
-          equals(ISODuration.parse('-P1Y2M3W4DT5H6M7.008009S')),
+          IsoDuration.parse('-P1Y2M3W4DT5H6M7.008009S').negate().negate(),
+          equals(IsoDuration.parse('-P1Y2M3W4DT5H6M7.008009S')),
         );
       });
 
       test('toIso of the result', () {
-        expect(ISODuration.parse('P1M2D').negate().toIso(), equals('-P1M2D'));
-        expect(ISODuration.parse('-PT1.5S').negate().toIso(), equals('PT1.5S'));
+        expect(IsoDuration.parse('P1M2D').negate().toIso(), equals('-P1M2D'));
+        expect(IsoDuration.parse('-PT1.5S').negate().toIso(), equals('PT1.5S'));
         expect(all.negate().toIso(), equals('-P1Y2M3W4DT5H6M7.008009S'));
         expect(
           all.negate().negate().toIso(),
@@ -950,7 +950,7 @@ void main() {
       });
 
       test('keeps milliseconds and microseconds', () {
-        final result = ISODuration(milliseconds: 250, microseconds: 1).negate();
+        final result = IsoDuration(milliseconds: 250, microseconds: 1).negate();
 
         expect(result.milliseconds, equals(-250));
         expect(result.microseconds, equals(-1));
@@ -962,15 +962,15 @@ void main() {
         final negated = -all;
         expect(-negated, equals(all));
         expect(
-          -ISODuration.parse('-PT1.5S'),
-          equals(ISODuration.parse('PT1.5S')),
+          -IsoDuration.parse('-PT1.5S'),
+          equals(IsoDuration.parse('PT1.5S')),
         );
-        expect(-ISODuration(), equals(ISODuration()));
+        expect(-IsoDuration(), equals(IsoDuration()));
       });
     });
 
     group('operator *', () {
-      final all = ISODuration(
+      final all = IsoDuration(
         years: 1,
         months: 2,
         weeks: 3,
@@ -984,7 +984,7 @@ void main() {
 
       test('by 0 gives zero, without -0', () {
         expect((all * 0).isZero, isTrue);
-        expect(all * 0, equals(ISODuration()));
+        expect(all * 0, equals(IsoDuration()));
         expect((all * 0).toIso(), equals('P0D'));
         expect((all.negate() * 0).toString(), isNot(contains('-')));
       });
@@ -998,7 +998,7 @@ void main() {
         expect(
           all * 3,
           equals(
-            ISODuration(
+            IsoDuration(
               years: 3,
               months: 6,
               weeks: 9,
@@ -1011,7 +1011,7 @@ void main() {
             ),
           ),
         );
-        expect((ISODuration.parse('P1M2D') * 3).toIso(), equals('P3M6D'));
+        expect((IsoDuration.parse('P1M2D') * 3).toIso(), equals('P3M6D'));
       });
 
       test('by -2 gives the negated multiple', () {
@@ -1023,21 +1023,21 @@ void main() {
       });
 
       test('components equal to zero stay zero, without -0', () {
-        final result = ISODuration(days: 1) * -2;
+        final result = IsoDuration(days: 1) * -2;
 
-        expect(result, equals(ISODuration(days: -2)));
+        expect(result, equals(IsoDuration(days: -2)));
         expect(result.toString(), isNot(contains('-0')));
         expect(result.toIso(), equals('-P2D'));
       });
 
       test('multiplies milliseconds and microseconds', () {
-        final result = ISODuration.parse('PT0.250001S') * 3;
+        final result = IsoDuration.parse('PT0.250001S') * 3;
 
         expect(result.milliseconds, equals(750));
         expect(result.microseconds, equals(3));
         expect(result.toIso(), equals('PT0.750003S'));
 
-        final negative = ISODuration.parse('PT0.25S') * -2;
+        final negative = IsoDuration.parse('PT0.25S') * -2;
         expect(negative.milliseconds, equals(-500));
         expect(negative.toIso(), equals('-PT0.5S'));
       });
@@ -1046,7 +1046,7 @@ void main() {
     group('addTo and subtractFrom', () {
       test('P1M clamps January 31 to the end of February', () {
         expect(
-          ISODuration.parse('P1M').addTo(DateTime(2023, 1, 31)),
+          IsoDuration.parse('P1M').addTo(DateTime(2023, 1, 31)),
           equals(DateTime(2023, 2, 28)),
         );
       });
@@ -1054,14 +1054,14 @@ void main() {
       test('P1Y1M is a single clamp of 13 months', () {
         // not 2025-02-28 + 1 month = 2025-03-28
         expect(
-          ISODuration.parse('P1Y1M').addTo(DateTime(2024, 2, 29)),
+          IsoDuration.parse('P1Y1M').addTo(DateTime(2024, 2, 29)),
           equals(DateTime(2025, 3, 29)),
         );
       });
 
       test('P1M1D adds the months before the days', () {
         expect(
-          ISODuration.parse('P1M1D').addTo(DateTime(2023, 1, 31)),
+          IsoDuration.parse('P1M1D').addTo(DateTime(2023, 1, 31)),
           equals(DateTime(2023, 3)),
         );
       });
@@ -1069,14 +1069,14 @@ void main() {
       test('P1D keeps the clock time across a daylight saving change', () {
         // Europe/Rome: 2023-03-26 lasts 23 hours
         expect(
-          ISODuration.parse('P1D').addTo(DateTime(2023, 3, 25, 14, 30)),
+          IsoDuration.parse('P1D').addTo(DateTime(2023, 3, 25, 14, 30)),
           equals(DateTime(2023, 3, 26, 14, 30)),
         );
       });
 
       test('PT24H adds exact time across a daylight saving change', () {
         expect(
-          ISODuration.parse('PT24H').addTo(DateTime(2023, 3, 25, 14, 30)),
+          IsoDuration.parse('PT24H').addTo(DateTime(2023, 3, 25, 14, 30)),
           equals(DateTime(2023, 3, 26, 15, 30)),
         );
       });
@@ -1084,7 +1084,7 @@ void main() {
       test('PT2H across the gap adds exact time', () {
         // 01:30 + 2 real hours: 02:00 is skipped to 03:00
         expect(
-          ISODuration.parse('PT2H').addTo(DateTime(2023, 3, 26, 1, 30)),
+          IsoDuration.parse('PT2H').addTo(DateTime(2023, 3, 26, 1, 30)),
           equals(DateTime(2023, 3, 26, 4, 30)),
         );
       });
@@ -1092,7 +1092,7 @@ void main() {
       test('P1D landing in the gap is normalized by DateTime', () {
         // 2023-03-26 02:30 does not exist in Europe/Rome
         final result =
-            ISODuration.parse('P1D').addTo(DateTime(2023, 3, 25, 2, 30));
+            IsoDuration.parse('P1D').addTo(DateTime(2023, 3, 25, 2, 30));
 
         expect(result, equals(DateTime(2023, 3, 26, 2, 30)));
         expect(result.day, equals(26));
@@ -1102,7 +1102,7 @@ void main() {
 
       test('P2W is 14 calendar days', () {
         final date = DateTime(2023, 3, 20, 14, 30);
-        final result = ISODuration.parse('P2W').addTo(date);
+        final result = IsoDuration.parse('P2W').addTo(date);
 
         expect(result, equals(DateTime(2023, 4, 3, 14, 30)));
         expect(result, equals(date.addDays(14, wallClock: true)));
@@ -1110,27 +1110,27 @@ void main() {
 
       test('-P1M moves back with the clamp', () {
         expect(
-          ISODuration.parse('-P1M').addTo(DateTime(2023, 3, 31)),
+          IsoDuration.parse('-P1M').addTo(DateTime(2023, 3, 31)),
           equals(DateTime(2023, 2, 28)),
         );
       });
 
       test('subtractFrom moves back with the clamp', () {
         expect(
-          ISODuration.parse('P1M').subtractFrom(DateTime(2023, 3, 31)),
+          IsoDuration.parse('P1M').subtractFrom(DateTime(2023, 3, 31)),
           equals(DateTime(2023, 2, 28)),
         );
       });
 
       test('subtractFrom a negative duration moves forward', () {
         expect(
-          ISODuration.parse('-P1D').subtractFrom(DateTime(2023, 3, 31)),
+          IsoDuration.parse('-P1D').subtractFrom(DateTime(2023, 3, 31)),
           equals(DateTime(2023, 4)),
         );
       });
 
       test('subtractFrom is the same as negate().addTo', () {
-        final duration = ISODuration.parse('P1Y2M3W4DT5H6M7.008009S');
+        final duration = IsoDuration.parse('P1Y2M3W4DT5H6M7.008009S');
         final date = DateTime(2023, 10, 29, 12, 34, 56);
 
         expect(
@@ -1141,11 +1141,11 @@ void main() {
 
       test('a fraction of a second is added', () {
         expect(
-          ISODuration.parse('PT0.5S').addTo(DateTime(2023, 6, 15, 10)),
+          IsoDuration.parse('PT0.5S').addTo(DateTime(2023, 6, 15, 10)),
           equals(DateTime(2023, 6, 15, 10, 0, 0, 500)),
         );
         expect(
-          ISODuration(microseconds: 7).addTo(DateTime(2023, 6, 15, 10)),
+          IsoDuration(microseconds: 7).addTo(DateTime(2023, 6, 15, 10)),
           equals(DateTime(2023, 6, 15, 10, 0, 0, 0, 7)),
         );
       });
@@ -1154,14 +1154,14 @@ void main() {
         final local = DateTime(2023, 1, 31, 10, 20);
         final utc = DateTime.utc(2023, 1, 31, 10, 20);
 
-        expect(ISODuration().addTo(local), equals(local));
-        expect(ISODuration().subtractFrom(local), equals(local));
-        expect(ISODuration().addTo(utc), equals(utc));
-        expect(ISODuration.parse('P0D').addTo(utc).isUtc, isTrue);
+        expect(IsoDuration().addTo(local), equals(local));
+        expect(IsoDuration().subtractFrom(local), equals(local));
+        expect(IsoDuration().addTo(utc), equals(utc));
+        expect(IsoDuration.parse('P0D').addTo(utc).isUtc, isTrue);
       });
 
       test('a UTC date stays in UTC', () {
-        final result = ISODuration.parse(
+        final result = IsoDuration.parse(
           'P1Y1M1W1DT1H1M1S',
         ).addTo(DateTime.utc(2023, 3, 25, 14, 30));
 
@@ -1173,11 +1173,11 @@ void main() {
         final date = DateTime.utc(2023, 3, 25, 14, 30);
 
         expect(
-          ISODuration.parse('P1D').addTo(date),
+          IsoDuration.parse('P1D').addTo(date),
           equals(DateTime.utc(2023, 3, 26, 14, 30)),
         );
         expect(
-          ISODuration.parse('PT24H').addTo(date),
+          IsoDuration.parse('PT24H').addTo(date),
           equals(DateTime.utc(2023, 3, 26, 14, 30)),
         );
       });
@@ -1185,29 +1185,29 @@ void main() {
       test('components with mixed signs are applied with their own sign', () {
         // 2023-01-31 + 1 month = 2023-02-28, - 1 day = 2023-02-27
         expect(
-          ISODuration(months: 1, days: -1).addTo(DateTime(2023, 1, 31)),
+          IsoDuration(months: 1, days: -1).addTo(DateTime(2023, 1, 31)),
           equals(DateTime(2023, 2, 27)),
         );
         // 1 day forward, 1 hour back
         expect(
-          ISODuration(days: 1, hours: -1).addTo(DateTime(2023, 6, 15, 10)),
+          IsoDuration(days: 1, hours: -1).addTo(DateTime(2023, 6, 15, 10)),
           equals(DateTime(2023, 6, 16, 9)),
         );
         // 1 year forward, 12 months back: no change
         expect(
-          ISODuration(years: 1, months: -12).addTo(DateTime(2024, 2, 29)),
+          IsoDuration(years: 1, months: -12).addTo(DateTime(2024, 2, 29)),
           equals(DateTime(2024, 2, 29)),
         );
         expect(
-          ISODuration(months: 1, days: -1).subtractFrom(DateTime(2023, 3, 31)),
+          IsoDuration(months: 1, days: -1).subtractFrom(DateTime(2023, 3, 31)),
           equals(DateTime(2023, 3)),
         );
       });
     });
     group('between', () {
       void expectBetween(DateTime start, DateTime end, String iso) {
-        final duration = ISODuration.between(start, end);
-        expect(duration, equals(ISODuration.parse(iso)));
+        final duration = IsoDuration.between(start, end);
+        expect(duration, equals(IsoDuration.parse(iso)));
         expect(duration.weeks, equals(0));
         expect(start.addIsoDuration(duration).isAtSameMomentAs(end), isTrue);
       }
@@ -1314,7 +1314,7 @@ void main() {
         );
         // the same moment
         expect(
-          ISODuration.between(
+          IsoDuration.between(
             DateTime(2023, 6, 15, 12),
             DateTime.utc(2023, 6, 15, 10),
           ).isZero,
@@ -1324,8 +1324,8 @@ void main() {
 
       test('the same moment is zero', () {
         final date = DateTime(2023, 6, 15, 10);
-        expect(ISODuration.between(date, date), equals(ISODuration()));
-        expect(ISODuration.between(date, date).toIso(), equals('P0D'));
+        expect(IsoDuration.between(date, date), equals(IsoDuration()));
+        expect(IsoDuration.between(date, date).toIso(), equals('P0D'));
       });
 
       test('keeps fractions of a second', () {
@@ -1340,12 +1340,12 @@ void main() {
           '-PT0.000007S',
         );
         expect(
-          ISODuration.between(
+          IsoDuration.between(
             DateTime(2023, 6, 15, 10),
             DateTime(2024, 6, 15, 11, 2, 3, 4, 5),
           ),
           equals(
-            ISODuration(
+            IsoDuration(
               years: 1,
               hours: 1,
               minutes: 2,
@@ -1401,7 +1401,7 @@ void main() {
           final a = randomDate(utc: utc);
           final b = randomDate(utc: utc);
           for (final (start, end) in [(a, b), (b, a)]) {
-            final duration = ISODuration.between(start, end);
+            final duration = IsoDuration.between(start, end);
             final reason = '$start -> $end: ${duration.toIso()}';
 
             expect(

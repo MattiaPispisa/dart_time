@@ -27,7 +27,7 @@ class ActivityScheduler {
   /// - [searchLimitInDays]: Maximum days to search ahead
   /// (default: [kDefaultSearchLimitInDays])
   /// {@template dart_time.activity_scheduler.parameters}
-  /// - [busySlots]: List of already booked time ranges to avoid
+  /// - [busySlots]: List of already booked date-time intervals to avoid
   /// - [workingHours]: A function that returns the working hours
   /// for a given date
   /// - [workCalendar]: Optional business calendar for holidays and working days
@@ -36,7 +36,7 @@ class ActivityScheduler {
   ///
   /// Example:
   /// ```dart
-  /// final workingHours = ClockTimeRange(
+  /// final workingHours = ClockTimeInterval(
   ///   start: ClockTime(9),
   ///   end: ClockTime(17),
   /// );
@@ -46,7 +46,7 @@ class ActivityScheduler {
   ///   slotDuration: Duration(hours: 1),
   ///   slotInterval: Duration(minutes: 15),
   ///   busySlots: [
-  ///     DartDateRange(
+  ///     DateTimeInterval(
   ///       start: DateTime(2024, 1, 15, 10),
   ///       end: DateTime(2024, 1, 15, 12),
   ///     ),
@@ -58,8 +58,8 @@ class ActivityScheduler {
     required DateTime from,
     required Duration slotDuration,
     required Duration slotInterval,
-    required List<DartDateRange> busySlots,
-    required List<ClockTimeRange> Function(DateTime date) workingHours,
+    required List<DateTimeInterval> busySlots,
+    required List<ClockTimeInterval> Function(DateTime date) workingHours,
     WorkCalendar? workCalendar,
     int searchLimitInDays = kDefaultSearchLimitInDays,
   }) {
@@ -76,7 +76,7 @@ class ActivityScheduler {
     final searchEnd = from.add(Duration(days: searchLimitInDays));
 
     // Remove busy slots that start after search end
-    final sortedBusySlots = List<DartDateRange>.from(busySlots)
+    final sortedBusySlots = List<DateTimeInterval>.from(busySlots)
       ..removeWhere((slot) => slot.start.isAfter(searchEnd))
       ..sort((a, b) => a.start.compareTo(b.start));
 
@@ -91,17 +91,18 @@ class ActivityScheduler {
       final dayWorkingHours = workingHours(searchDate);
 
       for (final workingHour in dayWorkingHours) {
-        final effectiveRange = workingHour.effectiveRange(searchDate);
+        final effectiveInterval = workingHour.effectiveInterval(searchDate);
 
         // Start search from max of current search time or day start
-        var currentTime = searchDate.isBefore(effectiveRange.start)
-            ? effectiveRange.start
+        var currentTime = searchDate.isBefore(effectiveInterval.start)
+            ? effectiveInterval.start
             : searchDate;
 
         // Search within this day's working hours
-        while (
-            currentTime.add(slotDuration).isSameOrBefore(effectiveRange.end)) {
-          final potentialSlot = DartDateRange(
+        while (currentTime
+            .add(slotDuration)
+            .isSameOrBefore(effectiveInterval.end)) {
+          final potentialSlot = DateTimeInterval(
             start: currentTime,
             end: currentTime.add(slotDuration),
           );
@@ -140,13 +141,13 @@ class ActivityScheduler {
   ///
   /// Example:
   /// ```dart
-  /// final workingHours = ClockTimeRange(
+  /// final workingHours = ClockTimeInterval(
   ///   start: ClockTime(9),
   ///   end: ClockTime(17),
   /// );
   ///
   /// final availableSlots = ActivityScheduler.findAvailableSlots(
-  ///   period: DartDateRange(
+  ///   period: DateTimeInterval(
   ///     start: DateTime(2024, 1, 15),
   ///     end: DateTime(2024, 1, 19),
   ///   ),
@@ -157,10 +158,10 @@ class ActivityScheduler {
   /// );
   /// ```
   static List<DateTime> findAvailableSlots({
-    required DartDateRange period,
+    required DateTimeInterval period,
     required Duration slotDuration,
-    required List<DartDateRange> busySlots,
-    required List<ClockTimeRange> Function(DateTime date) workingHours,
+    required List<DateTimeInterval> busySlots,
+    required List<ClockTimeInterval> Function(DateTime date) workingHours,
     WorkCalendar? workCalendar,
     int? maxSlots,
     Duration slotInterval = kDefaultSlotInterval,
@@ -178,7 +179,7 @@ class ActivityScheduler {
     final periodStart = period.start.toLocal();
     final periodEnd = period.end.toLocal();
     var searchDate = periodStart.startOfDay;
-    final sortedBusySlots = List<DartDateRange>.from(busySlots)
+    final sortedBusySlots = List<DateTimeInterval>.from(busySlots)
       ..removeWhere((slot) => slot.start.isAfter(periodEnd))
       ..sort((a, b) => a.start.compareTo(b.start));
 
@@ -192,19 +193,20 @@ class ActivityScheduler {
 
       final dayWorkingHours = workingHours(searchDate);
       for (final workingHour in dayWorkingHours) {
-        final effectiveRange = workingHour.effectiveRange(searchDate);
+        final effectiveInterval = workingHour.effectiveInterval(searchDate);
 
         // Start search from max of period start or day start
-        var currentTime = periodStart.isAfter(effectiveRange.start)
+        var currentTime = periodStart.isAfter(effectiveInterval.start)
             ? periodStart
-            : effectiveRange.start;
+            : effectiveInterval.start;
 
         // Search within this day's working hours
-        while (
-            currentTime.add(slotDuration).isSameOrBefore(effectiveRange.end) &&
-                currentTime.isSameOrBefore(periodEnd) &&
-                (maxSlots == null || availableSlots.length < maxSlots)) {
-          final potentialSlot = DartDateRange(
+        while (currentTime
+                .add(slotDuration)
+                .isSameOrBefore(effectiveInterval.end) &&
+            currentTime.isSameOrBefore(periodEnd) &&
+            (maxSlots == null || availableSlots.length < maxSlots)) {
+          final potentialSlot = DateTimeInterval(
             start: currentTime,
             end: currentTime.add(slotDuration),
           );
@@ -244,8 +246,8 @@ class ActivityScheduler {
   ///
   /// [sortedBusySlots] must be sorted by start date.
   static bool _hasConflict(
-    DartDateRange potentialSlot,
-    List<DartDateRange> sortedBusySlots,
+    DateTimeInterval potentialSlot,
+    List<DateTimeInterval> sortedBusySlots,
   ) {
     for (final busySlot in sortedBusySlots) {
       // Since busySlots are sorted by start time, if this busySlot starts

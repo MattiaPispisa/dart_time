@@ -5,13 +5,13 @@ import 'package:dart_time/dart_time.dart';
 extension DurationHelper on Duration {
   /// parse [isoString] following [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601)
   ///
-  /// [parseISO] ignores:
-  /// - [ISODuration.months]
-  /// - [ISODuration.years]
+  /// [parseIso] ignores:
+  /// - [IsoDuration.months]
+  /// - [IsoDuration.years]
   ///
-  /// And [ISODuration.weeks] is converted to `days` by multiplying by `7`.
+  /// And [IsoDuration.weeks] is converted to `days` by multiplying by `7`.
   ///
-  /// For a better precision use instead [ISODuration].
+  /// For a better precision use instead [IsoDuration].
   ///
   /// {@macro dart_time.iso_duration.invalid_format}
   ///
@@ -19,33 +19,33 @@ extension DurationHelper on Duration {
   ///
   /// Example:
   /// ```dart
-  /// final duration1 = DurationHelper.parseISO('P3DT4H30M');
+  /// final duration1 = DurationHelper.parseIso('P3DT4H30M');
   /// // Duration(days: 3, hours: 4, minutes: 30)
   ///
-  /// final duration2 = DurationHelper.parseISO('P2W');
+  /// final duration2 = DurationHelper.parseIso('P2W');
   /// // Duration(days: 14)  // 2 weeks = 14 days
   ///
-  /// final duration3 = DurationHelper.parseISO('PT1H30M45S');
+  /// final duration3 = DurationHelper.parseIso('PT1H30M45S');
   /// // Duration(hours: 1, minutes: 30, seconds: 45)
   ///
-  /// final duration4 = DurationHelper.parseISO('PT0.5S');
+  /// final duration4 = DurationHelper.parseIso('PT0.5S');
   /// // Duration(milliseconds: 500)
   /// ```
-  static Duration parseISO(String isoString) =>
-      ISODuration.parse(isoString).toDuration();
+  static Duration parseIso(String isoString) =>
+      IsoDuration.parse(isoString).toDuration();
 
-  /// convert [Duration] to [ISODuration]
+  /// convert [Duration] to [IsoDuration]
   ///
   /// Example:
   /// ```dart
   /// final duration = Duration(days: 3, hours: 4, minutes: 30);
   /// final isoDuration = duration.toIsoDuration();
-  /// // ISODuration(days: 3, hours: 4, minutes: 30, seconds: 0)
+  /// // IsoDuration(days: 3, hours: 4, minutes: 30, seconds: 0)
   /// ```
-  ISODuration toIsoDuration() {
+  IsoDuration toIsoDuration() {
     final sign = isNegative ? -1 : 1;
     final abs = absDuration;
-    return ISODuration(
+    return IsoDuration(
       days: sign * abs.inDays,
       hours: sign * (abs.inHours % Duration.hoursPerDay),
       minutes: sign * (abs.inMinutes % Duration.minutesPerHour),
