@@ -40,11 +40,11 @@ class ClockTimeInterval {
   ///
   /// Example:
   /// ```dart
-  /// final timeRange = ClockTimeInterval(
+  /// final dayShift = ClockTimeInterval(
   ///   start: ClockTime(9),
   ///   end: ClockTime(17),
   /// );
-  /// final nightRange = ClockTimeInterval(
+  /// final nightShift = ClockTimeInterval(
   ///   start: ClockTime(22),
   ///   end: ClockTime(6),
   /// );
@@ -52,14 +52,14 @@ class ClockTimeInterval {
   /// final monday = DateTime(2023, 6, 12);
   ///
   /// // Day shift: same day
-  /// final dayRange = timeRange.effectiveRange(monday);
+  /// final dayInterval = dayShift.effectiveInterval(monday);
   /// // Returns: 2023-06-12 09:00 to 2023-06-12 17:00
   ///
   /// // Night shift: crosses midnight
-  /// final nightRange = nightRange.effectiveRange(monday);
+  /// final nightInterval = nightShift.effectiveInterval(monday);
   /// // Returns: 2023-06-12 22:00 to 2023-06-13 06:00
   /// ```
-  DateTimeInterval effectiveRange(DateTime date) {
+  DateTimeInterval effectiveInterval(DateTime date) {
     final startDateTime = date.copyTime(start);
 
     if (end.isBefore(start)) {

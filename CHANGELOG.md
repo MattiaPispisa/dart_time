@@ -9,7 +9,8 @@
 
 ### Breaking changes
 
-- `DartDateRange` is renamed `DateTimeInterval` and `ClockTimeRange` `ClockTimeInterval`, to avoid the `DateTimeRange` of Flutter and use the ISO 8601 term: rename the references
+- `DartDateRange` is renamed `DateTimeInterval` and `ClockTimeRange` `ClockTimeInterval` (and `effectiveRange` `effectiveInterval`), to avoid the `DateTimeRange` of Flutter and use the ISO 8601 term: rename the references;
+  `date_range.dart` and `clock_time_range.dart` are renamed `date_time_interval.dart` and `clock_time_interval.dart`; imports of `package:dart_time/dart_time.dart` are not affected
 - `ISODuration` is renamed `IsoDuration`, `DurationHelper.parseISO` `parseIso`, and the `TimeGranularity` values and getters are singular (`millisecond`, `microsecond`, `isMillisecond`, `isMicrosecond`, and the `millisecond:`/`microsecond:` parameters of `map`), following Effective Dart: rename the references
 - `ignoreDaylightSavings` is renamed `wallClock` on `addDays`, `addHours`, `addMinutes`, `addSeconds`, `addMilliseconds`, `addMicroseconds` and the `sub*` methods: only the name changes, rename the argument
 - `addMonths`, `subMonths`, `addYears` and `subYears` clamp to the last day of the month (`2023-01-31` + 1 month is `2023-02-28`, was `2023-03-03`), like Java and Temporal
@@ -36,7 +37,7 @@
 - `isSame*`, `isGranular*`, `isSameOrBefore` and `isSameOrAfter` compare a UTC and a local date in the same time zone
 - `WorkCalendar` matches holidays by calendar date, whether they are UTC or local
 - Across daylight saving changes these move by calendar days, not 24 hours: `endOfMonth`, `daysInMonth`, `isSameWeek`, `DateTimeInterval.dates`, the `WorkCalendar` working-day methods and `ActivityScheduler`, which no longer loops forever or repeats slots
-- `ClockTimeInterval.effectiveRange` and `includes` end a night shift at its end time, also on the day the clocks go forward
+- `ClockTimeInterval.effectiveInterval` and `includes` end a night shift at its end time, also on the day the clocks go forward
 - `ActivityScheduler` reads the working hours as local times also for a UTC input, and returns the slots in the time zone of the input
 - `mode` counts the same instant in UTC and in local time as one date
 

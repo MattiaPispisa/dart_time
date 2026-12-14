@@ -93,7 +93,7 @@ class DateTimeInterval {
   ///
   /// Example:
   /// ```dart
-  /// final range = DateTimeInterval.fromJson({
+  /// final interval = DateTimeInterval.fromJson({
   ///   'start': '2023-06-01T00:00:00.000',
   ///   'end': '2023-06-08T00:00:00.000',
   ///   'bounds': 'closedOpen',
@@ -131,13 +131,13 @@ class DateTimeInterval {
   ///
   /// Example:
   /// ```dart
-  /// final range = DateTimeInterval(
+  /// final interval = DateTimeInterval(
   ///   start: DateTime(2023, 6, 1),
   ///   end: DateTime(2023, 6, 7),
   ///   bounds: IntervalBounds.openClosed,
   /// );
   ///
-  /// range.startInclusive; // false
+  /// interval.startInclusive; // false
   /// ```
   bool get startInclusive => bounds.startInclusive;
 
@@ -145,13 +145,13 @@ class DateTimeInterval {
   ///
   /// Example:
   /// ```dart
-  /// final range = DateTimeInterval(
+  /// final interval = DateTimeInterval(
   ///   start: DateTime(2023, 6, 1),
   ///   end: DateTime(2023, 6, 7),
   ///   bounds: IntervalBounds.openClosed,
   /// );
   ///
-  /// range.endInclusive; // true
+  /// interval.endInclusive; // true
   /// ```
   bool get endInclusive => bounds.endInclusive;
 
@@ -177,12 +177,12 @@ class DateTimeInterval {
   ///
   /// Example:
   /// ```dart
-  /// final range = DateTimeInterval(
+  /// final interval = DateTimeInterval(
   ///   start: DateTime(2023, 6, 1),
   ///   end: DateTime(2023, 6, 7),
   /// );
   ///
-  /// range.copyWith(bounds: IntervalBounds.closedOpen);
+  /// interval.copyWith(bounds: IntervalBounds.closedOpen);
   /// // [2023-06-01T00:00:00.000, 2023-06-07T00:00:00.000)
   /// ```
   DateTimeInterval copyWith({
@@ -294,11 +294,11 @@ class DateTimeInterval {
             earliestEndInclusive);
   }
 
-  /// check if [range] is contained in the interval, that is if every instant
-  /// of [range] is in the interval
+  /// check if [other] is contained in this interval, that is if every
+  /// instant of [other] is in this interval
   ///
   /// The [bounds] are respected: `[a, b]` contains `(a, b)`, but `(a, b)`
-  /// does not contain `[a, b]`. An empty [range] (see [isEmpty]) is
+  /// does not contain `[a, b]`. An empty [other] (see [isEmpty]) is
   /// contained in every interval, as in PostgreSQL.
   ///
   /// ### Example 1: No overlap
@@ -329,17 +329,17 @@ class DateTimeInterval {
   /// ```
   /// Result: `A.contains(B) => true`
   ///
-  bool contains(DateTimeInterval range) {
-    if (range.isEmpty) {
+  bool contains(DateTimeInterval other) {
+    if (other.isEmpty) {
       return true;
     }
 
-    final startOk = range.start.isAfter(start) ||
-        (range.start.isAtSameMomentAs(start) &&
-            (startInclusive || !range.startInclusive));
-    final endOk = range.end.isBefore(end) ||
-        (range.end.isAtSameMomentAs(end) &&
-            (endInclusive || !range.endInclusive));
+    final startOk = other.start.isAfter(start) ||
+        (other.start.isAtSameMomentAs(start) &&
+            (startInclusive || !other.startInclusive));
+    final endOk = other.end.isBefore(end) ||
+        (other.end.isAtSameMomentAs(end) &&
+            (endInclusive || !other.endInclusive));
 
     return startOk && endOk;
   }
@@ -377,13 +377,13 @@ class DateTimeInterval {
   ///
   /// Example:
   /// ```dart
-  /// final range = DateTimeInterval(
+  /// final interval = DateTimeInterval(
   ///   start: DateTime(2023, 6, 1, 9),
   ///   end: DateTime(2023, 6, 1, 12),
   ///   bounds: IntervalBounds.closedOpen,
   /// );
   ///
-  /// range.step(const Duration(hours: 1)).toList();
+  /// interval.step(const Duration(hours: 1)).toList();
   /// // [09:00, 10:00, 11:00]
   /// ```
   Iterable<DateTime> step(Duration step) {
@@ -497,7 +497,7 @@ class DateTimeInterval {
   ///
   /// Example:
   /// ```dart
-  /// final range = DateTimeInterval(
+  /// final interval = DateTimeInterval(
   ///   start: DateTime(2023, 6, 1),
   ///   end: DateTime(2023, 6, 7),
   /// );
@@ -507,7 +507,7 @@ class DateTimeInterval {
   ///   end: DateTime(2023, 6, 14),
   /// );
   ///
-  /// final merged = range.merge(other);
+  /// final merged = interval.merge(other);
   /// // From 2023-06-01 00:00:00.000 to 2023-06-14 00:00:00.000
   /// ```
   DateTimeInterval merge(DateTimeInterval other) {
@@ -553,13 +553,13 @@ class DateTimeInterval {
   ///
   /// **Example:**
   /// ```dart
-  /// final range = DateTimeInterval(
+  /// final interval = DateTimeInterval(
   ///   start: DateTime(2023, 6, 1),
   ///   end: DateTime(2023, 6, 2),
   /// );
   ///
-  /// range.isMultiDay; // true: [2023-06-01 00:00, 2023-06-02 00:00]
-  /// range.copyWith(bounds: IntervalBounds.closedOpen).isMultiDay; // false
+  /// interval.isMultiDay; // true: [2023-06-01 00:00, 2023-06-02 00:00]
+  /// interval.copyWith(bounds: IntervalBounds.closedOpen).isMultiDay; // false
   /// ```
   bool get isMultiDay => !isSingleDay;
 
@@ -580,14 +580,14 @@ class DateTimeInterval {
   ///
   /// **Example:**
   /// ```dart
-  /// final range = DateTimeInterval(
+  /// final interval = DateTimeInterval(
   ///   start: DateTime(2023, 6, 1),
   ///   end: DateTime(2023, 6, 2),
   ///   bounds: IntervalBounds.closedOpen,
   /// );
   ///
-  /// range.isSingleDay; // true: [2023-06-01 00:00, 2023-06-02 00:00)
-  /// range.copyWith(bounds: IntervalBounds.closed).isSingleDay; // false
+  /// interval.isSingleDay; // true: [2023-06-01 00:00, 2023-06-02 00:00)
+  /// interval.copyWith(bounds: IntervalBounds.closed).isSingleDay; // false
   /// ```
   bool get isSingleDay {
     if (isEmpty) {

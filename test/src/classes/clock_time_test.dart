@@ -249,13 +249,13 @@ void main() {
     group('inDate', () {
       group('local dates', () {
         test('should return date with start time', () {
-          final range = ClockTime(9, minute: 30, second: 45);
+          final clockTime = ClockTime(9, minute: 30, second: 45);
           final date = DateTimeHelper.named(
             year: 2023,
             month: 6,
             day: 15,
           );
-          final result = range.inDate(date);
+          final result = clockTime.inDate(date);
           expect(result.isSameDay(date), isTrue);
           expect(
             result,

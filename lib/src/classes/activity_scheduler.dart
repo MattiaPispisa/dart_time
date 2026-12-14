@@ -91,16 +91,17 @@ class ActivityScheduler {
       final dayWorkingHours = workingHours(searchDate);
 
       for (final workingHour in dayWorkingHours) {
-        final effectiveRange = workingHour.effectiveRange(searchDate);
+        final effectiveInterval = workingHour.effectiveInterval(searchDate);
 
         // Start search from max of current search time or day start
-        var currentTime = searchDate.isBefore(effectiveRange.start)
-            ? effectiveRange.start
+        var currentTime = searchDate.isBefore(effectiveInterval.start)
+            ? effectiveInterval.start
             : searchDate;
 
         // Search within this day's working hours
-        while (
-            currentTime.add(slotDuration).isSameOrBefore(effectiveRange.end)) {
+        while (currentTime
+            .add(slotDuration)
+            .isSameOrBefore(effectiveInterval.end)) {
           final potentialSlot = DateTimeInterval(
             start: currentTime,
             end: currentTime.add(slotDuration),
@@ -192,18 +193,19 @@ class ActivityScheduler {
 
       final dayWorkingHours = workingHours(searchDate);
       for (final workingHour in dayWorkingHours) {
-        final effectiveRange = workingHour.effectiveRange(searchDate);
+        final effectiveInterval = workingHour.effectiveInterval(searchDate);
 
         // Start search from max of period start or day start
-        var currentTime = periodStart.isAfter(effectiveRange.start)
+        var currentTime = periodStart.isAfter(effectiveInterval.start)
             ? periodStart
-            : effectiveRange.start;
+            : effectiveInterval.start;
 
         // Search within this day's working hours
-        while (
-            currentTime.add(slotDuration).isSameOrBefore(effectiveRange.end) &&
-                currentTime.isSameOrBefore(periodEnd) &&
-                (maxSlots == null || availableSlots.length < maxSlots)) {
+        while (currentTime
+                .add(slotDuration)
+                .isSameOrBefore(effectiveInterval.end) &&
+            currentTime.isSameOrBefore(periodEnd) &&
+            (maxSlots == null || availableSlots.length < maxSlots)) {
           final potentialSlot = DateTimeInterval(
             start: currentTime,
             end: currentTime.add(slotDuration),

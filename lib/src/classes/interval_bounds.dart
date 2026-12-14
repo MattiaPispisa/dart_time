@@ -5,14 +5,14 @@
 ///
 /// Example:
 /// ```dart
-/// final range = DateTimeInterval(
+/// final interval = DateTimeInterval(
 ///   start: DateTime(2023, 6, 1),
 ///   end: DateTime(2023, 6, 7),
 ///   bounds: IntervalBounds.closedOpen,
 /// );
 ///
-/// range.includes(DateTime(2023, 6, 1)); // true
-/// range.includes(DateTime(2023, 6, 7)); // false
+/// interval.includes(DateTime(2023, 6, 1)); // true
+/// interval.includes(DateTime(2023, 6, 7)); // false
 ///
 /// IntervalBounds.closedOpen.startInclusive; // true
 /// IntervalBounds.closedOpen.endInclusive; // false
